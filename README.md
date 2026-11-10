@@ -1,7 +1,7 @@
 # cpi-private-server
 
-A from-scratch server recreation of **Club Penguin Island** (Disney, shut
-down in 2018), for preservation. The goal is full online play: real
+A from scratch server recreation of **Club Penguin Island** (Disney, shut
+down in 2018), for preservation. The goal is full online play:
 multiplayer, with a server that is authoritative over the game state.
 
 This is a fan project. It is not affiliated with or endorsed by Disney,
