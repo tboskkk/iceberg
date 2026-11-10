@@ -89,7 +89,7 @@ variables.
 - A few daily challenges whose scene objects aren't in the game data
   (some event and zone-less ones), and the ones based on catalog
   submissions, consumable purchases and custom clothing.
-- Island targets (`target.hit`), such as the jackhammer-breakable rocks.
+- Island targets (`target.hit`).
 
 ## License
 
