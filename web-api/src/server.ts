@@ -126,6 +126,11 @@ app.use(rateLimit({
     keyOf: (req) => isGameApiPath(req.path) ? clientAddress(req) : null,
 }));
 
+// The island client's CDN boot files (404 while the admin switch is off). Before
+// authentication: a stale Basic header must not turn them into a JSON 401,
+// which the client would cache.
+app.use(routes.cdnRoutes);
+
 // Authentication - extracts player identity from Basic Auth headers
 app.use(authenticate);
 app.use(requireGameLogin);

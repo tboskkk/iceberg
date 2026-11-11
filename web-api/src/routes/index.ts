@@ -29,6 +29,7 @@ import membershipRoutes from "./membership.ts";
 import guestcontrollerRoutes from "./guestcontroller.ts";
 import mixRoutes from "./mix/index.ts";
 import cpipeRoutes from "./cpipe.ts";
+import cdnRoutes from "./cdn.ts";
 import diagnosticsRoutes from "./diagnostics.ts";
 
 export {
@@ -59,5 +60,6 @@ export {
     guestcontrollerRoutes,
     mixRoutes,
     cpipeRoutes,
+    cdnRoutes,
     diagnosticsRoutes
 };
