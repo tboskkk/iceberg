@@ -2190,19 +2190,45 @@ function deleteDecoration(username, decorationIdStr) {
 }
 
 /**
- * Get friends' igloos (placeholder - returns empty for now)
+ * Get friends' igloos (placeholder - returns empty for now; the client lists
+ * friends' igloos from the friends list and asks for their populations)
  */
 function getFriendsIgloos(username, language) {
-    // In a full implementation, this would query friends' igloo data
     return [];
 }
 
 /**
- * Get popular igloos (placeholder - returns empty for now)
+ * Players now inside each igloo, by owner swid (an igloo's instance id).
+ * Counts only the joins the game server confirmed, in the viewer's client
+ * version (rooms are split by version).
+ * @returns {Map<string, number>}
  */
-function getPopularIgloos(language) {
-    // In a full implementation, this would return popular public igloos
-    return [];
+function getIglooPopulations(clientVersion = null) {
+    const rows = db.prepare(`
+        SELECT instance_id, COUNT(*) AS count FROM player_sessions
+        WHERE world = 'Igloo' AND instance_id != '' AND ${ONLINE_SQL}
+          AND (? IS NULL OR COALESCE(client_version, ?) = ?)
+        GROUP BY instance_id
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, clientVersion, config.content.clientVersion, clientVersion);
+    return new Map(rows.map((r) => [r.instance_id, r.count]));
+}
+
+/**
+ * Public igloos with someone inside, busiest first.
+ * @returns {{ swid: string, username: string, displayName: string, count: number }[]}
+ */
+function getPopularIgloos(clientVersion = null, limit = 50) {
+    return db.prepare(`
+        SELECT i.swid AS swid, i.username AS username, i.display_name AS displayName, COUNT(*) AS count
+        FROM player_sessions s
+        JOIN player_identity i ON i.swid = s.instance_id
+        JOIN igloo_data d ON d.username = i.username
+        WHERE s.world = 'Igloo' AND d.visibility = 2 AND ${ONLINE_SQL.replaceAll('last_activity', 's.last_activity').replaceAll('confirmed', 's.confirmed').replaceAll('created_at', 's.created_at')}
+          AND (? IS NULL OR COALESCE(s.client_version, ?) = ?)
+        GROUP BY i.swid
+        ORDER BY count DESC, i.username
+        LIMIT ?
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, clientVersion, config.content.clientVersion, clientVersion, limit);
 }
 
 // ========== REFERRAL OPERATIONS ==========
@@ -2975,6 +3001,7 @@ export {
     deleteDecoration,
     getFriendsIgloos,
     getPopularIgloos,
+    getIglooPopulations,
     
     // Referrals
     getReferralData,

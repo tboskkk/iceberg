@@ -104,7 +104,7 @@ function getLanguageInt(languageStr) {
 /**
  * Calculate population scale from player count
  */
-function getPopulationScale(count) {
+export function getPopulationScale(count) {
     if (count >= POPULATION_THRESHOLDS.FIVE) return 'FIVE';
     if (count >= POPULATION_THRESHOLDS.FOUR) return 'FOUR';
     if (count >= POPULATION_THRESHOLDS.THREE) return 'THREE';

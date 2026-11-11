@@ -28,6 +28,8 @@ const router = express.Router();
 import * as db from "../database.ts";
 import config from "../config.ts";
 import { buildContentIdentifier } from "../utils/contentIdentifier.ts";
+import { clientVersionOf, getPopulationScale } from "./game.ts";
+import { buildOtherPlayerData } from "./player.ts";
 
 /**
  * Wrap response in SignedResponse format
@@ -560,9 +562,12 @@ router.get('/igloo/v1/igloos/popular', (req, res) => {
     
     console.log(`[IGLOO] ${username} fetching popular igloos (lang=${language})`);
     
-    // In a full implementation, this would return popular public igloos
-    // For now, return empty list
-    const iglooList = db.getPopularIgloos ? db.getPopularIgloos(language) : [];
+    // Public igloos with someone inside, busiest first: a list of
+    // IglooListItem { ownerData, iglooPopulation }.
+    const iglooList = db.getPopularIgloos(clientVersionOf(req)).map((igloo) => ({
+        ownerData: buildOtherPlayerData(igloo.username, igloo.swid),
+        iglooPopulation: getPopulationScale(igloo.count),
+    }));
     
     // Response: List<IglooListItem>
     res.json(iglooList);
@@ -601,10 +606,16 @@ router.post('/igloo/v1/igloos/populations/zoneIds', (req, res) => {
     
     console.log(`[IGLOO] ${username} fetching igloo populations for ${zoneIds.length} zones`);
     
-    // Build room population response matching reference implementation format
-    const populations = zoneIds.map(zone => {
-        const zoneName = zone.name || zone;
-        const instanceId = zone.instanceId || '';
+    // Build room population response matching reference implementation format.
+    // An igloo's instance id is its owner's swid; the count is the players
+    // inside it now.
+    const inside = db.getIglooPopulations(clientVersionOf(req));
+    // The client matches the answers to its zones by position, so every
+    // entry gets one; an invalid entry is an empty igloo.
+    const populations = zoneIds.slice(0, 500).map(zone => {
+        const valid = zone && typeof zone === 'object' && typeof zone.name === 'string';
+        const zoneName = valid ? zone.name : '';
+        const instanceId = valid && typeof zone.instanceId === 'string' ? zone.instanceId : '';
         
         return {
             identifier: {
@@ -617,7 +628,7 @@ router.post('/igloo/v1/igloos/populations/zoneIds', (req, res) => {
                 contentIdentifier: buildContentIdentifier(),
                 room: zoneName
             },
-            populationScaled: 0
+            populationScaled: getPopulationScale(inside.get(instanceId) || 0)
         };
     });
     

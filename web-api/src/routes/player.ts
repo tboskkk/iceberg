@@ -247,7 +247,7 @@ function buildLocalPlayerData(username, swid) {
  * @param {string} displayName - Player display name (optional, will look up if not provided)
  * @returns {object} OtherPlayerData response
  */
-function buildOtherPlayerData(username, swid, displayName = null) {
+export function buildOtherPlayerData(username, swid, displayName = null) {
     const playerProgress = db.getFullPlayerData(username);
     
     // Get display name from identity if not provided, with fallbacks
