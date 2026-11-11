@@ -2,10 +2,21 @@
 // the call a friend's app makes when they answer a game posted in a chat
 // (a Runner score, a Secret Word guess). alice-bob are friends in a 1:1;
 // carol is not in the thread.
+import { Database } from "bun:sqlite";
 import { startWebApi, makeChecker } from "./lib/harness.ts";
 import { MixClient, createPlayer } from "./lib/mix-client.ts";
 
-const api = await startWebApi({ env: { ALLOW_SWID_AUTH: "1" } });
+const api = await startWebApi({
+  env: { ALLOW_SWID_AUTH: "1" },
+  // Filter rules for the moderation checks (creating the table skips the starter list).
+  beforeStart: (dbPath) => {
+    const d = new Database(dbPath);
+    d.exec(`CREATE TABLE IF NOT EXISTS mix_moderation_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, pattern TEXT NOT NULL,
+      kind TEXT NOT NULL, action TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`);
+    d.run("INSERT INTO mix_moderation_rules (pattern, kind, action) VALUES ('darn', 'word', 'mask'), ('heck', 'word', 'block')");
+    d.close();
+  },
+});
 const { check, finish } = makeChecker();
 
 // The app's shapes: State and Payload are JSON objects whose "GameData" is
@@ -106,15 +117,37 @@ try {
   check(r7 === "400 INVALID_REQUEST", `a bad client message id -> ${r7}`);
   check((await A.drain()).length === 0, "refused answers notify nobody");
 
+  // Game text is filtered like chat text, in posts and in answers.
+  const word = await A.call("PUT", "/chatThread/gameStateMessage", { ChatThreadId: thread, ClientChatMessageId: 200, GameName: "secretword",
+    Payload: wrap({ Entitlement: "secretword", Word: "apple", Hint: "a darn fruit", Responses: [] }) });
+  check(word.http === 200 && A.apply(word.body.Notification, "AddChatThreadGameStateMessage") && gameData(word.body.Notification.Message.State).Hint === "a **** fruit"
+    && gameData(word.body.Notification.Message.State).Word === "apple", `a masked word in a posted game is starred (${word.http})`);
+  const wordId = word.body.Notification.Message.ChatMessageId as number;
+  const rude = await A.call("PUT", "/chatThread/gameStateMessage", { ChatThreadId: thread, ClientChatMessageId: 201, GameName: "secretword",
+    Payload: wrap({ Entitlement: "secretword", Word: "apple", Hint: "what the heck", Responses: [] }) });
+  check(rude.http === 400 && rude.body?.Status === "MODERATION_BLOCKED", `a blocked word in a posted game -> ${rude.http} ${rude.body?.Status}`);
+  await B.drain();
+  const masked = await B.call("POST", "/chatThread/gameStateMessage", { ChatThreadId: thread, ClientChatMessageId: 202, GameStateMessageId: wordId,
+    Payload: wrap({ PlayerSwid: "{GAME-B}", Attempts: 1, Success: true, Note: "darn easy" }) });
+  const mEv = masked.body?.GameEventNotifications?.[0];
+  check(masked.http === 200 && B.apply(mEv, "AddChatThreadGameEventMessage") && B.apply(masked.body.UpdateGameStateNotification, "UpdateChatThreadGameStateMessage")
+    && gameData(mEv.Message.Payload).Note === "**** easy" && gameData(masked.body.UpdateGameStateNotification.Message.State).Responses[0].Note === "**** easy"
+    && gameData(mEv.Message.Payload).Success === true, `a masked word in an answer is starred in the event and the state (${masked.http})`);
+  const blocked = await bad(B, { ChatThreadId: thread, ClientChatMessageId: 203, GameStateMessageId: wordId, Payload: wrap({ PlayerSwid: "{GAME-B}", Note: "heck" }) });
+  check(blocked === "400 MODERATION_BLOCKED", `a blocked word in an answer -> ${blocked}`);
+  const deep = await bad(B, { ChatThreadId: thread, ClientChatMessageId: 204, GameStateMessageId: wordId, Payload: wrap({ PlayerSwid: "{GAME-B}", Deep: JSON.parse("[".repeat(20000) + "]".repeat(20000)) }) });
+  check(deep === "200 OK" || deep === "400 INVALID_REQUEST", `very deeply nested answer data is answered, not a crash -> ${deep}`);
+  await A.drain(); await B.drain();
+
   // History has the current state and both events.
-  const hist = await A.call("POST", "/chatThread/messages/bySequenceRange", { ChatThreadId: thread, Ranges: [1, 10] });
+  const hist = await A.call("POST", "/chatThread/messages/bySequenceRange", { ChatThreadId: thread, Ranges: [1, 3] });
   check(hist.http === 200 && hist.body.GameState.length === 1 && gameData(hist.body.GameState[0].State).Responses[1].Checkpoints === 9
     && hist.body.GameEvent.length === 2 && hist.body.GameEvent.every((m: any) => m.GameStateMessageId === gameId && m.GameName === "runner" && typeof m.Payload === "string"), `history: ${hist.body?.GameState?.length} game with the latest state, ${hist.body?.GameEvent?.length} events`);
 
   // /state lists games changed since the client last heard anything.
   const created = posted.body.Notification.Message.Created as number;
   const st = await A.call("POST", "/state", { GameStateSince: created - 1 });
-  check(st.http === 200 && st.body.GameStateChatMessages.length === 1 && st.body.GameStateChatMessages[0].ChatMessageId === gameId && st.body.GameStateChatMessages[0].ChatThreadId === thread
+  check(st.http === 200 && st.body.GameStateChatMessages.length === 2 && st.body.GameStateChatMessages[0].ChatMessageId === gameId && st.body.GameStateChatMessages[0].ChatThreadId === thread
     && gameData(st.body.GameStateChatMessages[0].State).Responses.length === 2, `/state since before the answers lists the game (${st.body?.GameStateChatMessages?.length})`);
   const stLater = await A.call("POST", "/state", { GameStateSince: Date.now() + 60_000 });
   check(stLater.body.GameStateChatMessages.length === 0, "/state since later lists none");
@@ -122,6 +155,16 @@ try {
   check(stNone.body.GameStateChatMessages.length === 0, "/state without GameStateSince lists none");
   const stCarol = await C.call("POST", "/state", { GameStateSince: 0 });
   check(stCarol.body.GameStateChatMessages.length === 0, "carol's /state doesn't list other people's games");
+
+  // A retry after the stored notifications were cleaned up is rebuilt, for
+  // someone still in the thread.
+  const d = new Database(api.dbPath);
+  d.run("DELETE FROM mix_pending_notifications WHERE swid = '{GAME-B}'");
+  d.close();
+  const late = await B.call("POST", "/chatThread/gameStateMessage", { ChatThreadId: thread, ClientChatMessageId: 3, GameStateMessageId: gameId, Payload: wrap({ ...bobRun, Attempts: 2, Checkpoints: 9 }) });
+  check(late.http === 200 && late.body.UpdateGameStateNotification?.Message?.ChatMessageId === gameId && late.body.GameEventNotifications?.[0]?.Message?.SequenceNumber === 3
+    && typeof late.body.UpdateGameStateNotification.SequenceNumber === "number", `a late retry is rebuilt -> ${late.http}`);
+  check((await A.drain()).length === 0, "and still sends nothing new");
 } finally {
   api.stop();
 }

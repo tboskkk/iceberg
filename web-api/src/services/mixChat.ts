@@ -285,7 +285,7 @@ export function addMessage(sender: string, threadId: unknown, clientMessageId: u
             const { GameName, Payload } = fields ?? {};
             if (typeof GameName !== "string" || GameName.length === 0 || GameName.length > 64) throw new MixError("INVALID_REQUEST");
             if (typeof Payload !== "string" || Payload.length === 0 || Payload.length > MAX_GAME_PAYLOAD) throw new MixError("INVALID_REQUEST");
-            payload = { GameName, State: Payload }
+            payload = { GameName, State: moderateGameText(Payload) };
         } else {
             const contentId = fields?.ContentId;
             if (typeof contentId !== "string" || contentId.length === 0 || contentId.length > 256) throw new MixError("INVALID_REQUEST");
@@ -332,6 +332,46 @@ function storeMessage(sender: string, tid: number, cid: number | bigint, type: s
 const MAX_GAME_STATE = 1024 * 1024; // a state holds every member's response
 const GAME_STATE_UPDATED = "UpdateChatThreadGameStateMessage";
 
+/**
+ * Game data is shown to the other players (a Secret Word hint, a meme
+ * caption, a quiz result), so its text goes through the chat filter like a
+ * text message: a blocked word refuses the request (MODERATION_BLOCKED) and
+ * masked words are starred out. Every string in the JSON is checked,
+ * including JSON carried inside a string (GameData). Text that isn't JSON
+ * is checked whole. Returns the text unchanged when nothing was masked.
+ */
+function moderateGameText(text: string, depth = 0): string {
+    let root: unknown;
+    try { root = parseJson(text); } catch { root = undefined; }
+    if (root === null || typeof root !== "object") {
+        const f = filterText(text);
+        if (f.blocked) throw new MixError("MODERATION_BLOCKED");
+        return f.text;
+    }
+    let changed = false;
+    const clean = (s: string): string => {
+        // JSON inside a string (never deeper than the app nests it).
+        const out = depth < 2 && /^\s*[[{]/.test(s) ? moderateGameText(s, depth + 1) : (() => {
+            const f = filterText(s);
+            if (f.blocked) throw new MixError("MODERATION_BLOCKED");
+            return f.text;
+        })();
+        if (out !== s) changed = true;
+        return out;
+    };
+    // A loop, not recursion: the nesting depth is the sender's choice.
+    const todo: any[] = [root];
+    while (todo.length) {
+        const node = todo.pop();
+        for (const key of Object.keys(node)) {
+            const v = node[key];
+            if (typeof v === "string") node[key] = clean(v);
+            else if (v !== null && typeof v === "object") todo.push(v);
+        }
+    }
+    return changed ? stringifyJson(root) : text;
+}
+
 /** A JSON object in a string, or null. */
 function jsonObject(text: unknown): Record<string, any> | null {
     if (typeof text !== "string") return null;
@@ -372,7 +412,11 @@ export function updateGameState(sender: string, threadId: unknown, clientMessage
             // The pending rows were cleaned up (older than an hour). Rebuild
             // them without writing; their SequenceNumber is already applied,
             // so the client's queue ignores them.
-            const game = sql.query(`${MSG} WHERE id = ?`).get(JSON.parse(prior.payload).GameStateMessageId) as MessageRow | null;
+            // The state returned is today's, so the sender must still be
+            // allowed to read it: a current member who can see the game.
+            if (!isMember(prior.thread_id, sender)) throw new MixError("NOT_FOUND");
+            const game = sql.query(`${MSG} WHERE id = ? AND thread_id = ? AND type = 'GAME_STATE' AND seq > ?`)
+                .get(JSON.parse(prior.payload).GameStateMessageId, prior.thread_id, visibility(sender, prior.thread_id).floor) as MessageRow | null;
             if (!game) throw new MixError("NOT_FOUND");
             const seen = { Created: Date.parse(prior.created_at), NotificationId: prior.id, SequenceNumber: db.getMixNotificationSequence(sender) };
             return { UpdateGameStateNotification: { ...seen, Result: "OK", Message: toMessageDto(game) }, GameEventNotifications: [{ ...seen, Message: toMessageDto(prior) }] };
@@ -386,7 +430,8 @@ export function updateGameState(sender: string, threadId: unknown, clientMessage
 
         // 3. The answer: the sender's own response.
         if (typeof payload !== "string" || payload.length === 0 || payload.length > MAX_GAME_PAYLOAD) throw new MixError("INVALID_REQUEST");
-        const response = jsonObject(jsonObject(payload)?.GameData);
+        const sent = moderateGameText(payload);
+        const response = jsonObject(jsonObject(sent)?.GameData);
         if (!response || response.PlayerSwid !== sender) throw new MixError("INVALID_REQUEST");
 
         // 4. Fold it into the game's data.
@@ -406,7 +451,7 @@ export function updateGameState(sender: string, threadId: unknown, clientMessage
 
         // 5. The event message, then the update, to everyone.
         const members = currentMembers(tid);
-        const events = storeMessage(sender, tid, cid, "GAME_EVENT", { GameStateMessageId: game.id, GameName: stored.GameName, Payload: payload }, members);
+        const events = storeMessage(sender, tid, cid, "GAME_EVENT", { GameStateMessageId: game.id, GameName: stored.GameName, Payload: sent }, members);
         const message = toMessageDto(sql.query(`${MSG} WHERE id = ?`).get(game.id) as MessageRow);
         const updates = notifyMany(members, GAME_STATE_UPDATED, () => ({ Result: "OK", Message: message }));
         return { UpdateGameStateNotification: updates.get(sender)!, GameEventNotifications: [events.get(sender)!] };
