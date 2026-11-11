@@ -31,7 +31,7 @@ import { kickBanned, startBanWatch } from "./ban-watch.ts";
 import { closeOlderConnections } from "./single-session.ts";
 import { refreshAppearance } from "./appearance.ts";
 import { startPartyRefresh } from "./parties.ts";
-import { reportSessionEnded } from "./webapi-client.ts";
+import { reportSessionEnded, resetSessions } from "./webapi-client.ts";
 import { broadcastUserLeftRoom } from "./handlers/proximity.ts";
 import { onPlayerLeft } from "./daily-tasks.ts";
 import { onPartyGamePlayerLeft } from "./party-games/manager.ts";
@@ -383,6 +383,7 @@ export function startServer(): void {
       console.log(`SFS server (SFS2X + SFS3) listening on ${BIND_HOST ?? "*"}:${port}`);
     });
   }
+  void resetSessions();
   startNotifyListener();
   startBanWatch();
   if (process.env.PARTY_REFRESH !== "off") startPartyRefresh();

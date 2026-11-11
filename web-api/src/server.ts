@@ -218,6 +218,31 @@ app.post('/api/internal/session-ended', express.json(), (req, res) => {
 });
 
 /**
+ * POST /api/internal/session-started
+ * The game server saw the SFS login of a join, so the player is online until
+ * the connection closes. Until then a join counts as online for about a
+ * minute only. Body: { sessionId }.
+ */
+app.post('/api/internal/session-started', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const sessionId = Number(req.body?.sessionId);
+    if (!Number.isSafeInteger(sessionId)) return res.status(400).json({ error: 'Missing or invalid sessionId' });
+    res.json({ success: true, known: db.confirmSession(sessionId) });
+});
+
+/**
+ * POST /api/internal/sessions-reset
+ * The game server just started: every connection from before it is gone, and
+ * their close was never reported. Clears all sessions.
+ */
+app.post('/api/internal/sessions-reset', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const cleared = db.clearAllSessions();
+    console.log(`[INTERNAL-API] Game server started, ${cleared} stale session(s) cleared`);
+    res.json({ success: true, cleared });
+});
+
+/**
  * POST /api/internal/task-increment
  * The game server reports a counted daily-challenge event.
  * Body: { username, taskId, times }. Returns { counter, changed, completed }.

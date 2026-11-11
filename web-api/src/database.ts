@@ -427,6 +427,9 @@ function initializeDatabase() {
     if (!sessionCols.includes('instance_id')) db.exec("ALTER TABLE player_sessions ADD COLUMN instance_id TEXT DEFAULT ''");
     // Client version of the session (rooms are split by it).
     if (!sessionCols.includes('client_version')) db.exec("ALTER TABLE player_sessions ADD COLUMN client_version TEXT");
+    // Set when the game server reports the SFS login of this join. Rows from
+    // before the column count as confirmed (they were online by the old rule).
+    if (!sessionCols.includes('confirmed')) db.exec("ALTER TABLE player_sessions ADD COLUMN confirmed INTEGER DEFAULT 1");
     // Staff role for the game server's chat commands (utils/staffRoles.ts).
     const playerCols = db.prepare("SELECT name FROM pragma_table_info('players')").all().map(c => c.name);
     if (!playerCols.includes('role')) db.exec("ALTER TABLE players ADD COLUMN role TEXT DEFAULT 'player'");
@@ -1030,6 +1033,14 @@ function getPlayerPassword(swid) {
 // only a backstop for a game server that died without reporting.
 const SESSION_ONLINE_WINDOW = '-12 hours';
 
+// A join counts as online once the game server reports its login
+// (confirmSession). Until then it counts for a short grace period, so a
+// join that never connects (a client that gave up, a failed handshake)
+// doesn't leave the player online for the whole window. The grace is long
+// enough for a slow connect. Needs the window as the first parameter.
+const SESSION_CONNECT_GRACE = '-60 seconds';
+const ONLINE_SQL = "last_activity > datetime('now', ?) AND (confirmed = 1 OR created_at > datetime('now', ?))";
+
 function registerPlayerSession(swid, sessionId, roomName, world = null, instanceId = '', clientVersion = null) {
     const player = getPlayerBySwid(swid);
     if (!player) {
@@ -1039,8 +1050,8 @@ function registerPlayerSession(swid, sessionId, roomName, world = null, instance
     
     console.log(`[DB] registerPlayerSession: Registering session ${sessionId} for ${swid} (${player.username}) in room ${roomName}`);
     db.prepare(`
-        INSERT OR REPLACE INTO player_sessions (session_id, swid, username, room_name, world, instance_id, client_version, last_activity)
-        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        INSERT OR REPLACE INTO player_sessions (session_id, swid, username, room_name, world, instance_id, client_version, last_activity, created_at, confirmed)
+        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
     `).run(sessionId, swid, player.username, roomName, world, instanceId || '', clientVersion);
     console.log(`[DB] registerPlayerSession: Session registered successfully`);
 }
@@ -1056,8 +1067,8 @@ function getOnlinePlayerSwids(swids) {
     const placeholders = swids.map(() => '?').join(',');
     const rows = db.prepare(`
         SELECT DISTINCT swid FROM player_sessions 
-        WHERE swid IN (${placeholders}) AND last_activity > datetime('now', ?)
-    `).all(...swids, SESSION_ONLINE_WINDOW);
+        WHERE swid IN (${placeholders}) AND ${ONLINE_SQL}
+    `).all(...swids, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     
     return rows.map(r => r.swid);
 }
@@ -1067,6 +1078,16 @@ function getOnlinePlayerSwids(swids) {
  */
 function cleanupExpiredSessions() {
     db.prepare("DELETE FROM player_sessions WHERE last_activity < datetime('now', ?)").run(SESSION_ONLINE_WINDOW);
+}
+
+/** The game server saw the login of this join: it is online until the connection closes. */
+function confirmSession(sessionId) {
+    return db.prepare('UPDATE player_sessions SET confirmed = 1 WHERE session_id = ?').run(sessionId).changes > 0;
+}
+
+/** The game server just started, so no connection from before it is still open. */
+function clearAllSessions() {
+    return db.prepare('DELETE FROM player_sessions').run().changes;
 }
 
 /**
@@ -1094,10 +1115,10 @@ function getSession(sessionId) {
 function getActiveSessionBySwid(swid) {
     const result = db.prepare(`
         SELECT * FROM player_sessions 
-        WHERE swid = ? AND last_activity > datetime('now', ?)
+        WHERE swid = ? AND ${ONLINE_SQL}
         ORDER BY last_activity DESC
         LIMIT 1
-    `).get(swid, SESSION_ONLINE_WINDOW);
+    `).get(swid, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     console.log(`[DB] getActiveSessionBySwid: Result =`, result);
     return result;
 }
@@ -1129,8 +1150,8 @@ function getRoomPopulationsForWorld(worldName, roomNames) {
     for (const roomName of roomNames) {
         const row = db.prepare(`
             SELECT COUNT(*) as count FROM player_sessions 
-            WHERE room_name = ? AND last_activity > datetime('now', ?)
-        `).get(roomName, SESSION_ONLINE_WINDOW);
+            WHERE room_name = ? AND ${ONLINE_SQL}
+        `).get(roomName, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
         
         populations.push({
             roomName: roomName,
@@ -1153,8 +1174,8 @@ function getRoomPopulationAcrossWorlds(roomName, worldNames) {
     // In a full implementation, we'd store world info in the session
     const row = db.prepare(`
         SELECT COUNT(*) as count FROM player_sessions 
-        WHERE room_name = ? AND last_activity > datetime('now', ?)
-    `).get(roomName, SESSION_ONLINE_WINDOW);
+        WHERE room_name = ? AND ${ONLINE_SQL}
+    `).get(roomName, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     
     const totalCount = row?.count || 0;
     
@@ -1175,14 +1196,14 @@ function getActiveSessionsByRoom(clientVersion = null) {
     const rows = clientVersion === null
         ? db.prepare(`
             SELECT room_name, COUNT(*) as count FROM player_sessions
-            WHERE last_activity > datetime('now', ?)
+            WHERE ${ONLINE_SQL}
             GROUP BY room_name
-        `).all(SESSION_ONLINE_WINDOW)
+        `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE)
         : db.prepare(`
             SELECT room_name, COUNT(*) as count FROM player_sessions
-            WHERE last_activity > datetime('now', ?) AND COALESCE(client_version, ?) = ?
+            WHERE ${ONLINE_SQL} AND COALESCE(client_version, ?) = ?
             GROUP BY room_name
-        `).all(SESSION_ONLINE_WINDOW, config.content.clientVersion, clientVersion);
+        `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
     
     const result = {};
     rows.forEach(row => {
@@ -2846,6 +2867,8 @@ export {
     getOnlinePlayerSwids,
     cleanupExpiredSessions,
     deleteSession,
+    confirmSession,
+    clearAllSessions,
     getSession,
     getActiveSessionBySwid,
     updateSessionLocation,

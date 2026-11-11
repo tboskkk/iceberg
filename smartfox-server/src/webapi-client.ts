@@ -154,6 +154,44 @@ export async function grantQuestObjective(username: string, objective: string): 
   }
 }
 
+// Tells the WebAPI the login of a join arrived, so the player counts as
+// online until the connection closes (a join that never logs in only counts
+// for a minute).
+export async function reportSessionStarted(sessionId: string): Promise<void> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/session-started`, {
+      method: "POST",
+      headers: internalHeaders(),
+      body: JSON.stringify({ sessionId: Number(sessionId) }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) console.log(`[${new Date().toISOString()}] webapi-client: session-started for ${sessionId} failed with status ${res.status}`);
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: session-started request failed: ${(err as Error).message}`);
+  }
+}
+
+// At startup: connections from before this process are gone and their close
+// was never reported, so the WebAPI forgets all sessions. Retried, since the
+// WebAPI may still be starting (both restart together on a deploy).
+export async function resetSessions(): Promise<void> {
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/sessions-reset`, {
+        method: "POST",
+        headers: internalHeaders(),
+        body: "{}",
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) return;
+      console.log(`[${new Date().toISOString()}] webapi-client: sessions-reset answered ${res.status}`);
+    } catch (err) {
+      console.log(`[${new Date().toISOString()}] webapi-client: sessions-reset attempt ${attempt} failed: ${(err as Error).message}`);
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+
 // Tells the WebAPI a connection closed, so the player stops showing as
 // online in friend and player-card lookups. sessionId is the
 // joinRoomData sessionId the WebAPI issued for this room join.

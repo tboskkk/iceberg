@@ -14,6 +14,7 @@ import { restoreTransientData } from "../../transient-data.ts";
 import { buildProximityUserEntry, sendExistingOccupantsToJoiner, announceJoinerWhenPlaced } from "../proximity.ts";
 import type { HandlerContext } from "../context.ts";
 import { logSafe } from "../../log-safe.ts";
+import { reportSessionStarted } from "../../webapi-client.ts";
 
 // RequestType.Login = 1. Params: {zn, un, pw, p: {joinRoomData: <JSON text>}}.
 // joinRoomData decides the room and the player's appearance. It's the web
@@ -121,6 +122,10 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
     .putSFSObject("p", new SFSObjectWriter());
   ctx.send(encodePacket(0, 1, loginResponseParams));
   console.log(`[${new Date().toISOString()}] ${ctx.peer} <- login response (id=${session.userId}, zn=${logSafe(zoneName)}, un=${logSafe(session.userName)})`);
+  // The join is now a live connection (reported again when it closes). A
+  // signed login's session id is the web API's own; an unsigned one's is
+  // whatever the client wrote.
+  if (session.signedLogin && session.playerSessionId) void reportSessionStarted(session.playerSessionId);
 
   // JoinRoom push (RequestType.JoinRoom = 4), sent without the client
   // asking. "ul" lists the other users already in the room, not the
