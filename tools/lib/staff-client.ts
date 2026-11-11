@@ -21,6 +21,8 @@ export interface Servers {
   /** Restarts the web API with STAFF_ADMINS set (usernames are only known once accounts exist). */
   setStaffAdmins: (names: string[]) => Promise<void>;
   stopSfs: () => Promise<void>;
+  /** Stops the game server and starts it again (same port, same web API). */
+  restartSfs: () => Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -30,31 +32,36 @@ export async function startServers(opts: { sfsEntry?: string; sfsEnv?: Record<st
   const api = await startWebApi({ env: apiEnv });
   const sfsPort = 19800 + Math.floor(Math.random() * 150);
   let log = "";
-  const sfs = Bun.spawn(["bun", "run", opts.sfsEntry ?? "src/handshake-server.ts"], {
-    cwd: `${import.meta.dir}/../../smartfox-server`,
-    env: {
-      ...process.env, SFS_TCP_PORT: String(sfsPort), SFS_NOTIFY_PORT: String(sfsPort + 200),
-      WEBAPI_INTERNAL_URL: api.base, JOIN_SIGNING_KEY: key, PARTY_GAME_SCHEDULE: "off", ...opts.sfsEnv,
-    },
-    stdout: "pipe", stderr: "pipe",
-  });
-  const pump = async (s: ReadableStream<Uint8Array>) => { for await (const c of s) log += new TextDecoder().decode(c); };
-  pump(sfs.stdout as ReadableStream<Uint8Array>);
-  pump(sfs.stderr as ReadableStream<Uint8Array>);
-  for (let i = 0; i < 100; i++) {
-    const up = await new Promise<boolean>((r) => {
-      const s = net.connect(sfsPort, "127.0.0.1");
-      s.once("connect", () => { s.destroy(); r(true); });
-      s.once("error", () => r(false));
+  let sfs: ReturnType<typeof Bun.spawn>;
+  const spawnSfs = async () => {
+    sfs = Bun.spawn(["bun", "run", opts.sfsEntry ?? "src/handshake-server.ts"], {
+      cwd: `${import.meta.dir}/../../smartfox-server`,
+      env: {
+        ...process.env, SFS_TCP_PORT: String(sfsPort), SFS_NOTIFY_PORT: String(sfsPort + 200),
+        WEBAPI_INTERNAL_URL: api.base, JOIN_SIGNING_KEY: key, PARTY_GAME_SCHEDULE: "off", ...opts.sfsEnv,
+      },
+      stdout: "pipe", stderr: "pipe",
     });
-    if (up) break;
-    await sleep(100);
-  }
+    const pump = async (s: ReadableStream<Uint8Array>) => { for await (const c of s) log += new TextDecoder().decode(c); };
+    pump(sfs.stdout as ReadableStream<Uint8Array>);
+    pump(sfs.stderr as ReadableStream<Uint8Array>);
+    for (let i = 0; i < 100; i++) {
+      const up = await new Promise<boolean>((r) => {
+        const s = net.connect(sfsPort, "127.0.0.1");
+        s.once("connect", () => { s.destroy(); r(true); });
+        s.once("error", () => r(false));
+      });
+      if (up) break;
+      await sleep(100);
+    }
+  };
+  await spawnSfs();
   const stopSfs = async () => { sfs.kill(); await sfs.exited; };
   return {
     api, sfsPort, key, sfsLog: () => log,
     setStaffAdmins: (names) => api.restart({ ...apiEnv, STAFF_ADMINS: names.join(",") }),
     stopSfs,
+    restartSfs: async () => { await stopSfs(); await spawnSfs(); },
     stop: async () => { await stopSfs(); await api.stop(); },
   };
 }

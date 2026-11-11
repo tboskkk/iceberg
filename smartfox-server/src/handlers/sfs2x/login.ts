@@ -52,6 +52,7 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
   }
 
   session.signedLogin = refused === null;
+  session.connectedAt = Date.now();
   session.zoneName = zoneName;
   // The name the room sees is the signed one. The login's own "un" is the
   // same text from an honest client, and anything at all from another.

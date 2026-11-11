@@ -1,5 +1,6 @@
 import { SFSObjectWriter, encodePacket } from "../sfs-wire.ts";
-import { canLift, findMute, mute, unmute } from "../mutes.ts";
+import { cacheMute, canLift, clearMute, findMute } from "../mutes.ts";
+import { saveMute, saveUnmute, type MuteRank } from "../webapi-client.ts";
 import type { HandlerContext } from "../handlers/context.ts";
 import type { RegisteredSession } from "../session-registry.ts";
 import { ROLE_LEVEL } from "./roles.ts";
@@ -30,6 +31,9 @@ function targetBelowCaller(ctx: HandlerContext, name: string, verb: string): Reg
 }
 
 const DEFAULT_MUTE_MINUTES = 10;
+const UNSAVED = " (until the next restart only: couldn't save)";
+const muteRank = (ctx: HandlerContext): MuteRank => (ctx.session.role === "admin" ? "admin" : "moderator");
+const plural = (n: number) => `${n} minute${n === 1 ? "" : "s"}`;
 const MAX_MUTE_MINUTES = 1440;
 
 export const commands: CommandDef[] = [
@@ -51,33 +55,48 @@ export const commands: CommandDef[] = [
     name: "mute",
     minRole: "moderator",
     usage: `:mute <user> [minutes 1-${MAX_MUTE_MINUTES}, default ${DEFAULT_MUTE_MINUTES}]`,
-    run(args, ctx) {
+    async run(args, ctx) {
       if (args.length < 1 || args.length > 2) return usage(ctx, this);
       const minutes = args[1] === undefined ? DEFAULT_MUTE_MINUTES : /^\d+$/.test(args[1]) ? Number(args[1]) : NaN;
       if (!(minutes >= 1 && minutes <= MAX_MUTE_MINUTES)) return usage(ctx, this);
       const target = targetBelowCaller(ctx, args[0]!, "mute");
       if (!target) return;
-      if (!target.session.swid) return replyError(ctx, `Can't mute ${target.session.accountName}`);
-      mute({ swid: target.session.swid, accountName: target.session.accountName! }, minutes, ctx.session.role);
-      target.send(systemChatPacket(target.session, `You are muted for ${minutes} minute${minutes === 1 ? "" : "s"}`, true));
-      reply(ctx, `Muted ${target.session.accountName} for ${minutes} minute${minutes === 1 ? "" : "s"}`);
+      const swid = target.session.swid;
+      const name = target.session.accountName!;
+      if (!swid) return replyError(ctx, `Can't mute ${name}`);
+      // Saved first, so a mute set by a higher rank can't be replaced (and
+      // so cut short) from here. If it can't be saved, it still applies to
+      // this session.
+      const saved = await saveMute({ swid, minutes, setBy: `game:${ctx.session.accountName}`, setByRank: muteRank(ctx) });
+      if (saved === "rank") return replyError(ctx, `${name} was muted by an admin`);
+      if (saved === "error") cacheMute(swid, name, Date.now() + minutes * 60_000, ctx.session.role, true);
+      else cacheMute(swid, name, saved.until, ctx.session.role);
+      target.send(systemChatPacket(target.session, `You are muted for ${plural(minutes)}`, true));
+      reply(ctx, `Muted ${name} for ${plural(minutes)}${saved === "error" ? UNSAVED : ""}`);
     },
   },
   {
     name: "unmute",
     minRole: "moderator",
     usage: ":unmute <user>",
-    run(args, ctx) {
+    async run(args, ctx) {
       if (args.length !== 1) return usage(ctx, this);
-      // Works for players who are offline too.
+      // Works for players who are offline too (while their mute is cached).
       const online = resolveTarget(ctx, args[0], { quiet: true });
       const found = online?.session.swid ? findMute(online.session.accountName!) : findMute(args[0]!);
       const name = found?.mute.accountName ?? online?.session.accountName ?? args[0]!;
       if (!found) return replyError(ctx, `${name} isn't muted`);
       if (found.swid === ctx.session.swid) return replyError(ctx, "You can't unmute yourself");
-      if (!canLift(found.mute, ctx.session.role)) return replyError(ctx, `${name} was muted by ${found.mute.setBy === "admin" ? "an" : "a"} ${found.mute.setBy}`);
-      unmute(found.swid);
-      reply(ctx, `Unmuted ${name}`);
+      // The web API decides who may lift a saved mute; the local rank is
+      // only the fallback when it can't be asked.
+      const saved = await saveUnmute({ swid: found.swid, by: `game:${ctx.session.accountName}`, byRank: muteRank(ctx) });
+      if (saved === "rank") return replyError(ctx, `${name} was muted by an admin`);
+      if (saved === "error" && !canLift(found.mute, ctx.session.role)) {
+        const by = found.mute.setBy ?? "admin";
+        return replyError(ctx, `${name} was muted by ${by === "admin" ? "an" : "a"} ${by}`);
+      }
+      clearMute(found.swid);
+      reply(ctx, `Unmuted ${name}${saved === "error" ? UNSAVED : ""}`);
     },
   },
 ];

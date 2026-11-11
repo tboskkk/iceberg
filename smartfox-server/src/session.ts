@@ -22,6 +22,8 @@ export class Session {
   // Whether joinRoomData's signature checked out (false only with
   // SFS_ALLOW_UNSIGNED_LOGIN). The login's "un" is never signed.
   signedLogin = false;
+  // When the login went through (ms), for the admin panel's "online for".
+  connectedAt: number | undefined;
   // The web API account behind the swid, and its staff role. Set once
   // identityReady resolves (account.ts); rewards and tasks are credited to
   // accountName, never to userName.

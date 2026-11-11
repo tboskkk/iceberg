@@ -30,7 +30,7 @@ export interface RewardGrant {
   collectibleCurrencies?: Record<string, number>;
 }
 
-export async function fetchIdentity(swid: string): Promise<{ username: string; role: Role; banned: boolean } | null> {
+export async function fetchIdentity(swid: string): Promise<{ username: string; role: Role; banned: boolean; mutedUntil: number | null } | null> {
   try {
     const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/identity`, {
       method: "POST",
@@ -39,9 +39,10 @@ export async function fetchIdentity(swid: string): Promise<{ username: string; r
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { username?: unknown; role?: unknown; banned?: unknown };
+    const body = (await res.json()) as { username?: unknown; role?: unknown; banned?: unknown; mutedUntil?: unknown };
     if (typeof body.username !== "string") return null;
-    return { username: body.username, role: isRole(body.role) ? body.role : "player", banned: body.banned === true };
+    const muted = typeof body.mutedUntil === "string" ? Date.parse(body.mutedUntil) : NaN;
+    return { username: body.username, role: isRole(body.role) ? body.role : "player", banned: body.banned === true, mutedUntil: Number.isFinite(muted) ? muted : null };
   } catch (err) {
     console.log(`[${new Date().toISOString()}] webapi-client: identity lookup failed: ${(err as Error).message}`);
     return null;
@@ -65,6 +66,64 @@ export async function fetchBanned(swids: string[]): Promise<string[] | null> {
     return null;
   }
 }
+/**
+ * Bans and active mutes (swid → until ISO) among `swids`. "unsupported"
+ * when the web API predates the endpoint (use fetchBanned), null when it
+ * can't be asked.
+ */
+export async function fetchModerationState(swids: string[]): Promise<{ banned: string[]; mutes: Record<string, string> } | "unsupported" | null> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/moderation-state`, {
+      method: "POST",
+      headers: internalHeaders(),
+      body: JSON.stringify({ swids }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 404) return "unsupported";
+    if (!res.ok) return null;
+    const body = (await res.json()) as { banned?: unknown; mutes?: unknown };
+    if (!Array.isArray(body.banned) || typeof body.mutes !== "object" || body.mutes === null) return null;
+    const mutes: Record<string, string> = {};
+    for (const [swid, until] of Object.entries(body.mutes)) if (typeof until === "string") mutes[swid] = until;
+    return { banned: body.banned.filter((s): s is string => typeof s === "string"), mutes };
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: moderation check failed: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+export type MuteRank = "moderator" | "admin";
+
+/** Saves a mute. until (ms) when saved, "rank" when a higher rank's mute is active, "error" when it couldn't be saved. */
+export async function saveMute(m: { swid: string; minutes: number; setBy: string; setByRank: MuteRank }): Promise<{ until: number } | "rank" | "error"> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/mute`, {
+      method: "POST", headers: internalHeaders(), body: JSON.stringify(m), signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 403) return "rank";
+    if (!res.ok) return "error";
+    const until = Date.parse(((await res.json()) as { until?: unknown }).until as string);
+    return Number.isFinite(until) ? { until } : "error";
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: saving a mute failed: ${(err as Error).message}`);
+    return "error";
+  }
+}
+
+export async function saveUnmute(m: { swid: string; by: string; byRank: MuteRank }): Promise<"lifted" | "none" | "rank" | "error"> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/unmute`, {
+      method: "POST", headers: internalHeaders(), body: JSON.stringify(m), signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 403) return "rank";
+    if (!res.ok) return "error";
+    return ((await res.json()) as { lifted?: unknown }).lifted === true ? "lifted" : "none";
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: saving an unmute failed: ${(err as Error).message}`);
+    return "error";
+  }
+}
+
 export type SavedAppearance = { colour: number; tubeId: number; parts: unknown[] };
 
 /** The colour, tube and worn outfit saved for a swid, or null when unknown or the request failed. */

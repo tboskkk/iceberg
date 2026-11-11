@@ -2,7 +2,7 @@
 import { makeChecker } from "./lib/harness.ts";
 import { Session } from "../smartfox-server/src/session.ts";
 import { handleCommand } from "../smartfox-server/src/commands/index.ts";
-import { mute, mutedUntil } from "../smartfox-server/src/mutes.ts";
+import { cacheMute, mutedUntil } from "../smartfox-server/src/mutes.ts";
 import { restartMarks, formatDuration } from "../smartfox-server/src/commands/server-admin.ts";
 
 const { check, finish } = makeChecker();
@@ -31,7 +31,7 @@ const ctxFor = (session: Session) => {
   // player who reconnects is muted before the account lookup answers.
   const s = new Session();
   s.swid = "{unit-muted}";
-  mute({ swid: s.swid, accountName: "Muted" }, 5, "admin");
+  cacheMute(s.swid, "Muted", Date.now() + 5 * 60_000, "admin");
   check(mutedUntil(s) !== undefined, "a reconnecting session is muted before its account is known");
 }
 {

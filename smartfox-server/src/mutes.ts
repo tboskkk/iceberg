@@ -1,20 +1,49 @@
 import type { Session } from "./session.ts";
 import { ROLE_LEVEL, type Role } from "./commands/roles.ts";
 
-// Chat mutes set by :mute. Keyed by the signed swid, which is known as soon
-// as a player logs in (the account name arrives a moment later), so a muted
-// player who reconnects is muted from their first message. Each mute
-// remembers the role that set it: only that rank or higher can lift it. In
-// memory: mutes last until they expire or the server restarts.
+// Chat mutes. The web API saves them (moderation_mutes); this is the game
+// server's cache of the active ones, keyed by the signed swid, which is
+// known as soon as a player logs in. It's filled at login (account.ts),
+// refreshed for everyone online by the periodic recheck (ban-watch.ts), and
+// updated at once by :mute / :unmute and the admin listener. setBy is the
+// rank that set it when known; the web API has the final say on lifting.
 interface Mute {
   accountName: string;
   until: number;
-  setBy: Role;
+  setBy: Role | undefined;
+  // Set while the web API couldn't save it: the recheck doesn't drop it.
+  local: boolean;
 }
 const mutes = new Map<string, Mute>();
 
-export function mute(target: { swid: string; accountName: string }, minutes: number, setBy: Role): void {
-  mutes.set(target.swid, { accountName: target.accountName, until: Date.now() + minutes * 60_000, setBy });
+export function cacheMute(swid: string, accountName: string, until: number, setBy: Role | undefined, local = false): void {
+  mutes.set(swid, { accountName, until, setBy, local });
+}
+
+export function clearMute(swid: string): void {
+  mutes.delete(swid);
+}
+
+/** Kept for callers of the old in-memory API. */
+export const unmute = clearMute;
+
+/**
+ * Brings the cache in line with the web API for the players online:
+ * listed swids are muted until the given time, online swids not listed
+ * aren't muted. Offline entries, and mutes the web API couldn't save,
+ * are left to expire.
+ */
+export function replaceFromState(online: { swid: string; accountName: string }[], state: Record<string, string>): void {
+  for (const { swid, accountName } of online) {
+    const until = Object.hasOwn(state, swid) ? Date.parse(state[swid]!) : NaN;
+    const known = mutes.get(swid);
+    if (!Number.isFinite(until) || until <= Date.now()) {
+      if (!known?.local) mutes.delete(swid);
+      continue;
+    }
+    if (known?.local && known.until > until) continue;
+    mutes.set(swid, { accountName, until, setBy: known && known.until === until ? known.setBy : undefined, local: false });
+  }
 }
 
 function live(swid: string): Mute | undefined {
@@ -43,10 +72,7 @@ export function findMute(accountName: string): { swid: string; mute: Mute } | un
   return loose.length === 1 ? loose[0] : undefined;
 }
 
+/** Local check, used only when the web API can't be asked. Unknown setter = admin. */
 export function canLift(m: Mute, by: Role): boolean {
-  return ROLE_LEVEL[by] >= ROLE_LEVEL[m.setBy];
-}
-
-export function unmute(swid: string): void {
-  mutes.delete(swid);
+  return ROLE_LEVEL[by] >= ROLE_LEVEL[m.setBy ?? "admin"];
 }
