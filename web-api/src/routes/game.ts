@@ -102,15 +102,20 @@ function getLanguageInt(languageStr) {
 }
 
 /**
- * Calculate population scale from player count
+ * RoomPopulationScale as a number, 0 (ZERO) to 5 (FIVE). It has to be a
+ * number: the client reads the JSON with LitJson, which turns a number
+ * into the enum but refuses the name ("ZERO"), and Disney's own server
+ * answers with numbers.
+ * @param {number} count - Players in the room
+ * @returns {number} 0 to 5
  */
 export function getPopulationScale(count) {
-    if (count >= POPULATION_THRESHOLDS.FIVE) return 'FIVE';
-    if (count >= POPULATION_THRESHOLDS.FOUR) return 'FOUR';
-    if (count >= POPULATION_THRESHOLDS.THREE) return 'THREE';
-    if (count >= POPULATION_THRESHOLDS.TWO) return 'TWO';
-    if (count >= POPULATION_THRESHOLDS.ONE) return 'ONE';
-    return 'ZERO';
+    if (count >= POPULATION_THRESHOLDS.FIVE) return 5;
+    if (count >= POPULATION_THRESHOLDS.FOUR) return 4;
+    if (count >= POPULATION_THRESHOLDS.THREE) return 3;
+    if (count >= POPULATION_THRESHOLDS.TWO) return 2;
+    if (count >= POPULATION_THRESHOLDS.ONE) return 1;
+    return 0;
 }
 
 /**

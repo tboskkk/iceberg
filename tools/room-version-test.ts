@@ -80,8 +80,8 @@ try {
   };
   const same = await population();
   const other = await population("1.16.1.1");
-  check(same?.populationScaled !== undefined && same.populationScaled !== "ZERO", `same-version viewer sees Beach occupied (${same?.populationScaled})`);
-  check(other?.populationScaled === "ZERO", `other-version viewer sees Beach empty (${other?.populationScaled})`);
+  check(same?.populationScaled !== undefined && same.populationScaled !== 0, `same-version viewer sees Beach occupied (${same?.populationScaled})`);
+  check(other?.populationScaled === 0, `other-version viewer sees Beach empty (${other?.populationScaled})`);
   check(versionOf(other?.identifier?.contentIdentifier) === "1.16.1.1", "population identifiers use the caller's version");
 
   // ---- player card shows the player's own version ----
