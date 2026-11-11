@@ -10,7 +10,7 @@
 // distance filtering belongs in session-registry.ts's getByRoomExcluding.
 
 import { SFSObjectWriter, SFSArrayWriter, encodePacket } from "../sfs-wire.ts";
-import { getByRoomExcluding, type RegisteredSession } from "../session-registry.ts";
+import { getByRoomExcluding, isRegistered, type RegisteredSession } from "../session-registry.ts";
 import { buildUserVariablesArray } from "../user-variables.ts";
 import type { Session } from "../session.ts";
 
@@ -35,7 +35,8 @@ export function buildProximityUserEntry(session: Session, position: number[] | u
 // Sends a new arrival everyone already in the room. Sends nothing when the
 // room is empty: an empty action-30 packet hangs the client.
 export function sendExistingOccupantsToJoiner(target: Pick<RegisteredSession, "session" | "send" | "peer">, roomName: string): void {
-  const others = getByRoomExcluding(roomName, target.session.userId);
+  // Players not announced yet reach this joiner with everyone else, once they move.
+  const others = getByRoomExcluding(roomName, target.session.userId).filter((e) => e.session.announced);
   if (others.length === 0) return;
   const p = new SFSArrayWriter();
   for (const entry of others) {
@@ -46,8 +47,16 @@ export function sendExistingOccupantsToJoiner(target: Pick<RegisteredSession, "s
   console.log(`[${new Date().toISOString()}] ${target.peer} <- proximity snapshot (room=${roomName}, occupants=${others.length})`);
 }
 
-// Tells everyone already in the room that `joined` just arrived.
+// The client sends its spawn position as its first l.a after joining, and a
+// proximity add places the avatar for good (SnapToPosition), so the room is
+// told a player arrived once that position is known. A client that never
+// sends one is announced at 0,0,0 after this long.
+const ANNOUNCE_GRACE_MS = 3000;
+
+// Tells everyone already in the room that `joined` just arrived, once.
 export function broadcastNewJoinerToRoom(roomName: string, joined: Session): void {
+  if (joined.announced) return;
+  joined.announced = true;
   const others = getByRoomExcluding(roomName, joined.userId);
   if (others.length === 0) return;
   const p = new SFSArrayWriter().putSFSArray(buildProximityUserEntry(joined, joined.lastPosition ?? [0, 0, 0]));
@@ -57,6 +66,15 @@ export function broadcastNewJoinerToRoom(roomName: string, joined: Session): voi
   console.log(
     `[${new Date().toISOString()}] proximity: notified ${others.length} occupant(s) of room "${roomName}" that user ${joined.userId} joined`
   );
+}
+
+// Announces a new joiner once its spawn position arrives (locomotion.ts calls
+// broadcastNewJoinerToRoom), or after the grace period without one.
+export function announceJoinerWhenPlaced(joined: Session): void {
+  if (joined.lastPosition !== undefined) return broadcastNewJoinerToRoom(joined.roomName, joined);
+  setTimeout(() => {
+    if (isRegistered(joined)) broadcastNewJoinerToRoom(joined.roomName, joined);
+  }, ANNOUNCE_GRACE_MS);
 }
 
 // Tells the rest of the room that a player left, so their avatar is removed

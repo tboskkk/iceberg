@@ -151,6 +151,9 @@ await forger.connect();
 await sleep(300);
 check(forger.myId > 0, "a login with a different \"un\" is still let in");
 check(forger.loginName === "Honest", `its name is the signed one, not the "un" it sent (${forger.loginName})`);
+// The room is told about a joiner once it sends its spawn position (proximity.ts).
+forger.ext13("l.a", new SFSObjectWriter().putFloatArray("p", [1, 0, 1]).putByte("a", 0));
+await sleep(300);
 check(watcher.raw.includes("Honest") && !watcher.raw.includes("Moderator"), "the room is told the signed name");
 
 {

@@ -31,6 +31,8 @@ export class Session {
 
   // Last position reported via l.a.
   lastPosition: number[] | undefined;
+  // Whether the room has been told this player arrived (proximity.ts).
+  announced = false;
 
   // AES key from encryption.get, used to decrypt chat.msg.
   aesKey: Buffer | undefined;

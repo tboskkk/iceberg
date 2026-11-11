@@ -50,6 +50,8 @@ export class GameClient {
   closed = false;
   ext: { cmd: string; p: SFSObjectData }[] = [];
   updates: { u: number; vars: Record<string, unknown>; at: number }[] = [];
+  /** Proximity (a=30) player adds, with the position each avatar is placed at. */
+  added: { id: number; pos: number[] | undefined }[] = [];
   /** Sent as X-CP-Client-Version on web API calls when set, as the real client does. */
   clientVersion?: string;
   constructor(public api: WebApi, public port: number, public swid: string, public name: string, public room = "Town") {}
@@ -115,7 +117,7 @@ export class GameClient {
   action(byte: number) {
     this.ext13("l.a", new SFSObjectWriter().putFloatArray("p", [0, 0, 0]).putByte("a", byte));
   }
-  clear() { this.ext = []; this.updates = []; }
+  clear() { this.ext = []; this.updates = []; this.added = []; }
   extOf(cmd: string) { return this.ext.filter((e) => e.cmd === cmd).map((e) => e.p); }
   varsOf(u: number) { return this.updates.filter((x) => x.u === u).map((x) => x.vars); }
   onData(d: Buffer) {
@@ -129,6 +131,12 @@ export class GameClient {
       const p = (env.p?.type === SFSDataType.SFS_OBJECT ? env.p.value : {}) as SFSObjectData;
       if (c === 0 && a === 1 && p.id) this.myId = p.id.value as number;
       if (c === 1 && a === 13) this.ext.push({ cmd: p.c?.value as string, p: (p.p?.value ?? {}) as SFSObjectData });
+      if (c === 0 && a === 30 && p.p?.type === SFSDataType.SFS_ARRAY) {
+        for (const u of p.p.value as SFSValue[]) {
+          const e = u.value as SFSValue[];
+          this.added.push({ id: e[0]!.value as number, pos: e[5]?.type === SFSDataType.FLOAT_ARRAY ? (e[5].value as number[]) : undefined });
+        }
+      }
       if (c === 0 && a === 12) this.updates.push({ u: p.u!.value as number, vars: decodeVars(p.vl!.value as SFSValue[]), at: Date.now() });
     }
   }

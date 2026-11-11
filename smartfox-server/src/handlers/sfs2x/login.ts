@@ -11,7 +11,7 @@ import { ensureRoomPlaygrounds } from "../../island-targets/playground.ts";
 import { getByRoomExcluding } from "../../session-registry.ts";
 import { buildUserVariablesArray } from "../../user-variables.ts";
 import { restoreTransientData } from "../../transient-data.ts";
-import { buildProximityUserEntry, sendExistingOccupantsToJoiner, broadcastNewJoinerToRoom } from "../proximity.ts";
+import { buildProximityUserEntry, sendExistingOccupantsToJoiner, announceJoinerWhenPlaced } from "../proximity.ts";
 import type { HandlerContext } from "../context.ts";
 import { logSafe } from "../../log-safe.ts";
 
@@ -153,7 +153,7 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
     ensureRoomLobbies(roomName);
     // ctx has the same shape as a RegisteredSession.
     sendExistingOccupantsToJoiner(ctx, roomName);
-    broadcastNewJoinerToRoom(roomName, session);
+    announceJoinerWhenPlaced(session);
   };
   // The delayed path runs outside server.ts's dispatch try/catch.
   if (JOIN_DELAY_MS > 0) {

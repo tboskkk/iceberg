@@ -1,6 +1,7 @@
 import { SFSObjectWriter, encodePacket, type SFSObjectData } from "../sfs-wire.ts";
 import { getFloatArray, getByte, getUtfString, fitsBytes } from "../wire-helpers.ts";
 import { getByRoomExcluding } from "../session-registry.ts";
+import { broadcastNewJoinerToRoom } from "./proximity.ts";
 import { handleConsumableInteraction, onInvitationAction } from "./consumables.ts";
 import { handleLobbyInteraction, onThrowAction } from "../party-games/lobby.ts";
 import { onPartyGameAction, onPartyGamePlayerMoved } from "../party-games/manager.ts";
@@ -38,6 +39,8 @@ export function handleLocomotionAction(innerParams: SFSObjectData, ctx: HandlerC
   // Used by validate.state and zone.player_location.
   const previous = ctx.session.lastPosition;
   ctx.session.lastPosition = position;
+  // The first position is the spawn point: the room is told the player arrived there.
+  broadcastNewJoinerToRoom(ctx.session.roomName, ctx.session);
   // Crate Co targets: the server decides snowball hits from LaunchThrow.
   onIslandTargetThrow(ctx.session, action, previous, position, velocity);
   // Party games react to action bytes (the Hider's drop), before the move.
