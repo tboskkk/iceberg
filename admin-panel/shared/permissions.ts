@@ -23,6 +23,24 @@ export const ACTIONS: Record<string, ActionDef> = Object.freeze(Object.assign(Ob
   def("staff.view", "admin"),
   def("staff.edit", "owner", true),
   def("role.sync", "owner", true),
+  // Moderation (sub-project 2a). The listeners check these again and
+  // also apply the rank rule (shared/rank.ts).
+  def("players.view", "moderator"),
+  def("player.kick", "moderator", false, true),
+  def("player.mute", "moderator", false, true),
+  def("player.unmute", "moderator", false, true),
+  def("player.warn", "moderator", false, true),
+  def("player.ban", "moderator", true, true),
+  def("player.ban.permanent", "admin", true, true),
+  def("player.unban", "moderator", false, true),
+  def("ban.lift.any", "admin"), // not a route: checked inside /ban/lift
+  def("reports.view", "moderator"),
+  def("reports.resolve", "moderator", false, true),
+  def("notes.view", "moderator"),
+  def("notes.edit", "moderator"),
+  def("filter.view", "admin"),
+  def("filter.edit", "admin", true, true),
+  def("templates.edit", "admin"),
 ])));
 
 // Panel role → players.role in the game. The game has no owner role.
