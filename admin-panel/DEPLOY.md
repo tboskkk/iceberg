@@ -104,6 +104,33 @@ Expect `[ADMIN] web-api module loaded`, `[ADMIN] web-api admin listener on
 server loads its module on its next restart (`:admin-swre-restart 120`):
 `[ADMIN] game-server module loaded`. Then open https://admin.example.com.
 
+## CDN release uploads
+
+The CDN page's "Upload and import" takes a zip of the client generator's
+`Export/www` folder. The panel (user `iceberg-admin`) can't write the web
+API's data, so it leaves the zip in a shared staging folder and asks the
+web API (user `iceberg`) to import it; the web API extracts it strictly
+(no paths outside the release, no links, size and count limits) and deletes
+the staged file. Both users must create and delete files in that folder,
+which needs write permission on the folder itself:
+
+```sh
+sudo install -d -m 2770 -o iceberg-admin -g iceberg /var/lib/iceberg-admin/uploads
+sudo usermod -aG iceberg iceberg-admin      # the panel writes group-writable files
+```
+
+The panel env (`/etc/iceberg/admin-panel.env`) needs nothing if you keep that
+path (`CDN_UPLOAD_DIR` overrides it; `CDN_UPLOAD_MAX_BYTES` defaults to 100 MB,
+which is also roughly Cloudflare's request limit). The web API env
+(`/etc/iceberg/web-api.env`) takes the same folder as `CDN_STAGING_DIR` if it
+differs. Imported releases live in `web-api/data/cdn-releases`
+(`CDN_RELEASES_DIR` overrides): it must be writable by `iceberg`. If the
+web API unit uses `ProtectSystem=strict`, add both folders to its
+`ReadWritePaths`. Restart `iceberg-admin` after the `usermod` so the panel
+picks up the group. Check with an upload of a tiny test zip before relying
+on it. Larger releases than the cap: copy the folder to the box and run
+`bun tools/cdn-import-release.ts <Export/www> <release-id>` as `iceberg`.
+
 ## Backups
 
 The panel's database belongs to `iceberg-admin`, so the game's backup job
