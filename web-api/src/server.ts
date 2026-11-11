@@ -126,6 +126,11 @@ app.use(rateLimit({
     keyOf: (req) => isGameApiPath(req.path) ? clientAddress(req) : null,
 }));
 
+// The island client's CDN boot files (404 while the admin switch is off). Before
+// authentication: a stale Basic header must not turn them into a JSON 401,
+// which the client would cache.
+app.use(routes.cdnRoutes);
+
 // Authentication - extracts player identity from Basic Auth headers
 app.use(authenticate);
 app.use(requireGameLogin);
@@ -345,8 +350,6 @@ app.use(routes.partyRoutes);
 app.use(routes.encryptionRoutes);
 app.use(routes.membershipRoutes);
 app.use(routes.guestcontrollerRoutes);
-// The island client's CDN boot files (404 while the admin switch is off).
-app.use(routes.cdnRoutes);
 // Disney Mix content CDN (manifest + files); before the Mix routes.
 app.use(routes.cpipeRoutes);
 // Mix routes at /mix (tools/mix-config.ts's mix_platform_services_url) and at

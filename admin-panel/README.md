@@ -42,4 +42,6 @@ are data in each server's database or config, never in this code.
 
 The **CDN page** (admins view, owners edit) switches the island client's CDN boot files on and lists the client builds they're served for. Builds not on the list get the forced-upgrade screen, so a change goes through a dry run and a confirm page, and turning the CDN off fixes it on the next boot.
 
+Before the first switch-on, check from outside the box that the URL the manifest advertises works: fetch `/__mapping_cpremix_prod.json` and then the manifest it names with the public host, and open the directory URL its `cdnRoot` produces. A wrong scheme or host there (a proxy that doesn't forward `X-Forwarded-Proto` or `Host`) would send every listed build to the forced-upgrade screen until the CDN is turned off.
+
 Deployment: [DEPLOY.md](DEPLOY.md). Tests: `bash admin-panel/tests/run-all.sh`.

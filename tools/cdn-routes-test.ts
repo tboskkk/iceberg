@@ -21,14 +21,16 @@ const setCfg = (v: unknown) => {
 };
 const get = (path: string, headers: Record<string, string> = {}) => fetch(api.base + path, { headers });
 const FAKE_H = "0123456789abcdef";
+// The client caches whatever body a CDN path returns, so a 404 must carry none.
+const empty404 = async (path: string, headers: Record<string, string> = {}) => { const r = await get(path, headers); return r.status === 404 && (await r.text()) === ""; };
 
 try {
-    check((await get("/__mapping_cpremix_prod.json")).status === 404, "off by default: mapping 404");
-    check((await get(`/manifests/cpipe.${FAKE_H}.json`)).status === 404 && (await get(`/cdn.disney.io/${FAKE_H}/ClientManifestDirectory.json`)).status === 404, "off by default: manifest and directory 404");
+    check(await empty404("/__mapping_cpremix_prod.json"), "off by default: mapping 404 with an empty body");
+    check(await empty404(`/manifests/cpipe.${FAKE_H}.json`) && await empty404(`/cdn.disney.io/${FAKE_H}/ClientManifestDirectory.json`), "off by default: manifest and directory 404 with empty bodies");
 
     for (const [label, v] of [["broken JSON", "{"], ["on with no entries", { enabled: true, entries: [] }], ["a bad row", cfg({ entries: [{ ...rows[0], contentVersion: "nope" }] })]] as const) {
         setCfg(v);
-        check((await get("/__mapping_cpremix_prod.json")).status === 404, `garbage setting (${label}) → 404`);
+        check(await empty404("/__mapping_cpremix_prod.json"), `garbage setting (${label}) → empty 404`);
     }
 
     setCfg(cfg());
@@ -59,7 +61,7 @@ try {
     const old = { h1: mapping.default.n, h2: manifest.paths["ClientManifestDirectory.json"].v };
     setCfg(cfg({ entries: [{ ...rows[0], contentVersion: "a".repeat(40) }, rows[1]], setAt: "2026-11-11T13:00:00.000Z" }));
     const mapping2: any = await (await get("/__mapping_cpremix_prod.json")).json();
-    check((await get("/" + old.h1)).status === 404 && (await get(`/cdn.disney.io/${old.h2}/ClientManifestDirectory.json`)).status === 404, "old manifest and directory names → 404");
+    check(await empty404("/" + old.h1) && await empty404(`/cdn.disney.io/${old.h2}/ClientManifestDirectory.json`), "old manifest and directory names (not published through the admin) → empty 404");
     check(mapping2.default.n !== old.h1 && (await get("/" + mapping2.default.n)).status === 200, "the new names are served");
 
     const other = await (await get("/__mapping_cpremix_prod.json", { Host: "other.example" })).json() as any;
@@ -67,10 +69,10 @@ try {
     check((await get("/" + mapping2.default.n, { Host: "other.example" })).status === 404, "another host's request for this host's H1 → 404");
     check((await get("/" + other.default.n, { Host: "other.example" })).status === 200, "the other host's own H1 → 200");
 
-    check((await get("/__mapping_cpremix_prod.json", { Authorization: "" })).status === 200, "no game auth needed");
+    check((await get("/__mapping_cpremix_prod.json", { Authorization: "Basic " + btoa("nobody:wrong") })).status === 200, "stale or bad Basic credentials don't turn the CDN into a 401");
 
     setCfg(cfg({ enabled: false }));
-    check((await get("/__mapping_cpremix_prod.json")).status === 404 && (await get("/" + mapping2.default.n)).status === 404, "off again: 404 with the list kept");
+    check(await empty404("/__mapping_cpremix_prod.json") && await empty404("/" + mapping2.default.n), "off again: empty 404 with the list kept");
 } finally {
     await api.stop();
 }
