@@ -5,6 +5,7 @@ import type { StaffRow } from "../store.ts";
 const NAV: [string, string, string][] = [
   ["/", "Dashboard", "dashboard.view"],
   ["/staff", "Staff", "staff.view"],
+  ["/cdn", "CDN", "cdn.view"],
   ["/audit", "Audit log", "audit.view"],
   ["/me", "Me", "dashboard.view"],
 ];
