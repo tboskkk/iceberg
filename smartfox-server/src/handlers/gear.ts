@@ -1,5 +1,5 @@
 import type { SFSObjectData } from "../sfs-wire.ts";
-import { getInt, getUtfString } from "../wire-helpers.ts";
+import { getInteger, getUtfString } from "../wire-helpers.ts";
 import { equipObject } from "./consumables.ts";
 import type { HandlerContext } from "./context.ts";
 import { logSafe } from "../log-safe.ts";
@@ -82,10 +82,10 @@ export function sendEquippedObjectVariable(kind: "durable" | "dispns", nameOnSer
   console.log(`[${new Date().toISOString()}] ${ctx.peer} <- set user variables to room (con={type:${kind},name:${nameOnServer}})`);
 }
 
-// "dispensable.equip" - {"type": <prop id int>}. No reply; the client
+// "dispensable.equip" - {"type": <prop id>}, sent as a LONG. No reply; the client
 // reacts only to the user-variable update.
 export function handleDispensableEquip(innerParams: SFSObjectData, ctx: HandlerContext): void {
-  const propId = getInt(innerParams, "type");
+  const propId = getInteger(innerParams, "type");
   const prop = propId !== undefined ? PROP_CATALOG[propId] : undefined;
   if (prop) {
     sendEquippedObjectVariable(prop.kind, prop.nameOnServer, ctx);

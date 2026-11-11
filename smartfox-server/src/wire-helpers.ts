@@ -64,6 +64,21 @@ export function getInt(obj: SFSObjectData, key: string): number | undefined {
   return v?.type === SFSDataType.INT ? v.value : undefined;
 }
 
+/** An integer of any width (BYTE, SHORT, INT or LONG) as a number, or undefined if it isn't one or doesn't fit a safe integer. The client's serialize(int) sends a LONG. */
+export function getInteger(obj: SFSObjectData, key: string): number | undefined {
+  const v = obj[key];
+  switch (v?.type) {
+    case SFSDataType.BYTE:
+    case SFSDataType.SHORT:
+    case SFSDataType.INT:
+      return v.value;
+    case SFSDataType.LONG:
+      return v.value >= BigInt(Number.MIN_SAFE_INTEGER) && v.value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(v.value) : undefined;
+    default:
+      return undefined;
+  }
+}
+
 export function getByte(obj: SFSObjectData, key: string): number | undefined {
   const v = obj[key];
   return v?.type === SFSDataType.BYTE ? v.value : undefined;
