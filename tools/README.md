@@ -56,7 +56,10 @@ for t in tools/*-test.ts; do bun "$t" || break; done
 | `world-objects-data-test.ts` | `smartfox-server/data/world-objects.json` (Disney's ScheduledWorldObjects and IslandTargets data): only the Boardwalk geysers and the Mt Blizzard playground, 7 supersets / 29 phases / 106 targets, the rewards, path nesting, scale-corrected radii, no local paths. |
 | `world-data-test.ts` | The data loader and picker in-process: a missing or broken file leaves empty data without crashing, date windows, the room's content date, and the ordered / random / non-repeating picks. |
 | `party-calendar-test.ts` | Party calendar rules, pure: start inclusive, end exclusive, a range wrapping the new year, overlaps, `calendar: false`, the three override modes and validation of the data file. |
-| `party-api-test.ts` | The party routes on a throwaway web API: public schedule JSON and cache header, internal routes refused without the secret, the override round trip and surviving a restart, a removed party, and the mapping file staying a 404. |
+| `party-api-test.ts` | The party routes on a throwaway web API: public schedule JSON and cache header, internal routes refused without the secret, the override round trip and surviving a restart, a removed party, and the mapping file staying a 404 while the CDN is off. |
+| `cdn-manifest-test.ts` | The island client's CDN boot files, pure: exact mapping, manifest and directory bodies, the hash names, validation (version equality as the client's `System.Version` sees it, platforms, limits), and ports of the client's `IsEqualTo` and `getFullAssetUrl`. |
+| `cdn-routes-test.ts` | The three CDN routes on a throwaway web API: 404 while off or when the stored value is bad, the mapping → manifest → directory chain, old hashes and other hosts' hashes 404, and the client's matching rules run on the served directory. |
+| `cdn-seed-test.ts` | `cdn-seed-versions.ts` against a throwaway git repo: latest content version per client version, platform filter, CLI output and exit codes, and that it only prints. |
 | `party-cache-test.ts` | The game server's party cache against a stub: fails closed, keeps the last state, one log line per outage. |
 | `party-command-test.ts` | `:admin-party` end to end: permissions, replies, name/id/key forms, usage and the logged override. |
 | `world-objects-test.ts` | The Boardwalk geysers in-process: one active at a time, the next every 17 s without repeats, late joiners get each item's real transition time, other zones get nothing, and an emptied room stops its timers. |
@@ -118,3 +121,14 @@ bun tools/mix-content.ts import --from ~/src/DisneyMix/Assets/StreamingAssets/As
 It copies `windows64` and `standalonelinux64` bundles into
 `web-api/data/mix/cpipe/AssetBundles/` and prints what's present against
 Disney's final manifest. Restart web-api afterwards.
+
+## CDN version rows
+
+`cdn-seed-versions.ts` reads a client repo's git history and prints the
+rows (client version, platform, embedded content version) for the admin
+panel's CDN page. It only prints; paste the output into the page's import
+box, review, and confirm:
+
+```sh
+bun tools/cdn-seed-versions.ts <client repo> [--platforms=standalonewindows64,standaloneosx]
+```

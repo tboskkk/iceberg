@@ -40,4 +40,6 @@ The code is public. Nothing here depends on it being secret:
 Per-server moderation settings (word lists, thresholds, detection tuning)
 are data in each server's database or config, never in this code.
 
+The **CDN page** (admins view, owners edit) switches the island client's CDN boot files on and lists the client builds they're served for. Builds not on the list get the forced-upgrade screen, so a change goes through a dry run and a confirm page, and turning the CDN off fixes it on the next boot.
+
 Deployment: [DEPLOY.md](DEPLOY.md). Tests: `bash admin-panel/tests/run-all.sh`.
