@@ -345,6 +345,8 @@ app.use(routes.partyRoutes);
 app.use(routes.encryptionRoutes);
 app.use(routes.membershipRoutes);
 app.use(routes.guestcontrollerRoutes);
+// The island client's CDN boot files (404 while the admin switch is off).
+app.use(routes.cdnRoutes);
 // Disney Mix content CDN (manifest + files); before the Mix routes.
 app.use(routes.cpipeRoutes);
 // Mix routes at /mix (tools/mix-config.ts's mix_platform_services_url) and at
