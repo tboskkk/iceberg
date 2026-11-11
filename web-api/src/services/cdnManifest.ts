@@ -19,7 +19,15 @@ export const CDN_PLATFORMS = ["standalonewindows64", "standaloneosx", "standalon
 export type CdnPlatform = (typeof CDN_PLATFORMS)[number];
 export const MAX_CDN_ENTRIES = 200;
 
-export interface CdnEntry { client: string; platform: CdnPlatform; contentVersion: string }
+/** An optional content release (services/cdnReleases.ts): the row's players download its bundles instead of using embedded content. */
+export interface CdnEntry { client: string; platform: CdnPlatform; contentVersion: string; release?: string }
+
+const RELEASE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
+export const isReleaseId = (s: unknown): s is string => typeof s === "string" && RELEASE_ID.test(s);
+
+/** What buildCdnFiles needs to know about a release; see Release in cdnReleases.ts. */
+export interface ReleaseInfo { id: string; files: Record<string, { crc: string }>; manifests: Record<string, string> }
+export type ReleaseLoader = (id: string) => ReleaseInfo | null;
 export interface CdnConfig { enabled: boolean; entries: CdnEntry[]; setBy?: string; setAt?: string }
 
 export const OFF: CdnConfig = Object.freeze({ enabled: false, entries: Object.freeze([]) as unknown as CdnEntry[] });
@@ -71,7 +79,12 @@ export function validateCdnConfig(v: unknown): { ok: true; config: CdnConfig } |
         const key = `${parseVersion(e.client)!.join(".")}|${e.platform}`;
         if (seen.has(key)) return fail(`${at}: duplicate ${e.client} ${e.platform}`);
         seen.add(key);
-        entries.push({ client: e.client, platform: e.platform as CdnPlatform, contentVersion: e.contentVersion });
+        const entry: CdnEntry = { client: e.client, platform: e.platform as CdnPlatform, contentVersion: e.contentVersion };
+        if (e.release !== undefined) {
+            if (!isReleaseId(e.release)) return fail(`${at}: bad release ${q(e.release)}`);
+            entry.release = e.release;
+        }
+        entries.push(entry);
     }
     if (o.enabled && entries.length === 0) return fail("can't turn on with an empty list");
     entries.sort(byEntry);
@@ -100,22 +113,43 @@ export interface CdnFiles { h1: string; h2: string; v: number; mapping: string; 
 
 const hash16 = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
-export function buildCdnFiles(cfg: CdnConfig, origin: string): CdnFiles {
+/**
+ * A row's release, if it can be used: it loads and has a manifest bundle for
+ * the row's platform. Otherwise the row stays embedded, so a deleted or
+ * damaged release can't break boot.
+ */
+function usableRelease(e: CdnEntry, load: ReleaseLoader | undefined): { release: ReleaseInfo; url: string } | null {
+    if (!e.release || !load) return null;
+    const release = load(e.release);
+    const url = release?.manifests[e.platform];
+    return release && url ? { release, url } : null;
+}
+
+export function buildCdnFiles(cfg: CdnConfig, origin: string, loadRelease?: ReleaseLoader): CdnFiles {
     const v = cdnVersion(cfg);
     const entries = [...cfg.entries].sort(byEntry);
+    const used = new Map<string, ReleaseInfo>();
     const directory = JSON.stringify({
-        directory: entries.map((e) => ({
-            client: e.client, platform: e.platform, environment: "production", content: "embedded", useEmbeddedContent: true,
-            url: "", abtest: "", contentVersion: e.contentVersion, releaseScheduleName: "", releaseDate: "2016-01-01 00:00:00 -08:00", decryptionKey: "",
-        })),
+        directory: entries.map((e) => {
+            const u = usableRelease(e, loadRelease);
+            if (u) used.set(u.release.id, u.release);
+            return {
+                client: e.client, platform: e.platform, environment: "production",
+                content: u ? u.release.id : "embedded", useEmbeddedContent: !u,
+                url: u ? u.url : "", abtest: "", contentVersion: e.contentVersion, releaseScheduleName: "", releaseDate: "2016-01-01 00:00:00 -08:00", decryptionKey: "",
+            };
+        }),
     });
     const h2 = hash16(directory);
     const crc = Bun.hash.crc32(directory).toString(16).toUpperCase().padStart(8, "0");
     // The manifest names its own hash, so H1 is taken with version blank,
     // then filled in. unique stays in, so a republish is a new file name.
+    const paths: Record<string, { crc: string; v: string }> = { "ClientManifestDirectory.json": { crc, v: h2 } };
+    for (const r of [...used.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+        for (const name of Object.keys(r.files).sort()) paths[name] = { crc: r.files[name]!.crc, v: r.id };
+    }
     const body = (version: string, unique: string) => JSON.stringify({
-        version, unique, cdnRoot: `${origin}/cdn.disney.io`, url: "",
-        paths: { "ClientManifestDirectory.json": { crc, v: h2 } },
+        version, unique, cdnRoot: `${origin}/cdn.disney.io`, url: "", paths,
     });
     const h1 = hash16(body("", String(v)));
     return {

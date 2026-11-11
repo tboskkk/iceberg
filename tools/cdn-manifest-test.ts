@@ -87,4 +87,34 @@ for (const raw of [null, "", "{", "[]", "5", '{"enabled":true,"entries":[]}', JS
 check(JSON.stringify(parseCdnConfig(JSON.stringify(cfg))) === JSON.stringify({ ...cfg, entries: [cfg.entries[1], cfg.entries[0]] }), "a valid stored config round-trips");
 check(cdnVersion(OFF) === 1 && cdnVersion({ ...cfg, setAt: "junk" }) === 1 && cdnVersion({ ...cfg, setAt: "2999-01-01T00:00:00Z" }) === 2147483647, "cdnVersion clamps to 1..2147483647");
 
+// --- Rows that reference a content release ---------------------------------
+const REL = { id: "test-1", files: { "ClientBundles/standalonewindows64/aaaa.unity3d": { crc: "0000000A" }, "ClientBundles/standalonewindows64/mmmm.unity3d": { crc: "0000000B" }, "ClientBundles/android/zzzz.unity3d": { crc: "0000000C" } }, manifests: { standalonewindows64: "ClientBundles/standalonewindows64/mmmm.unity3d" } };
+const loader = (id: string) => (id === "test-1" ? REL : null);
+const relRow = { client: "1.15.0", platform: "standalonewindows64", contentVersion: CV, release: "test-1" };
+const withRel: CdnConfig = { ...cfg, entries: [{ client: "1.14.1", platform: "standalonelinux64", contentVersion: CV }, relRow as any] };
+const g = buildCdnFiles(withRel, "https://play.example", loader);
+const dir = JSON.parse(g.directory).directory;
+check(dir[0].content === "embedded" && dir[0].useEmbeddedContent === true && dir[0].url === "", "a row without a release stays embedded");
+check(dir[1].content === "test-1" && dir[1].useEmbeddedContent === false && dir[1].url === "ClientBundles/standalonewindows64/mmmm.unity3d" && dir[1].contentVersion === CV, "a release row is downloadable: content is the release id, url its platform's manifest bundle");
+check(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d\d:\d\d$/.test(dir[1].releaseDate), "a release row keeps a releaseDate the client can parse");
+const gm = JSON.parse(g.manifest);
+check(gm.paths["ClientBundles/android/zzzz.unity3d"]?.v === "test-1" && gm.paths["ClientBundles/standalonewindows64/aaaa.unity3d"]?.crc === "0000000A", "every file of a used release is in the manifest's paths, v = the release id");
+check(gm.paths["ClientManifestDirectory.json"]?.v === g.h2 && Object.keys(gm.paths).length === 4, "the directory path is still there, nothing else");
+check(g.h1 !== buildCdnFiles(cfg, "https://play.example").h1 && g.h2 !== buildCdnFiles(cfg, "https://play.example").h2, "using a release changes both hashes");
+const REL2 = { ...REL, files: { ...REL.files, "ClientBundles/android/zzzz.unity3d": { crc: "0000000D" } } };
+check(buildCdnFiles(withRel, "https://play.example", (id) => (id === "test-1" ? REL2 : null)).h1 !== g.h1, "a changed file CRC changes h1");
+
+const none = buildCdnFiles(withRel, "https://play.example", () => null);
+check(JSON.parse(none.directory).directory.every((e: any) => e.content === "embedded" && e.url === ""), "a release that can't be loaded falls back to embedded instead of breaking boot");
+check(Object.keys(JSON.parse(none.manifest).paths).join() === "ClientManifestDirectory.json", "…and adds no paths");
+const noPlat = buildCdnFiles({ ...withRel, entries: [{ ...relRow, platform: "android" } as any] }, "https://play.example", loader);
+check(JSON.parse(noPlat.directory).directory[0].content === "embedded", "a release without a manifest bundle for the row's platform falls back to embedded");
+check(buildCdnFiles(withRel, "https://play.example").directory === none.directory, "no loader is the same as none loadable");
+
+const rv = validateCdnConfig({ enabled: true, entries: [relRow] });
+check(rv.ok && (rv.config.entries[0] as any).release === "test-1", "a valid release id is kept");
+for (const release of ["../x", "a/b", "", "x".repeat(41), 5]) refuses(`release ${JSON.stringify(release)}`, validateCdnConfig({ enabled: false, entries: [{ ...relRow, release }] }), "entry 1: bad release");
+const plain = validateCdnConfig({ enabled: true, entries: [row] });
+check(plain.ok && !("release" in plain.config.entries[0]!), "a row without a release gets no release key");
+
 finish();

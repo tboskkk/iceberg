@@ -15,7 +15,9 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { CDN_PLATFORMS } from "./cdnManifest.ts";
+import { CDN_PLATFORMS, isReleaseId } from "./cdnManifest.ts";
+
+export { isReleaseId };
 
 export interface Release {
     id: string;
@@ -24,9 +26,6 @@ export interface Release {
     /** Client platform → path of that platform's content-manifest bundle. */
     manifests: Record<string, string>;
 }
-
-const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
-export const isReleaseId = (s: unknown): s is string => typeof s === "string" && ID.test(s);
 
 const BUNDLE_PATH = /^ClientBundles\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\.unity3d$/;
 const crc32 = (b: Uint8Array) => Bun.hash.crc32(b).toString(16).toUpperCase().padStart(8, "0");
