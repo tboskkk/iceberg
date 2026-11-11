@@ -7,7 +7,7 @@
 //   is required in every POST body, so leaving it out fails closed.
 import { badRequest as bad, type Reply, type Route } from "../../../admin-panel/shared/listener.ts";
 import { IN_GAME_ROLE } from "../../../admin-panel/shared/permissions.ts";
-import { outranks } from "../../../admin-panel/shared/rank.ts";
+import { outranks, MUTE_MAX_MINUTES } from "../../../admin-panel/shared/rank.ts";
 import type { Actor } from "../../../admin-panel/shared/signing.ts";
 
 const GAME_ROLES = new Set(["player", "moderator", "admin"]);
@@ -27,6 +27,7 @@ interface Registered { session: Session; send(packet: unknown): void; close(): v
 export interface GameDeps {
   getAll(): Registered[];
   mutedUntil(session: Session): number | undefined;
+  muteOf(swid: string): { setBy: string | undefined } | undefined;
   cacheMute(swid: string, accountName: string, until: number, setBy: "moderator" | "admin"): void;
   clearMute(swid: string): void;
   disconnectPacket(reason: number): unknown;
@@ -35,6 +36,9 @@ export interface GameDeps {
 }
 
 const refuse = (status: number, error: string): Reply => ({ status, json: { error } });
+const MUTE_RANK: Record<string, number> = Object.assign(Object.create(null), { player: 0, moderator: 1, admin: 2 });
+// Slack for clock drift between the web API's until and this check.
+const MUTE_MAX_MS = MUTE_MAX_MINUTES * 60_000 + 60_000;
 
 export function gameRoutes(d: GameDeps): Record<string, Route> {
   const signedIn = () => d.getAll().filter((e) => e.session.signedLogin);
@@ -49,6 +53,14 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
     return live;
   }
   const isReply = (t: Registered[] | Reply): t is Reply => !Array.isArray(t);
+  // A cached mute whose setter outranks the actor can't be replaced or
+  // cleared from here (the web API applies the same rule to saved mutes).
+  // Mutes learned from the web API have no known setter: the web API
+  // already decided, and the next recheck restores a mute that's still saved.
+  const lockedMute = (swid: string, actor: Actor) => {
+    const m = d.muteOf(swid);
+    return !!m?.setBy && (MUTE_RANK[m.setBy] ?? 2) > MUTE_RANK[IN_GAME_ROLE[actor.role]]!;
+  };
 
   return {
     "/health": { method: "GET", action: "dashboard.view", run: () => ({ status: 200, json: { ok: true, online: signedIn().length } }) },
@@ -101,9 +113,10 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
       method: "POST", action: "player.mute",
       run(body, actor) {
         const until = typeof body?.until === "string" ? Date.parse(body.until) : NaN;
-        if (!Number.isFinite(until) || until <= Date.now()) return bad("until must be a future ISO time");
+        if (!Number.isFinite(until) || until <= Date.now() || until > Date.now() + MUTE_MAX_MS) return bad(`until must be a future ISO time, at most ${MUTE_MAX_MINUTES} minutes ahead`);
         const t = targets(body, actor);
         if (isReply(t)) return t;
+        if (lockedMute(body.swid, actor)) return refuse(403, "rank");
         const minutes = Math.max(1, Math.round((until - Date.now()) / 60_000));
         for (const e of t) {
           d.cacheMute(body.swid, e.session.accountName ?? "", until, IN_GAME_ROLE[actor.role]);
@@ -118,6 +131,7 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
       run(body, actor) {
         const t = targets(body, actor);
         if (isReply(t)) return t;
+        if (lockedMute(body.swid, actor)) return refuse(403, "rank");
         d.clearMute(body.swid);
         return { status: 200, json: { cleared: t.length } };
       },

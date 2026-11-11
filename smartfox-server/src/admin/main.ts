@@ -18,7 +18,7 @@ try {
         import(`${src}/session-registry.ts`), import(`${src}/mutes.ts`), import(`${src}/commands/moderation.ts`), import(`${src}/commands/reply.ts`),
       ]);
       const routes = gameRoutes({
-        getAll: registry.getAll, mutedUntil: mutes.mutedUntil, cacheMute: mutes.cacheMute, clearMute: mutes.clearMute,
+        getAll: registry.getAll, mutedUntil: mutes.mutedUntil, muteOf: mutes.muteOf, cacheMute: mutes.cacheMute, clearMute: mutes.clearMute,
         disconnectPacket: moderation.disconnectPacket, DISCONNECT_KICK: moderation.DISCONNECT_KICK, systemChatPacket: reply.systemChatPacket,
       });
       startSignedListener("game-server", process.env.ADMIN_PANEL_SECRET!, Number(process.env.SFS_ADMIN_PORT ?? 8092), routes);

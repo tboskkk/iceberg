@@ -63,6 +63,19 @@ try {
     check((await call("POST", "/mute/apply", bad, mod, "player.mute")).status === 400, `mute/apply ${JSON.stringify(bad).slice(0, 50)} → 400`);
   }
 
+  // A live mute set by an admin can't be replaced or cleared by a moderator;
+  // mutes are capped at 7 days.
+  r = await call("POST", "/mute/apply", { swid: "{sm-dave}", until: untilIso }, admin, "player.mute");
+  check(r.status === 200 && r.json?.applied === 1, "an admin applies a mute");
+  r = await call("POST", "/mute/apply", { swid: "{sm-dave}", until: new Date(Date.now() + 60_000).toISOString() }, mod, "player.mute");
+  check(r.status === 403 && r.json?.error === "rank", `a moderator can't replace it (${JSON.stringify(r)})`);
+  r = await call("POST", "/mute/clear", { swid: "{sm-dave}" }, mod, "player.unmute");
+  check(r.status === 403 && r.json?.error === "rank", "or clear it");
+  r = await call("POST", "/mute/clear", { swid: "{sm-dave}" }, admin, "player.unmute");
+  check(r.status === 200 && r.json?.cleared === 1, "the admin clears it");
+  r = await call("POST", "/mute/apply", { swid: "{sm-dave}", until: new Date(Date.now() + 7 * 86_400_000 + 120_000).toISOString() }, admin, "player.mute");
+  check(r.status === 400, "a mute longer than 7 days → 400");
+
   // Notices
   r = await call("POST", "/notice", { swid: "{sm-dave}", key: "warned" }, mod, "player.warn");
   check(r.status === 200 && r.json?.sent === 1, "notice sent");
