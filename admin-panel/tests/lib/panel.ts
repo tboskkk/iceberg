@@ -2,7 +2,7 @@
 // tokens for it, and the panel + web API + game server, all with the
 // admin modules preloaded.
 import crypto from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startServers, sleep, type Servers } from "../../../tools/lib/staff-client.ts";
@@ -28,9 +28,14 @@ export interface Stack {
   servers: Servers;
   panel: string;
   dbPath: string;
+  /** Where the panel leaves uploaded zips, and where the web API keeps imported CDN releases. */
+  uploadDir: string;
+  releasesDir: string;
   logs: () => string;
   get(path: string, email?: string | null, headers?: Record<string, string>): Promise<Response>;
   post(path: string, email: string, fields: Record<string, string | string[]>, opts?: { csrf?: string | null; origin?: string | null }): Promise<Response>;
+  /** A multipart POST (file uploads); the CSRF token is added to the form. */
+  postForm(path: string, email: string, form: FormData, opts?: { csrf?: string | null; origin?: string | null }): Promise<Response>;
   csrfFor(email: string): Promise<string>;
   /** Restarts the panel, optionally with changed env (e.g. PANEL_OWNERS). */
   restartPanel(extra?: Record<string, string>): Promise<void>;
@@ -46,14 +51,16 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
   const base = 20000 + (process.pid % 2000) * 3;
   const [webPort, sfsPort, panelPort] = [base, base + 1, base + 2];
   const servers = await startServers({ sfsEnv: { BUN_OPTIONS: `--preload=${REPO}/smartfox-server/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, SFS_ADMIN_PORT: String(sfsPort) } });
-  const webEnv = { ALLOW_SWID_AUTH: "1", JOIN_SIGNING_KEY: servers.key, BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(webPort) };
+  const uploadDir = join(dir, "uploads"), releasesDir = join(dir, "releases");
+  mkdirSync(uploadDir); mkdirSync(releasesDir);
+  const webEnv = { CDN_STAGING_DIR: uploadDir, CDN_RELEASES_DIR: releasesDir, ALLOW_SWID_AUTH: "1", JOIN_SIGNING_KEY: servers.key, BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(webPort) };
   await servers.api.restart(webEnv);
   const dbPath = join(dir, "admin.db");
   const env = {
     ...process.env, NODE_ENV: "test", PANEL_TEST_JWKS_FILE: jwksFile,
     ADMIN_PANEL_PORT: String(panelPort), PANEL_HOST: HOST, PANEL_DB: dbPath,
     CF_ACCESS_TEAM: TEAM, CF_ACCESS_AUD: AUD, ADMIN_PANEL_SECRET: SECRET, PANEL_CSRF_KEY: "a1".repeat(32),
-    PANEL_OWNERS: owners.join(","), WEBAPI_ADMIN_PORT: String(webPort), SFS_ADMIN_PORT: String(sfsPort),
+    CDN_UPLOAD_DIR: uploadDir, PANEL_OWNERS: owners.join(","), WEBAPI_ADMIN_PORT: String(webPort), SFS_ADMIN_PORT: String(sfsPort),
   };
   let out = "";
   let proc: ReturnType<typeof Bun.spawn> | null = null;
@@ -68,7 +75,7 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
   await launch();
   const authed = (email: string | null | undefined): Record<string, string> => (email ? { "Cf-Access-Jwt-Assertion": accessToken(email) } : {});
   const stack: Stack = {
-    servers, panel, dbPath, logs: () => out,
+    servers, panel, dbPath, uploadDir, releasesDir, logs: () => out,
     get: (path, email = "boss@x.com", headers = {}) => fetch(panel + path, { headers: { ...authed(email), ...headers } }),
     async csrfFor(email) {
       const page = await (await stack.get("/me", email)).text();
@@ -84,6 +91,12 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
         method: "POST", redirect: "manual", body: form,
         headers: { ...authed(email), "Content-Type": "application/x-www-form-urlencoded", ...(origin ? { Origin: origin } : {}) },
       });
+    },
+    async postForm(path, email, form, opts = {}) {
+      const csrf = opts.csrf === undefined ? await stack.csrfFor(email) : opts.csrf;
+      if (csrf !== null) form.append("_csrf", csrf);
+      const origin = opts.origin === undefined ? `https://${HOST}` : opts.origin;
+      return fetch(panel + path, { method: "POST", redirect: "manual", body: form, headers: { ...authed(email), ...(origin ? { Origin: origin } : {}) } });
     },
     async restartPanel(extra = {}) { proc?.kill(); await proc?.exited; Object.assign(env, extra); await launch(); },
     async restartWebApi(extra = {}) {
