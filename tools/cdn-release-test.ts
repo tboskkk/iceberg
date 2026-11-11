@@ -1,0 +1,76 @@
+// CDN content releases: importing the generator's Export/www tree
+// (CreateAssetBundles Step 4) into a release folder, and finding files in
+// it safely. A release is immutable once imported.
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { makeChecker } from "./lib/harness.ts";
+import { importRelease, loadRelease, releaseFilePath, isReleaseId } from "../web-api/src/services/cdnReleases.ts";
+
+const { check, finish } = makeChecker();
+const crc32 = (b: Uint8Array | string) => Bun.hash.crc32(b).toString(16).toUpperCase().padStart(8, "0");
+const root = mkdtempSync(join(tmpdir(), "cdn-release-"));
+const put = (dir: string, rel: string, body: string) => {
+    const p = join(dir, rel);
+    mkdirSync(join(p, ".."), { recursive: true });
+    writeFileSync(p, body);
+};
+
+// What Step 4 leaves: www/<Todaysdate1>/ClientBundles/<platform>/*.unity3d,
+// www/<Todaysdate2>/ClientManifestDirectory.json, www/manifests/__manifest_*.json
+function fakeExport(dir: string, over: { skipBundle?: boolean; badPlatform?: boolean } = {}) {
+    const d1 = "1794398400", d2 = "1794398401";
+    put(dir, `${d1}/ClientBundles/standalonelinux/aaaa.unity3d`, "linux sprite bundle");
+    put(dir, `${d1}/ClientBundles/standalonelinux/mmmm.unity3d`, "linux manifest bundle");
+    put(dir, `${d1}/ClientBundles/android/bbbb.unity3d`, "android sprite bundle");
+    if (!over.skipBundle) put(dir, `${d1}/ClientBundles/android/nnnn.unity3d`, "android manifest bundle");
+    put(dir, `${d1}/ClientBundles/android/readme.txt`, "not a bundle");
+    put(dir, `manifests/__manifest_cpremix_prod.0000.json`, "{}");
+    const entry = (platform: string, urlPlatform: string, hex: string) => ({
+        client: "1.17.0", platform, environment: "production", content: "x", useEmbeddedContent: false,
+        url: `ClientBundles/${urlPlatform}/${hex}.unity3d`, abtest: "", contentVersion: "c", releaseScheduleName: "", releaseDate: "", decryptionKey: "",
+    });
+    put(dir, `${d2}/ClientManifestDirectory.json`, JSON.stringify({
+        directory: [entry("standalonelinux64", "standalonelinux", "mmmm"), entry(over.badPlatform ? "amiga" : "android", "android", "nnnn")],
+    }));
+}
+
+try {
+    check(isReleaseId("test-1") && isReleaseId("20261111.a") && !isReleaseId("") && !isReleaseId("../x") && !isReleaseId("a/b") && !isReleaseId("x".repeat(41)), "release ids: short, safe characters only");
+
+    const src = join(root, "www"), releases = join(root, "releases");
+    fakeExport(src);
+    const rel = importRelease(src, releases, "test-1");
+    check(rel.id === "test-1", "import returns the release");
+    check(Object.keys(rel.files).sort().join() === "ClientBundles/android/bbbb.unity3d,ClientBundles/android/nnnn.unity3d,ClientBundles/standalonelinux/aaaa.unity3d,ClientBundles/standalonelinux/mmmm.unity3d", "only .unity3d files under ClientBundles are listed, paths relative to it");
+    check(rel.files["ClientBundles/android/bbbb.unity3d"]?.crc === crc32("android sprite bundle"), "each file's CRC32 is uppercase hex of its bytes");
+    check(rel.manifests["standalonelinux64"] === "ClientBundles/standalonelinux/mmmm.unity3d" && rel.manifests["android"] === "ClientBundles/android/nnnn.unity3d", "the manifest bundle per platform comes from ClientManifestDirectory.json");
+
+    const p = releaseFilePath(releases, "test-1", "ClientBundles/android/bbbb.unity3d");
+    check(p !== null && existsSync(p) && readFileSync(p, "utf8") === "android sprite bundle", "a listed file resolves to its stored bytes");
+    check(releaseFilePath(releases, "test-1", "ClientBundles/android/readme.txt") === null, "an unlisted file is not served");
+    check(releaseFilePath(releases, "test-1", "../release.json") === null && releaseFilePath(releases, "test-1", "ClientBundles/../../release.json") === null, "traversal gives nothing");
+    check(releaseFilePath(releases, "../test-1", "x") === null && releaseFilePath(releases, "nope", "x") === null, "bad or unknown release id gives nothing");
+
+    const again = loadRelease(releases, "test-1");
+    check(JSON.stringify(again) === JSON.stringify(rel), "loadRelease returns what was imported");
+    check(loadRelease(releases, "nope") === null && loadRelease(releases, "../x") === null, "unknown or unsafe id loads as null");
+
+    let threw = "";
+    try { importRelease(src, releases, "test-1"); } catch (e) { threw = String(e); }
+    check(/exists/i.test(threw), "a release id can't be imported twice");
+
+    const bad1 = join(root, "bad1"); fakeExport(bad1, { skipBundle: true });
+    threw = ""; try { importRelease(bad1, releases, "bad-1"); } catch (e) { threw = String(e); }
+    check(/nnnn/.test(threw) && !existsSync(join(releases, "bad-1")), "a manifest bundle missing from the tree is refused and leaves nothing behind");
+    const bad2 = join(root, "bad2"); fakeExport(bad2, { badPlatform: true });
+    threw = ""; try { importRelease(bad2, releases, "bad-2"); } catch (e) { threw = String(e); }
+    check(/amiga/.test(threw) && !existsSync(join(releases, "bad-2")), "an unknown platform is refused");
+    threw = ""; try { importRelease(join(root, "empty"), releases, "bad-3"); } catch (e) { threw = String(e); }
+    check(threw !== "", "a folder with no export tree is refused");
+    threw = ""; try { importRelease(src, releases, "../evil"); } catch (e) { threw = String(e); }
+    check(/id/i.test(threw), "an unsafe id is refused");
+} finally {
+    rmSync(root, { recursive: true, force: true });
+}
+finish();
