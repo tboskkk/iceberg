@@ -232,6 +232,8 @@ Base URI configuration key: `cp-api-base-uri`
 | `GET` | `/cdn/party-schedule.json` | Public, no auth, `Cache-Control: public, max-age=60`. `{ version: 1, mode: "auto" \| "party" \| "none", party: "<id>\|<name>" \| null, calendar: [{ id, name, start: "MM-DD", end: "MM-DD", calendar }], serverTime }`. `start` is inclusive and `end` exclusive (00:00 UTC); `end` before `start` wraps past the new year; `calendar: false` entries never run by date. In `party` mode `party` is the stored key even if a later calendar edit removed it. |
 | `GET` | `/api/internal/party` | Internal secret only. `{ mode, party, active: [key] }`. |
 | `POST` | `/api/internal/party-override` | Internal secret only. Body `{ mode: "auto" \| "party" \| "none", party?, setBy? }`; `party` takes a key, name or id. Returns the same shape as the GET. 400 `bad mode`, or 400 `unknown party` with `valid` (names). |
+| `POST` | `/api/internal/appearance` | Internal secret only. Body `{ swid }`. Returns `{ colour, tubeId, parts }`: the saved colour, equipped tube and worn items (the outfit endpoint's shape). The game server checks what a client says it looks like against it. |
+| `POST` | `/api/internal/banned` | Internal secret only. Body `{ swids }` (at most 10000). Returns `{ banned }`, the swids with an active ban or lock. |
 
 ### Encryption Endpoints
 

@@ -26,6 +26,8 @@ on first run.
 | `STAFF_ADMINS` | *(empty)* | Comma-separated usernames (exact case) that are always admins for the game server's staff commands. Name accounts that already exist. |
 | `AUTH_LOGIN_PER_MIN` | `10` | Guest logins allowed per address per minute. `0` turns the limit off. Past it (and past `AUTH_ACCOUNT_FAILS_PER_15MIN`) the client shows its "locked out due to too many login attempts" message. |
 | `AUTH_REGISTER_PER_HOUR` | `5` | Registrations allowed per address per hour. `0` turns it off. |
+| `GAME_API_PER_ACCOUNT_PER_MIN` | `600` | Game API calls one logged-in account may make per minute; past it the answer is 429. A room load makes a few dozen calls, so this only stops scripts. `0` turns it off. |
+| `GAME_API_PER_IP_PER_MIN` | `1500` | Game API calls one address may make per minute, with or without a login (bad tokens count). Set high because players can share an address (a school); behind a proxy, set `TRUST_PROXY` so it counts the real client. `0` turns it off. |
 | `AUTH_APIKEY_PER_MIN` | `30` | API keys issued per address per minute. `0` turns it off. |
 | `AUTH_ENCRYPTION_KEY_PER_MIN` | `30` | Encryption keys (`POST /encryption-trusted/v1/encryptionKey`) issued per address per minute. `0` turns it off. |
 | `MIX_CHAT_MESSAGES_PER_MIN` | `30` | Mix chat messages (text, sticker, gag, game state) one user may send per minute; more get HTTP 429 (the SDK shows THROTTLED). `0` turns it off. |

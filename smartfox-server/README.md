@@ -61,6 +61,7 @@ bun run start:supervised
 | `SFS_MAX_CONNECTS_PER_IP_PER_MIN` | `60` | New connections one address may open per minute. `0` turns it off. Like `SFS_MAX_CONNECTIONS_PER_IP`, set it to `0` behind a proxy unless `SFS_TRUST_PROXY` is set. |
 | `PARTY_GAME_TIME_SCALE` | `1` | Multiplies every party-game delay. Tests set it small to run whole matches in moments; leave it alone on a real server. |
 | `INVITATION_AUTOSTART_SECONDS` | `30` | An owner-start party-game invitation (Fish Bucket) starts by itself this long after enough guests joined, re-armed per join. |
+| `SFS_BAN_RECHECK_MS` | `60000` | How often the web API is asked whether any online player has been banned since logging in; those connections are closed. `0` turns it off (bans then only apply at the next login). |
 | `SFS_TRUST_PROXY` | `0` | The number of reverse proxies in front of the WebSocket ports (e.g. `1` for Caddy or nginx on the same machine). WebSocket connections from loopback then count against the client address in `X-Forwarded-For`, read that many entries from the right, so the per-address limits keep working behind the proxy. Leave it `0` when clients connect directly. |
 
 Behind a proxy that only forwards some ports (Cloudflare's, for example,
@@ -76,10 +77,27 @@ and unparsed input may not pile up beyond that. A connection that breaks a
 limit is closed. Before these limits, a client could keep the receive
 buffer growing until the process ran out of memory.
 
-The login only trusts the swid, sessionId and room in `joinRoomData` after
-checking the web API's HMAC signature over them, so editing a captured
-login packet no longer lets someone act as another player. A connection
-gets one login. Running `smartfox-server` against a different web API
+The login only trusts the swid, sessionId, room and display name in
+`joinRoomData` after checking the web API's HMAC signature over them, so
+editing a captured login packet no longer lets someone act as another
+player or appear under another name (the name other players see is the
+signed one, not the login packet's `un`). A connection gets one login,
+and nothing but the handshake, login and ping is handled before it.
+A second login for the same account closes the older connection (the
+client only ever has one, so that is a stale socket or the account in use
+somewhere else).
+Deploy both servers together: the signature covers the display name, so
+an older web API's `joinRoomData` is refused. Banned accounts are refused
+at login and, while online, closed within `SFS_BAN_RECHECK_MS`.
+
+Colour, tube and outfit are what other players see, and the client relays
+them itself. For a signed login the game server asks the web API
+(`/api/internal/appearance`) what is saved for the account: values in
+`joinRoomData` that differ are replaced right after login (others may see
+the client's version for the moment that takes), and the colour, tube and
+outfit variables a client sets are not relayed; the saved values are, once
+the web API has them. A log line `set to the saved value` means a
+correction happened; an honest client should never cause one. Running `smartfox-server` against a different web API
 needs the same `JOIN_SIGNING_KEY` on both, or `SFS_ALLOW_UNSIGNED_LOGIN=1`
 for local testing.
 
