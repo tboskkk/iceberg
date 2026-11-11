@@ -2,10 +2,18 @@
 // (cdn.edit, full replacement). The storage functions come in through deps
 // so the server's own module instance is used.
 import { badRequest as bad, type Route } from "../../../admin-panel/shared/listener.ts";
-import { validateCdnConfig, type CdnConfig } from "../services/cdnManifest.ts";
-import { logSafe } from "../utils/logSafe.ts";
+// Nothing here may import from outside admin/ at run time: on the box this
+// folder is a separate copy (deploy-admin.sh). The server's own validator
+// comes in through deps, like the storage functions.
+import type { CdnConfig } from "../services/cdnManifest.ts";
 
-export interface CdnStore { get(): CdnConfig; set(c: CdnConfig): void }
+export interface CdnStore {
+  get(): CdnConfig;
+  set(c: CdnConfig): void;
+  validate(v: unknown): { ok: true; config: CdnConfig } | { ok: false; error: string };
+}
+
+const oneLine = (s: string, max: number) => s.slice(0, max).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "?");
 
 export function cdnRoutes(cdn: CdnStore): Record<string, Route> {
   return {
@@ -17,12 +25,12 @@ export function cdnRoutes(cdn: CdnStore): Record<string, Route> {
         const current = cdn.get();
         const expect = body.expectSetAt ?? null;
         if (expect !== (current.setAt ?? null)) return { status: 409, json: { error: "stale" } };
-        const v = validateCdnConfig({ enabled: body.enabled, entries: body.entries });
+        const v = cdn.validate({ enabled: body.enabled, entries: body.entries });
         if (!v.ok) return bad(v.error);
         if (body.dryRun === true) return { status: 200, json: { config: v.config } };
         const config: CdnConfig = { ...v.config, setBy: actor.email, setAt: new Date().toISOString() };
         cdn.set(config);
-        console.log(`[${new Date().toISOString()}] [CDN] config set enabled=${config.enabled} entries=${config.entries.length} by ${logSafe(actor.email, 64)}`);
+        console.log(`[${new Date().toISOString()}] [CDN] config set enabled=${config.enabled} entries=${config.entries.length} by ${oneLine(actor.email, 64)}`);
         return { status: 200, json: { config } };
       },
     },
