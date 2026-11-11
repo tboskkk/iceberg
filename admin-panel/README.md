@@ -1,0 +1,43 @@
+# Iceberg admin panel
+
+Staff-only panel for the game server, web API and content. It has three
+parts:
+
+- `admin-panel/`: the panel service (Bun, server-rendered HTML, its own
+  SQLite database for the staff list and the audit log).
+- `web-api/src/admin/`: a module the web API loads with Bun's preload. It
+  serves a signed admin listener on 127.0.0.1:8091 and installs the role
+  lock in the game database.
+- `smartfox-server/src/admin/`: the same for the game server, on
+  127.0.0.1:8092.
+
+Nothing in iceberg imports these modules. A server only loads its admin
+module when its env file sets `BUN_OPTIONS=--preload=...`, so a server
+without that line runs as plain iceberg.
+
+## Security model
+
+The code is public. Nothing here depends on it being secret:
+
+- **Cloudflare Access** in front of the panel (via a Cloudflare Tunnel; the
+  panel binds 127.0.0.1:8090 only). The panel checks the Access JWT itself
+  on every request (signature, issuer, audience, expiry), so a request
+  that didn't pass Access is refused even from the box.
+- **Staff list** in the panel's database: a valid Access identity that
+  isn't an enabled staff row gets 403. Roles: moderator, admin, owner,
+  checked against one permission table (`shared/permissions.ts`).
+- **CSRF**: every POST needs the panel's own Origin and an HMAC token.
+- **Signed calls** from the panel to the two admin listeners: HMAC over
+  method, path, body, actor, role, action, timestamp and nonce; loopback
+  only, replays and proxied requests refused. Each listener re-checks the
+  permission table.
+- **Role lock**: a SQLite trigger (`admin_role_lock`) in the game database,
+  so the in-game role of a panel-linked account can only be changed by the
+  panel.
+- **Audit log**: append-only and hash-chained; each new row's id and hash
+  also goes to the journal, which the panel's user can't edit.
+
+Per-server moderation settings (word lists, thresholds, detection tuning)
+are data in each server's database or config, never in this code.
+
+Deployment: [DEPLOY.md](DEPLOY.md). Tests: `bash admin-panel/tests/run-all.sh`.

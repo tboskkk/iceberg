@@ -1,0 +1,201 @@
+# Deploying the admin panel
+
+This sits on top of an existing iceberg deployment (services
+`iceberg-web-api` and `iceberg-game` running as user `iceberg`, env files
+in `/etc/iceberg/`, Bun in `/opt/bun`) and changes nothing in it except
+two env files. `admin.example.com` below stands for your panel hostname.
+Do the steps in order; nothing is reachable until step 6.
+
+## 1. Copy the code
+
+On your PC: `bash admin-panel/deploy-admin.sh --dry-run`, check the list,
+then `bash admin-panel/deploy-admin.sh`. The box gets `/opt/iceberg-admin/`
+(root:root, read-only to the services), outside `/opt/iceberg`, so the
+services' own user can't change the panel's code and iceberg updates never
+touch it.
+
+## 2. Secrets (on the box)
+
+```sh
+openssl rand -hex 32   # ADMIN_PANEL_SECRET, shared by all three services
+openssl rand -hex 32   # PANEL_CSRF_KEY, panel only
+```
+
+Add to `/etc/iceberg/web-api.env` and `/etc/iceberg/game-server.env`
+(`sudoedit`, keep their current mode):
+
+```
+ADMIN_PANEL_SECRET=<the shared secret>
+BUN_OPTIONS=--preload=/opt/iceberg-admin/web-api/src/admin/index.ts           # web-api.env
+BUN_OPTIONS=--preload=/opt/iceberg-admin/smartfox-server/src/admin/index.ts   # game-server.env
+```
+
+Ports default to 8091 (web API admin) and 8092 (game server admin), both
+127.0.0.1 only; ufw stays as it is.
+
+## 3. Panel user, env, unit
+
+```sh
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin iceberg-admin
+sudo install -m 0600 -o root -g root /dev/null /etc/iceberg/admin-panel.env
+sudoedit /etc/iceberg/admin-panel.env
+```
+
+```
+PANEL_HOST=admin.example.com
+CF_ACCESS_TEAM=<team name: the part before .cloudflareaccess.com>
+CF_ACCESS_AUD=<Application Audience (AUD) tag from step 5>
+ADMIN_PANEL_SECRET=<the shared secret>
+PANEL_CSRF_KEY=<the panel key>
+PANEL_OWNERS=<your Cloudflare Access login email>
+PANEL_DB=/var/lib/iceberg-admin/admin.db
+```
+
+systemd reads the env file as root, so mode 600 root:root is right.
+`/etc/systemd/system/iceberg-admin.service`: copy `iceberg-web-api.service`
+and change only these lines:
+
+```
+Description=iceberg admin panel
+User=iceberg-admin
+Group=iceberg-admin
+WorkingDirectory=/opt/iceberg-admin/admin-panel
+EnvironmentFile=/etc/iceberg/admin-panel.env
+ExecStart=/opt/bun/bin/bun run src/server.ts
+StateDirectory=iceberg-admin
+MemoryMax=300M
+```
+
+Don't start it yet (no Access settings).
+
+## 4. Tunnel
+
+Zero Trust dashboard → Networks → Tunnels → Create (cloudflared) → name
+`iceberg-admin` → install on the box with the shown
+`sudo cloudflared service install <token>` (after adding Cloudflare's apt
+repo as the page says). Public hostname: `admin.example.com` → service
+`http://127.0.0.1:8090`. The tunnel only dials out: no ports to open, nginx
+and the game hostname are untouched.
+
+## 5. Access
+
+Zero Trust → Access → Applications → Add → Self-hosted:
+`admin.example.com`, session 12–24 h. Policy: Allow, Include **Emails**:
+each staff email. Login method: an identity provider **with 2FA turned on**
+(e.g. Google or GitHub with 2FA required). The panel can't check this
+itself: do not use One-time PIN alone. Copy the application's **AUD tag**
+into `CF_ACCESS_AUD`. Optional second check: in the tunnel's hostname
+settings, turn on "Protect with Access" so cloudflared also verifies tokens.
+
+Adding a staff member later = add their email to this policy **and** to
+the panel's Staff page. Either one alone isn't enough.
+
+## 6. Start
+
+```sh
+sudo systemctl start iceberg-backup.service          # backup before the web API restarts
+sudo systemctl restart iceberg-web-api               # loads the module, installs the role lock
+sudo systemctl daemon-reload && sudo systemctl enable --now iceberg-admin
+journalctl -u iceberg-web-api -u iceberg-admin -n 30 | grep -E "ADMIN|PANEL"
+```
+
+Expect `[ADMIN] web-api module loaded`, `[ADMIN] web-api admin listener on
+127.0.0.1:8091`, `[PANEL] admin panel on http://127.0.0.1:8090`. The game
+server loads its module on its next restart (`:admin-swre-restart 120`):
+`[ADMIN] game-server module loaded`. Then open https://admin.example.com.
+
+## Backups
+
+The panel's database belongs to `iceberg-admin`, so the game's backup job
+(which runs as `iceberg`) can't read it, and shouldn't. It gets its own job,
+running as `iceberg-admin` and writing to `/var/lib/iceberg-admin/backups`.
+
+`/usr/local/sbin/iceberg-admin-backup` (mode 0755):
+
+```sh
+#!/bin/sh
+set -eu
+DB=/var/lib/iceberg-admin/admin.db
+DIR=/var/lib/iceberg-admin/backups
+OUT="$DIR/admin-$(date -u +%Y-%m-%dT%H%M).db"
+[ -f "$DB" ] || { echo "no $DB yet" >&2; exit 0; }
+install -d -m 0700 "$DIR"
+sqlite3 "$DB" ".backup '$OUT'"
+[ "$(sqlite3 "$OUT" 'PRAGMA integrity_check;')" = ok ] || { echo "integrity check failed: $OUT" >&2; exit 1; }
+gzip "$OUT"
+chmod 0600 "$OUT.gz"
+find "$DIR" -name 'admin-*.db.gz' -mtime +30 -delete
+```
+
+`/etc/systemd/system/iceberg-admin-backup.service`:
+
+```ini
+[Unit]
+Description=iceberg admin panel database backup
+[Service]
+Type=oneshot
+User=iceberg-admin
+Group=iceberg-admin
+StateDirectory=iceberg-admin
+ExecStart=/usr/local/sbin/iceberg-admin-backup
+```
+
+`/etc/systemd/system/iceberg-admin-backup.timer`:
+
+```ini
+[Unit]
+Description=Nightly iceberg admin panel database backup
+[Timer]
+OnCalendar=*-*-* 04:20:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+```
+
+Then `sudo systemctl daemon-reload && sudo systemctl enable --now
+iceberg-admin-backup.timer`, and check it once with `sudo systemctl start
+iceberg-admin-backup.service && sudo ls -l /var/lib/iceberg-admin/backups/`.
+The audit log lives in this database: keep the backups.
+
+## Checking the audit log
+
+The Audit log page's **Verify chain** shows the newest entry's id and hash.
+Compare it with the journal, which the panel's user can't edit:
+
+```sh
+journalctl -u iceberg-admin | grep '\[AUDIT\]' | tail -1
+```
+
+Same id and hash: the log is whole. A later id or a different hash in the
+journal means the database was rewritten or rows were cut off the end.
+(After restoring a backup the journal is ahead on purpose.)
+
+## PANEL_OWNERS
+
+Owners listed in `PANEL_OWNERS` can't be disabled from the Staff page.
+Taking an email out of `PANEL_OWNERS` (then restarting `iceberg-admin`)
+disables its row, even if the row was saved to link a game account. Another
+owner can enable it again on purpose, which makes it an ordinary owner row.
+
+## Rollback
+
+1. `sudo systemctl disable --now iceberg-admin`
+2. **If any staff member was ever linked to a game account, remove the role
+   lock.** Otherwise `:promote` / `:demote` on those accounts keeps failing
+   with "Couldn't change the role", and nothing is left to change them.
+   Stop the web API first, or it reinstalls the lock while the preload is
+   still set: `sudo systemctl stop iceberg-web-api`, then
+   `sudo -u iceberg /opt/bun/bin/bun /opt/iceberg-admin/admin-panel/tools/remove-role-lock.ts --db /var/lib/iceberg/cpi_data.db`
+3. Remove the `BUN_OPTIONS` and `ADMIN_PANEL_SECRET` lines from both env
+   files, then start / restart the web API and the game server. After steps
+   2 and 3 they are plain iceberg again.
+4. Only after step 3 may `/opt/iceberg-admin` be deleted: a `BUN_OPTIONS`
+   line that points at a missing file stops the service from starting.
+
+## Updating
+
+Run `bash admin-panel/deploy-admin.sh` again, then restart what it lists.
+The copy isn't atomic, so don't restart a service while it runs. If one
+restarts mid-copy anyway, its admin module logs `[ADMIN] ... failed to
+start` and the service runs as plain iceberg; restart it again once the
+copy is done.
