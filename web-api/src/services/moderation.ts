@@ -258,8 +258,16 @@ export function activeMutes(swids: string[]): Record<string, string> {
     return out;
 }
 
-export function setMute(swid: string, minutes: number, setBy: string, setByRank: MuteRank, reason: string | null): MuteRow {
+/**
+ * Replacing a mute lifts the old one, so it follows the lift rule: "rank"
+ * when the active mute was set by a higher rank (a moderator can't cut an
+ * admin's 7-day mute down to a minute).
+ */
+export function setMute(swid: string, minutes: number, setBy: string, setByRank: MuteRank, reason: string | null): MuteRow | "rank" {
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080) throw new RangeError("minutes must be 1-10080");
     return database.inTransaction(() => {
+        const current = activeMute(swid);
+        if (current && MUTE_RANK[setByRank] < MUTE_RANK[current.set_by_rank]) return "rank";
         const now = new Date();
         sql.query("UPDATE moderation_mutes SET lifted_at = ?, lifted_by = ? WHERE swid = ? AND lifted_at IS NULL").run(now.toISOString(), setBy, swid);
         const until = new Date(now.getTime() + minutes * 60_000).toISOString();

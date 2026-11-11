@@ -324,7 +324,8 @@ const shortText = (v, max) => typeof v === 'string' && v.length >= 1 && v.length
 /**
  * POST /api/internal/mute
  * :mute in game. Body: { swid, minutes (1-10080), setBy, setByRank
- * (moderator|admin), reason? }. Returns { until }.
+ * (moderator|admin), reason? }. Returns { until }; 403 { error: "rank" }
+ * when an active mute was set by a higher rank.
  */
 app.post('/api/internal/mute', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
@@ -333,7 +334,9 @@ app.post('/api/internal/mute', express.json(), (req, res) => {
         || !MUTE_RANKS.has(setByRank) || (reason !== undefined && reason !== null && !shortText(reason, 500))) {
         return res.status(400).json({ error: 'Invalid mute' });
     }
-    res.json({ until: setMute(swid, minutes, setBy, setByRank, reason ?? null).until });
+    const row = setMute(swid, minutes, setBy, setByRank, reason ?? null);
+    if (row === 'rank') return res.status(403).json({ error: 'rank' });
+    res.json({ until: row.until });
 });
 
 /**

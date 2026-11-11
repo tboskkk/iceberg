@@ -36,7 +36,7 @@ check(cols("moderation_mutes").length > 0, "moderation_mutes exists");
 check(m.isBanned("{old}") !== null, "a ban from before the migration still holds");
 
 // Mutes
-const first = m.setMute("{a}", 10, "panel:mod@x.com", "moderator", "Spamming chat");
+const first = m.setMute("{a}", 10, "panel:mod@x.com", "moderator", "Spamming chat") as Exclude<ReturnType<typeof m.setMute>, "rank">;
 check(first.swid === "{a}" && first.set_by === "panel:mod@x.com" && first.set_by_rank === "moderator" && first.reason === "Spamming chat", "setMute stores who, rank and reason");
 const untilMs = Date.parse(first.until);
 check(Math.abs(untilMs - (Date.now() + 10 * 60_000)) < 5000 && first.until.endsWith("Z"), `until is ISO UTC, 10 minutes ahead (${first.until})`);
@@ -48,6 +48,8 @@ raw.query("INSERT INTO moderation_mutes (swid, until, set_by, set_by_rank) VALUE
 check(m.activeMute("{expired}") === null, "an expired mute isn't active");
 const state = m.activeMutes(["{a}", "{b}", "{expired}"]);
 check(Object.keys(state).join() === "{a}" && typeof state["{a}"] === "string", `activeMutes lists only muted swids (${JSON.stringify(state)})`);
+check(m.setMute("{a}", 1, "panel:mod@x.com", "moderator", "shorter") === "rank", "a moderator can't replace an admin-rank mute (that would lift it)");
+check(m.activeMute("{a}")?.set_by === "game:Boss", "the refused replace leaves the admin's mute");
 check(m.liftMute("{a}", "panel:mod@x.com", "moderator") === "rank", "a moderator can't lift an admin-rank mute");
 check(m.activeMute("{a}") !== null, "a refused lift leaves the mute");
 check(m.liftMute("{a}", "panel:admin@x.com", "admin") === "lifted", "an admin can");

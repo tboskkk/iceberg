@@ -42,6 +42,8 @@ try {
   check((await call("moderation-state", { swids: "nope" })).status === 400, "moderation-state with bad swids → 400");
 
   r = await json(await call("mute", { swid: "{mi-carol}", minutes: 5, setBy: "game:Admin", setByRank: "admin" }));
+  const over = await json(await call("mute", { swid: "{mi-carol}", minutes: 1, setBy: "game:Mod", setByRank: "moderator" }));
+  check(over.status === 403 && over.body?.error === "rank", `a moderator can't replace an admin's mute (${JSON.stringify(over)})`);
   const refused = await json(await call("unmute", { swid: "{mi-carol}", by: "game:Mod", byRank: "moderator" }));
   check(refused.status === 403 && refused.body?.error === "rank", `a moderator can't lift an admin's mute (${JSON.stringify(refused)})`);
   r = await json(await call("unmute", { swid: "{mi-carol}", by: "game:Admin", byRank: "admin" }));
