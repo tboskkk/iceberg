@@ -14,11 +14,14 @@ const servers = await startServers({ sfsEnv: { SFS_BAN_RECHECK_MS: "500" } });
 const mod = new Client(servers, "{mp-mod}", "MpMod");
 const carol = new Client(servers, "{mp-carol}", "MpCarol");
 const dave = new Client(servers, "{mp-dave}", "MpDave");
-const everyone = [mod, carol, dave];
+const boss = new Client(servers, "{mp-boss}", "MpBoss");
+const everyone = [mod, carol, dave, boss];
 for (const c of everyone) await c.account();
-await fetch(`${servers.api.base}/api/internal/set-role`, {
-  method: "POST", headers: servers.api.internalHeaders(), body: JSON.stringify({ username: mod.username, role: "moderator" }),
-});
+for (const [c, role] of [[mod, "moderator"], [boss, "admin"]] as const) {
+  await fetch(`${servers.api.base}/api/internal/set-role`, {
+    method: "POST", headers: servers.api.internalHeaders(), body: JSON.stringify({ username: c.username, role }),
+  });
+}
 const SAY = async (c: Client, text: string, wait = 300) => { for (const x of everyone) x.reset(); await c.chat(text); await sleep(wait); };
 const db = () => new Database(servers.api.dbPath);
 const activeRows = (swid: string) => {
@@ -69,6 +72,17 @@ try {
   await SAY(mod, `:mute ${carol.username} 5`);
   check(mod.bubbles.some((b) => b.includes(`Muted ${carol.username}`) && b.includes("until the next restart only")), `unsaved mute says so (${mod.bubbles})`);
   check(!(await heard(carol, "unsaved mute")), "and still mutes");
+
+  // Unsaved mutes keep the rank rule and survive reconnecting.
+  await SAY(mod, `:unmute ${carol.username}`);
+  await SAY(boss, `:mute ${carol.username} 60`);
+  check(boss.bubbles.some((b) => b.includes("until the next restart only")), "an admin's unsaved mute");
+  await SAY(mod, `:unmute ${carol.username}`);
+  check(mod.errors.some((e) => e.includes("was muted by an admin")), `a moderator can't lift an admin's unsaved mute (${mod.errors})`);
+  await SAY(mod, `:mute ${carol.username} 1`);
+  check(mod.errors.some((e) => e.includes("was muted by an admin")), `a moderator can't replace an admin's unsaved mute (${mod.errors})`);
+  carol.disconnect(); await sleep(150); await carol.connect();
+  check(!(await heard(carol, "reconnected")), "an unsaved mute survives reconnecting");
 } finally {
   await servers.stop().catch(() => {});
 }

@@ -35,15 +35,28 @@ export const unmute = clearMute;
  */
 export function replaceFromState(online: { swid: string; accountName: string }[], state: Record<string, string>): void {
   for (const { swid, accountName } of online) {
-    const until = Object.hasOwn(state, swid) ? Date.parse(state[swid]!) : NaN;
-    const known = mutes.get(swid);
-    if (!Number.isFinite(until) || until <= Date.now()) {
-      if (!known?.local) mutes.delete(swid);
-      continue;
-    }
-    if (known?.local && known.until > until) continue;
-    mutes.set(swid, { accountName, until, setBy: known && known.until === until ? known.setBy : undefined, local: false });
+    applySaved(swid, accountName, Object.hasOwn(state, swid) ? Date.parse(state[swid]!) : null);
   }
+}
+
+/**
+ * The web API's answer for one player (until ms, or null for no saved
+ * mute) applied to the cache. A mute it couldn't save stays until it
+ * expires, unless the saved one runs longer.
+ */
+export function applySaved(swid: string, accountName: string, until: number | null): void {
+  const known = live(swid);
+  if (until === null || !Number.isFinite(until) || until <= Date.now()) {
+    if (!known?.local) mutes.delete(swid);
+    return;
+  }
+  if (known?.local && known.until > until) return;
+  mutes.set(swid, { accountName, until, setBy: known && known.until === until ? known.setBy : undefined, local: false });
+}
+
+/** The cached mute for a swid, if active. */
+export function muteOf(swid: string): Mute | undefined {
+  return live(swid);
 }
 
 function live(swid: string): Mute | undefined {

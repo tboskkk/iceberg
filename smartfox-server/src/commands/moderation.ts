@@ -1,5 +1,5 @@
 import { SFSObjectWriter, encodePacket } from "../sfs-wire.ts";
-import { cacheMute, canLift, clearMute, findMute } from "../mutes.ts";
+import { cacheMute, canLift, clearMute, findMute, muteOf } from "../mutes.ts";
 import { saveMute, saveUnmute, type MuteRank } from "../webapi-client.ts";
 import type { HandlerContext } from "../handlers/context.ts";
 import type { RegisteredSession } from "../session-registry.ts";
@@ -69,6 +69,10 @@ export const commands: CommandDef[] = [
       // this session.
       const saved = await saveMute({ swid, minutes, setBy: `game:${ctx.session.accountName}`, setByRank: muteRank(ctx) });
       if (saved === "rank") return replyError(ctx, `${name} was muted by an admin`);
+      // Unsaved: the local cache is all there is, so it applies the same
+      // rule (a lower rank can't replace, and so shorten, a mute).
+      const current = saved === "error" ? muteOf(swid) : undefined;
+      if (current && !canLift(current, ctx.session.role)) return replyError(ctx, `${name} was muted by an admin`);
       if (saved === "error") cacheMute(swid, name, Date.now() + minutes * 60_000, ctx.session.role, true);
       else cacheMute(swid, name, saved.until, ctx.session.role);
       target.send(systemChatPacket(target.session, `You are muted for ${plural(minutes)}`, true));
@@ -91,7 +95,9 @@ export const commands: CommandDef[] = [
       // only the fallback when it can't be asked.
       const saved = await saveUnmute({ swid: found.swid, by: `game:${ctx.session.accountName}`, byRank: muteRank(ctx) });
       if (saved === "rank") return replyError(ctx, `${name} was muted by an admin`);
-      if (saved === "error" && !canLift(found.mute, ctx.session.role)) {
+      // "none" means the web API has nothing saved: what's cached is a mute
+      // it couldn't save, so the local rule decides, as when it can't be asked.
+      if (saved !== "lifted" && !canLift(found.mute, ctx.session.role)) {
         const by = found.mute.setBy ?? "admin";
         return replyError(ctx, `${name} was muted by ${by === "admin" ? "an" : "a"} ${by}`);
       }
