@@ -19,6 +19,7 @@ for t in tools/*-test.ts; do bun "$t" || break; done
 | `mix-session-test.ts` | Mix login, the RSA→AES session, encrypted `/state`, and an invite delivered through a poll the way the SDK polls. |
 | `mix-auth-test.ts` | Mix requests act only as the token's user: bogus tokens, forged `UserId` and foreign sessions get the SDK's 401 statuses. |
 | `mix-security-test.ts` | Only the invitee can accept a friendship, with the invitation's trust; a rename can't redirect an invitation; display-name rules; a ban blocks CPI calls made with an existing token. |
+| `mix-game-state-test.ts` | Answering a game posted in a Mix chat (`POST /chatThread/gameStateMessage`): the answer joins the game's state and becomes its own message, both players are told in the order the app expects, a second answer replaces the first, retries change nothing, answers for someone else or from outside the thread are refused, and `/state` lists games that changed while a client was away. |
 | `mix-boot-test.ts` | The cpipe manifest (`GET /cpipe`) and files (`GET /cpipe/files/...`), including path traversal rejection. |
 | `mix-content-test.ts` | Desktop bundle entries in the cpipe manifest (CRC32, mtime version, no `.meta`), serving them, and the base manifest when no bundles are installed. |
 | `mix-config-test.ts` | The boot config tool round-trips, and `openssl` decrypts what it writes. |

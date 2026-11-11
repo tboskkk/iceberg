@@ -398,7 +398,7 @@ iceberg's current state.
 | PUT | `/chatThread/photoMessage` | AddChatThreadPhotoMessageRequest | ❌ |
 | PUT | `/chatThread/videoMessage` | AddChatThreadVideoMessageRequest | ❌ |
 | PUT | `/chatThread/gameStateMessage` | AddChatThreadGameStateMessageRequest | ✅ (section 7; `Payload` up to 64 KB) |
-| POST | `/chatThread/gameStateMessage` | UpdateChatThreadGameStateMessageRequest | ❌ |
+| POST | `/chatThread/gameStateMessage` | UpdateChatThreadGameStateMessageRequest | ✅ (section 7; a player's answer to a chat game) |
 | POST | `/chatThread/recentMessages` | GetRecentChatThreadMessagesRequest | ✅ (section 7) |
 | POST | `/chatThread/specificMessages` | GetSpecificChatThreadMessagesRequest | ✅ (section 7) |
 | POST | `/chatThread/messages/recent` | GetChatThreadsRecentMessagesRequest | ✅ (section 7) |
@@ -760,7 +760,7 @@ All message types extend `BaseChatMessage`:
 | Photo | `UgcMediaId`, `PhotoId`, `Caption`, `PhotoFlavors` (resized variants). Sending only takes `UgcMediaId`, so the upload happens elsewhere first. |
 | Video | resolved to a playable URL through `POST /video/url` |
 | GameState | `GameName`, `State`. Created by PUT with a `Payload`, updated by POST, and announced with `UpdateChatThreadGameStateMessageNotification`. This is how turn-based games lived inside a chat. |
-| GameEvent | events within a game |
+| GameEvent | `GameStateMessageId`, `GameName`, `Payload`. One player's answer to a game (a Runner run, a Secret Word guess), shown as its own chat item. The POST creates it: body `{ChatThreadId, ClientChatMessageId, GameStateMessageId, Payload}`, reply `{UpdateGameStateNotification: {Result, Message}, GameEventNotifications: [..]}`. `State` and `Payload` are JSON objects whose `GameData` is itself a JSON string; the answer's `PlayerSwid` must be the caller. Disney ran a processor per `GameName` to fold answers into the state and theirs are not recoverable, so here every game works the same way: the answer replaces that player's entry in the game's `Responses`, or is added to it. Everyone in the thread gets the event and then the update. |
 | MemberListChanged | the system message shown when people join or leave |
 
 ### Why two kinds of sequence numbers

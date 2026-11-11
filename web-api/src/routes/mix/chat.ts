@@ -5,7 +5,7 @@ import express from "express";
 import { authenticateMix } from "./auth.ts";
 import { buildResponse } from "./common.ts";
 import {
-    createThread, addMessage, addMembers, removeMember, type MessageType,
+    createThread, addMessage, updateGameState, addMembers, removeMember, type MessageType,
     readPage, readRanges, readRecentPerThread, readSpecific, readSince, readSequenceNumbers,
     clearUnread, clearHistory, setThreadNickname, removeThreadNickname,
 } from "../../services/mixChat.ts";
@@ -33,6 +33,15 @@ for (const [path, type] of [["textMessage", "TEXT"], ["stickerMessage", "STICKER
         buildResponse({ Notification: addMessage(req.mixUserId, req.body.ChatThreadId, req.body.ClientChatMessageId, type as MessageType, req.body) })
     ));
 }
+
+/**
+ * POST /chatThread/gameStateMessage {ChatThreadId, ClientChatMessageId, GameStateMessageId, Payload}
+ * -> {Status, UpdateGameStateNotification, GameEventNotifications}. A
+ * player's answer to a game posted in the thread.
+ */
+router.post('/chatThread/gameStateMessage', authenticateMix, (req, res) => mixRoute(res, () =>
+    buildResponse(updateGameState(req.mixUserId, req.body.ChatThreadId, req.body.ClientChatMessageId, req.body.GameStateMessageId, req.body.Payload))
+));
 
 /**
  * PUT /chatThreadMembership {ChatThreadId, AddedUserIds}

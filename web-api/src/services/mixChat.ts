@@ -12,7 +12,7 @@ import { notifyMany, notify, type MixNotification } from "./mixNotify.ts";
 import { mixUser } from "../routes/mix/common.ts";
 import { MixError } from "./mixErrors.ts";
 import { filterText } from "./moderation.ts";
-import { parseJson, isLong } from "../lib/bigJson.ts";
+import { parseJson, stringifyJson, isLong } from "../lib/bigJson.ts";
 
 const sql = db.db;
 
@@ -127,7 +127,7 @@ export function createThread(creator: string, type: string, memberIds: unknown):
  * [threadId, seq, threadId, seq, ...] pairs (SequenceNumberUtils), and
  * unread counts list only threads with something unread.
  */
-export function stateFor(swid: string) {
+export function stateFor(swid: string, gameStateSince?: unknown) {
     const rows = sql.query(`SELECT thread_id, last_seen_seq, history_cleared_seq FROM mix_chat_members
         WHERE swid = ? AND left_at IS NULL ORDER BY thread_id`).all(swid) as { thread_id: number; last_seen_seq: number; history_cleared_seq: number }[];
     const ChatThreads = [];
@@ -152,7 +152,7 @@ export function stateFor(swid: string) {
         ChatThreadUnreadMessageCount,
         ChatThreadLatestMessageSequenceNumbers,
         ChatThreadLastSeenMessageSequenceNumbers,
-        GameStateChatMessages: [],
+        GameStateChatMessages: gameStatesChangedSince(swid, gameStateSince),
     };
 }
 
@@ -165,6 +165,7 @@ const NOTIFICATION_TYPE: Record<string, string> = {
     STICKER: "AddChatThreadStickerMessage",
     GAG: "AddChatThreadGagMessage",
     GAME_STATE: "AddChatThreadGameStateMessage",
+    GAME_EVENT: "AddChatThreadGameEventMessage",
     MEMBER_LIST_CHANGED: "AddChatThreadMemberListChangedMessage",
 };
 const MAX_TEXT_UNITS = 1000;
@@ -205,7 +206,8 @@ function toLong(text: string): number | bigint {
 /**
  * A mix_chat_messages row in its wire shape (MixDomain/*ChatMessage.cs).
  * payload holds the type's own fields: TEXT {Text, IsModerated},
- * STICKER {ContentId}, GAG {ContentId, TargetUserId}. created_at is an
+ * STICKER {ContentId}, GAG {ContentId, TargetUserId}, GAME_STATE {GameName,
+ * State}, GAME_EVENT {GameStateMessageId, GameName, Payload}. created_at is an
  * ISO-8601 string with milliseconds, so Created round-trips exactly.
  */
 export function toMessageDto(row: MessageRow) {
@@ -226,6 +228,20 @@ export function toMessageDto(row: MessageRow) {
 
 function isMember(threadId: number, swid: string): boolean {
     return !!sql.query("SELECT 1 FROM mix_chat_members WHERE thread_id = ? AND swid = ? AND left_at IS NULL").get(threadId, swid);
+}
+
+/**
+ * Throws unless sender may post in the thread. In a 1:1 the two must still
+ * be friends: unfriending someone has to stop their messages, not just the
+ * thread's trust.
+ */
+function checkMaySend(sender: string, tid: number): void {
+    if (!isMember(tid, sender)) throw new MixError("NOT_FOUND");
+    const kind = (sql.query("SELECT type FROM mix_chat_threads WHERE id = ?").get(tid) as { type: string }).type;
+    if (kind === "ONE_ON_ONE") {
+        const other = currentMembers(tid).find((m) => m !== sender);
+        if (!other || friendshipTrust(sender, other) === null) throw new MixError("FORBIDDEN_NOT_FRIENDS");
+    }
 }
 
 /**
@@ -254,14 +270,8 @@ export function addMessage(sender: string, threadId: unknown, clientMessageId: u
             return { Created: Date.parse(prior.created_at), NotificationId: prior.id, SequenceNumber: db.getMixNotificationSequence(sender), Message: toMessageDto(prior) };
         }
 
-        // 2. Membership. In a 1:1 the two must still be friends: unfriending
-        // someone has to stop their messages, not just the thread's trust.
-        if (!isMember(tid, sender)) throw new MixError("NOT_FOUND");
-        const kind = (sql.query("SELECT type FROM mix_chat_threads WHERE id = ?").get(tid) as { type: string }).type;
-        if (kind === "ONE_ON_ONE") {
-            const other = currentMembers(tid).find((m) => m !== sender);
-            if (!other || friendshipTrust(sender, other) === null) throw new MixError("FORBIDDEN_NOT_FRIENDS");
-        }
+        // 2. Membership.
+        checkMaySend(sender, tid);
 
         // 3-4. Type fields.
         let payload: object;
@@ -304,6 +314,119 @@ function storeMessage(sender: string, tid: number, cid: number | bigint, type: s
         VALUES (?, ?, ?, ?, ?, ?, ?)`).run(tid, seq, sender, cid, type, JSON.stringify(payload), new Date().toISOString()).lastInsertRowid);
     const message = toMessageDto(sql.query(`${MSG} WHERE id = ?`).get(id) as MessageRow);
     return notifyMany(recipients, NOTIFICATION_TYPE[type]!, () => ({ Message: message }));
+}
+
+// ---------------------------------------------------------------------------
+// Chat games (ChatMessageSender.UpdateGameStateMessage, GameManager)
+//
+// A game posted in a chat is a GAME_STATE message whose State is the JSON
+// object {"GameData": "<the game's data, itself JSON>"}, and that data has
+// a Responses list with one entry per player (MixGameData). A player who
+// plays it sends their own response the same way, {"GameData": "<response
+// JSON>"}. Disney's servers ran a processor per game (the GameName:
+// "runner", "secretword", ...) to fold it in; what each did is not
+// recoverable, so every game gets the rule the app's own reads imply: the
+// response replaces that player's earlier one (MixGameData.GetMyResponse
+// takes a player's first), else it is added at the end.
+
+const MAX_GAME_STATE = 1024 * 1024; // a state holds every member's response
+const GAME_STATE_UPDATED = "UpdateChatThreadGameStateMessage";
+
+/** A JSON object in a string, or null. */
+function jsonObject(text: unknown): Record<string, any> | null {
+    if (typeof text !== "string") return null;
+    try {
+        const v = parseJson(text);
+        return v !== null && typeof v === "object" && !Array.isArray(v) ? v : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * POST /chatThread/gameStateMessage: a player's answer to a game in the
+ * thread. The game message keeps its id and sequence and gets the new
+ * State; the answer itself becomes a GAME_EVENT message at the thread's
+ * next sequence. Everyone in the thread gets AddChatThreadGameEventMessage
+ * and then UpdateChatThreadGameStateMessage (the order the SDK queues the
+ * sender's own pair in). A retry with the same (sender,
+ * ClientChatMessageId) gets the original pair back and writes nothing.
+ */
+export function updateGameState(sender: string, threadId: unknown, clientMessageId: unknown, gameStateMessageId: unknown, payload: unknown) {
+    checkMessageRate(sender);
+    if (!isLong(clientMessageId) || !Number.isSafeInteger(threadId) || !Number.isSafeInteger(gameStateMessageId)) throw new MixError("INVALID_REQUEST");
+    const tid = threadId as number;
+    const cid = clientMessageId;
+    return db.inTransaction(() => {
+        // 1. Retry.
+        const prior = sql.query(`${MSG} WHERE sender_swid = ? AND client_message_id = ?`).get(sender, cid) as MessageRow | null;
+        if (prior) {
+            if (prior.type !== "GAME_EVENT") throw new MixError("INVALID_REQUEST");
+            const event = sql.query(`SELECT data, sequence FROM mix_pending_notifications
+                WHERE swid = ? AND type = ? AND json_extract(data, '$.Message.ChatMessageId') = ?
+                ORDER BY sequence LIMIT 1`).get(sender, NOTIFICATION_TYPE.GAME_EVENT!, prior.id) as { data: string; sequence: number } | null;
+            // The update is the sender's very next notification.
+            const update = event && sql.query("SELECT data FROM mix_pending_notifications WHERE swid = ? AND type = ? AND sequence = ?")
+                .get(sender, GAME_STATE_UPDATED, event.sequence + 1) as { data: string } | null;
+            if (event && update) return { UpdateGameStateNotification: parseJson(update.data), GameEventNotifications: [parseJson(event.data)] };
+            // The pending rows were cleaned up (older than an hour). Rebuild
+            // them without writing; their SequenceNumber is already applied,
+            // so the client's queue ignores them.
+            const game = sql.query(`${MSG} WHERE id = ?`).get(JSON.parse(prior.payload).GameStateMessageId) as MessageRow | null;
+            if (!game) throw new MixError("NOT_FOUND");
+            const seen = { Created: Date.parse(prior.created_at), NotificationId: prior.id, SequenceNumber: db.getMixNotificationSequence(sender) };
+            return { UpdateGameStateNotification: { ...seen, Result: "OK", Message: toMessageDto(game) }, GameEventNotifications: [{ ...seen, Message: toMessageDto(prior) }] };
+        }
+
+        // 2. Membership, and a game the sender can see in this thread.
+        checkMaySend(sender, tid);
+        const floor = visibility(sender, tid).floor;
+        const game = sql.query(`${MSG} WHERE id = ? AND thread_id = ? AND type = 'GAME_STATE' AND seq > ?`).get(gameStateMessageId as number, tid, floor) as MessageRow | null;
+        if (!game) throw new MixError("NOT_FOUND");
+
+        // 3. The answer: the sender's own response.
+        if (typeof payload !== "string" || payload.length === 0 || payload.length > MAX_GAME_PAYLOAD) throw new MixError("INVALID_REQUEST");
+        const response = jsonObject(jsonObject(payload)?.GameData);
+        if (!response || response.PlayerSwid !== sender) throw new MixError("INVALID_REQUEST");
+
+        // 4. Fold it into the game's data.
+        const stored = JSON.parse(game.payload) as { GameName: string; State: string };
+        const state = jsonObject(stored.State);
+        const data = jsonObject(state?.GameData);
+        if (!state || !data) throw new MixError("INVALID_REQUEST"); // not a game the app posted
+        const responses: any[] = Array.isArray(data.Responses) ? data.Responses : [];
+        const mine = responses.findIndex((r) => r?.PlayerSwid === sender);
+        if (mine >= 0) responses[mine] = response; else responses.push(response);
+        data.Responses = responses;
+        state.GameData = stringifyJson(data);
+        const newState = stringifyJson(state);
+        if (newState.length > MAX_GAME_STATE) throw new MixError("INVALID_REQUEST");
+        sql.query("UPDATE mix_chat_messages SET payload = ?, updated_at = ? WHERE id = ?")
+            .run(JSON.stringify({ GameName: stored.GameName, State: newState }), new Date().toISOString(), game.id);
+
+        // 5. The event message, then the update, to everyone.
+        const members = currentMembers(tid);
+        const events = storeMessage(sender, tid, cid, "GAME_EVENT", { GameStateMessageId: game.id, GameName: stored.GameName, Payload: payload }, members);
+        const message = toMessageDto(sql.query(`${MSG} WHERE id = ?`).get(game.id) as MessageRow);
+        const updates = notifyMany(members, GAME_STATE_UPDATED, () => ({ Result: "OK", Message: message }));
+        return { UpdateGameStateNotification: updates.get(sender)!, GameEventNotifications: [events.get(sender)!] };
+    });
+}
+
+/**
+ * /state's GameStateChatMessages: games in the caller's threads whose state
+ * changed after `since` (GetStateRequest.GameStateSince, epoch ms; the time
+ * of the client's last notification). The client swaps the new State into
+ * the message it already has, so a game answered while it was away is
+ * current after a resync. Without a time there is nothing to catch up on.
+ */
+function gameStatesChangedSince(swid: string, since: unknown): object[] {
+    const ms = typeof since === "bigint" ? Number(since) : since;
+    if (typeof ms !== "number" || !Number.isFinite(ms) || ms > 8.64e15 || ms < -8.64e15) return [];
+    return (sql.query(`SELECT g.*, CAST(g.client_message_id AS TEXT) AS cid_text FROM mix_chat_messages g
+        JOIN mix_chat_members m ON m.thread_id = g.thread_id AND m.swid = ? AND m.left_at IS NULL
+        WHERE g.type = 'GAME_STATE' AND g.updated_at > ? AND g.seq > MAX(m.joined_seq, m.history_cleared_seq)
+        ORDER BY g.updated_at LIMIT ?`).all(swid, new Date(ms).toISOString(), MAX_READ) as MessageRow[]).map(toMessageDto);
 }
 
 /** A MEMBER_LIST_CHANGED system message (MemberListChangedChatMessage). */

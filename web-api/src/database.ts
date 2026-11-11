@@ -660,6 +660,10 @@ function initializeDatabase() {
         CREATE INDEX IF NOT EXISTS idx_mix_chat_members_swid ON mix_chat_members(swid);
         CREATE INDEX IF NOT EXISTS idx_mix_chat_messages_thread_seq ON mix_chat_messages(thread_id, seq);
     `);
+    // When a GAME_STATE message's state last changed (an answer to a chat
+    // game); NULL for every other message. Added to older databases here.
+    const chatMessageCols = db.prepare("SELECT name FROM pragma_table_info('mix_chat_messages')").all().map(c => c.name);
+    if (!chatMessageCols.includes('updated_at')) db.exec("ALTER TABLE mix_chat_messages ADD COLUMN updated_at TEXT");
 
     // Moderation (Mix and CPI). The text filter rules are read by
     // services/moderation.ts and edited live with tools/mod.ts.

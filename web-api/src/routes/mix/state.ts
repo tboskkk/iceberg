@@ -75,7 +75,7 @@ router.post('/state', authenticateMix, (req, res) => {
         UserNicknames: [],
         OfficialAccounts: [],
         // ChatThreads, nicknames, unread counts and sequence pairs.
-        ...stateFor(req.mixUserId),
+        ...stateFor(req.mixUserId, req.body.GameStateSince),
         Friendships: userFriendships.map(f => ({
             FriendUserId: f.friendUserId,
             IsTrusted: f.isTrusted
@@ -92,8 +92,6 @@ router.post('/state', authenticateMix, (req, res) => {
             Text: a.text,
             Timestamp: a.timestamp
         })),
-
-        GameStateChatMessages: [],
         // PollIntervals and PokeIntervals are in SECONDS - client multiplies by 1000
         // Use shorter intervals for more responsive real-time updates
         PollIntervals: [2, 5, 10],
