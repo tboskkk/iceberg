@@ -2,7 +2,8 @@
 // and lifting. The signed action picks the route; each route then applies
 // the rules that hold even if the panel is bypassed:
 // - rank: only targets whose game role is below the actor's panel rank;
-// - self: never the actor's own linked account (actorSwid, sent by the panel);
+// - self: never the actor's own linked account (actorSwid, required in
+//   every body: the actor's linked swid or null);
 // - ladder levels must be valid (not clamped), and the outcome decides the
 //   route (warning → /warn, timed ban → /ban, open-ended → /ban/permanent);
 // - moderators' timed bans are capped (MOD_BAN_MAX_HOURS);
@@ -29,7 +30,10 @@ function target(body: any, d: WebApiDeps, actor: Actor): Target | Reply {
   if (reason === undefined) return bad("a reason (1-500 characters) is required");
   const who = d.getPlayerIdentityAndRole(body.swid);
   if (!who) return refuse(404, "unknown player");
-  if (body.actorSwid !== undefined && body.actorSwid === body.swid) return refuse(403, "self");
+  // Fails closed: the panel must always say which account the actor is
+  // linked to (null = none), so forgetting it can't skip the self rule.
+  if (body.actorSwid !== null && !isSwid(body.actorSwid)) return bad("actorSwid (the actor's linked swid, or null) required");
+  if (body.actorSwid !== null && body.actorSwid.toLowerCase() === body.swid.toLowerCase()) return refuse(403, "self");
   if (!outranks(actor.role, d.effectiveRole(who.username, who.role))) return refuse(403, "rank");
   return { swid: body.swid, reason };
 }

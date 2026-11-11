@@ -19,8 +19,10 @@ const admin: Actor = { email: "admin@x.com", role: "admin", extras: [] };
 const owner: Actor = { email: "owner@x.com", role: "owner", extras: [] };
 
 const api = await startWebApi({ env });
-const call = async (actor: Actor, action: string, path: string, body: unknown) => {
-  const raw = JSON.stringify(body);
+// The panel always says which game account the actor is linked to (null
+// when none); a body without actorSwid is refused, so the self rule fails closed.
+const call = async (actor: Actor, action: string, path: string, body: any, opts: { omitActor?: boolean } = {}) => {
+  const raw = JSON.stringify(opts.omitActor || "actorSwid" in body ? body : { ...body, actorSwid: null });
   const headers = { "Content-Type": "application/json", ...signHeaders(SECRET, "POST", path, raw, actor, action) };
   for (let i = 0; i < 50; i++) {
     try {
@@ -64,6 +66,11 @@ try {
   r = await call(owner, "player.mute", "/mute", { swid: "{wm-adm}", minutes: 5, reason: R, actorSwid: "{wm-adm}" });
   check(r.status === 403 && r.json?.error === "self", `nobody acts on their own linked account (${JSON.stringify(r)})`);
   check((await call(mod, "player.kick", "/mute", { swid: "{wm-p1}", minutes: 5, reason: R })).status === 403, "a call signed for player.kick can't use /mute");
+  r = await call(owner, "player.mute", "/mute", { swid: "{wm-p1}", minutes: 5, reason: R }, { omitActor: true });
+  check(r.status === 400, `a body without actorSwid is refused (${r.status})`);
+  r = await call(owner, "player.mute", "/mute", { swid: "{wm-adm}", minutes: 5, reason: R, actorSwid: "{WM-ADM}" });
+  check(r.status === 403 && r.json?.error === "self", "the self rule ignores case");
+  check((await call(owner, "player.mute", "/mute", { swid: "{wm-p1}", minutes: 5, reason: R, actorSwid: 5 })).status === 400, "a malformed actorSwid → 400");
 
   r = await call(admin, "player.mute", "/mute", { swid: "{wm-p2}", minutes: 600, reason: R });
   r = await call(mod, "player.mute", "/mute", { swid: "{wm-p2}", minutes: 1, reason: R });
