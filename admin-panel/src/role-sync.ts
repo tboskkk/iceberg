@@ -84,7 +84,29 @@ export function makeRoleSync(clients: Clients, store: Store) {
     return result;
   }
 
-  return { resolve, syncRole };
+  /**
+   * A disabled row (also one taken out of PANEL_OWNERS) must not keep its
+   * game account's role: the lock would stop in-game :demote. Puts every
+   * disabled row's linked account that isn't player back to player. Rows
+   * already at player, and unreachable servers, are left for the next run.
+   */
+  async function reconcileDisabled(): Promise<number> {
+    let fixed = 0;
+    for (const row of store.listStaff()) {
+      if (!row.disabled || !row.linkedSwid) continue;
+      const who = await resolve(RECONCILE_ACTOR, row.linkedSwid);
+      if (!who.ok || who.role === "player" || who.configAdmin) continue;
+      const r = await syncRole(RECONCILE_ACTOR, row);
+      if (r.ok) fixed++;
+      console.log(`[PANEL] reconcile: ${row.email}'s game account ${who.username} (${who.role}) → player: ${r.ok ? "ok" : `${r.step}: ${r.detail}`}`);
+    }
+    return fixed;
+  }
+
+  return { resolve, syncRole, reconcileDisabled };
 }
+
+// The panel acting on its own (no staff member clicked anything).
+export const RECONCILE_ACTOR: Actor = { email: "panel-reconcile", role: "owner", extras: [] };
 
 export type RoleSync = ReturnType<typeof makeRoleSync>;

@@ -174,7 +174,10 @@ journal means the database was rewritten or rows were cut off the end.
 
 Owners listed in `PANEL_OWNERS` can't be disabled from the Staff page.
 Taking an email out of `PANEL_OWNERS` (then restarting `iceberg-admin`)
-disables its row, even if the row was saved to link a game account. Another
+disables its row, even if the row was saved to link a game account; the
+panel then sets that game account back to player at startup (and every
+10 minutes for any disabled row whose account isn't player yet, e.g. when
+a server was down; journal: `[PANEL] reconcile`). Another
 owner can enable it again on purpose, which makes it an ordinary owner row.
 
 ## Rollback

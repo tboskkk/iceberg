@@ -83,7 +83,15 @@ const routes: Record<string, RouteDef> = {
   "GET /static/panel.css": staticFile("panel.css", "text/css; charset=utf-8"),
 };
 
-Object.assign(routes, staffRoutes(store, makeRoleSync(clients, store)), auditRoutes(store));
+const roleSync = makeRoleSync(clients, store);
+Object.assign(routes, staffRoutes(store, roleSync), auditRoutes(store));
+
+// Disabled staff (incl. emails taken out of PANEL_OWNERS) lose their game
+// role too: now, and every 10 minutes in case a server was down.
+const RECONCILE_MS = 10 * 60_000;
+const reconcile = () => roleSync.reconcileDisabled().catch((err) => console.error(`[PANEL] reconcile failed: ${(err as Error).message}`));
+reconcile();
+setInterval(reconcile, RECONCILE_MS);
 
 // Unknown pages still go through the pipeline, so a non-staff request gets
 // the same 403 and learns nothing about which pages exist.

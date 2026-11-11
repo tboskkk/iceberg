@@ -90,7 +90,9 @@ try {
   await s.stop();
 }
 
-const status = Bun.spawnSync(["git", "status", "--porcelain"], { cwd: REPO }).stdout.toString();
-check(status.trim() === "", `public iceberg has no changes (${JSON.stringify(status.trim())})`);
+// Running the servers with the admin modules leaves the rest of iceberg
+// untouched (edits inside the admin folders themselves don't count).
+const status = Bun.spawnSync(["git", "status", "--porcelain", "--", ".", ":!admin-panel", ":!web-api/src/admin", ":!smartfox-server/src/admin"], { cwd: REPO }).stdout.toString();
+check(status.trim() === "", `no iceberg files outside the admin folders changed (${JSON.stringify(status.trim())})`);
 
 finish();

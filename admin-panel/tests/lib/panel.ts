@@ -32,7 +32,8 @@ export interface Stack {
   get(path: string, email?: string | null, headers?: Record<string, string>): Promise<Response>;
   post(path: string, email: string, fields: Record<string, string | string[]>, opts?: { csrf?: string | null; origin?: string | null }): Promise<Response>;
   csrfFor(email: string): Promise<string>;
-  restartPanel(): Promise<void>;
+  /** Restarts the panel, optionally with changed env (e.g. PANEL_OWNERS). */
+  restartPanel(extra?: Record<string, string>): Promise<void>;
   /** Restarts the web API with the admin preload kept, plus extra env (e.g. STAFF_ADMINS). */
   restartWebApi(extra?: Record<string, string>): Promise<void>;
   stop(): Promise<void>;
@@ -84,7 +85,7 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
         headers: { ...authed(email), "Content-Type": "application/x-www-form-urlencoded", ...(origin ? { Origin: origin } : {}) },
       });
     },
-    async restartPanel() { proc?.kill(); await proc?.exited; await launch(); },
+    async restartPanel(extra = {}) { proc?.kill(); await proc?.exited; Object.assign(env, extra); await launch(); },
     async restartWebApi(extra = {}) {
       await servers.api.restart({ ...webEnv, ...extra });
       for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${webPort}/`); return; } catch { await sleep(100); } }
