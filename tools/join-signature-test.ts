@@ -3,13 +3,18 @@
 // from URL parts a player controls, so a "|" in it used to let one
 // signature validate for a shorter room, a far-future goodUntil and a name
 // the player wrote (the name check and the expiry both bypassed).
+// The join route now refuses such a room name, so the test mints the signed
+// join for it directly: the signature must hold up even if a name like that
+// ever got through.
 import { startWebApi, makeChecker } from "./lib/harness.ts";
 import { startGameServer, GameClient, sleep } from "./lib/sfs-client.ts";
 import { createPlayer } from "./lib/mix-client.ts";
 import { SFSObjectWriter, encodePacket } from "../smartfox-server/src/sfs-wire.ts";
+import { signJoin } from "../web-api/src/utils/joinSignature.ts";
 
 const { check, finish } = makeChecker();
 const KEY = "test-join-key-" + Math.random().toString(36).slice(2);
+process.env.JOIN_SIGNING_KEY = KEY;
 const api = await startWebApi({ env: { ALLOW_SWID_AUTH: "1", JOIN_SIGNING_KEY: KEY } });
 const gs = await startGameServer(api, KEY);
 
@@ -25,10 +30,17 @@ class Tamperer extends GameClient {
     }
     super.send(c, a, p);
   }
-  async prepare() {
+  /** A signed join for this client; with oddRoom, the same join re-signed for that room name. */
+  async prepare(oddRoom?: string) {
     await createPlayer(this.api.base, this.api.dbPath, this.swid, this.name);
     const jr = await fetch(`${this.api.base}/game/v1/worlds/Alpine/language/en/rooms/${this.room}/players`, { method: "POST", headers: this.auth(), body: "{}" });
     this.joinText = await jr.text();
+    if (oddRoom !== undefined) {
+      const j = JSON.parse(this.joinText);
+      j.data.room = oddRoom;
+      j.signature = signJoin(j.swid, j.data.sessionId, j.data.room, j.goodUntil, j.data.userName);
+      this.joinText = JSON.stringify(j);
+    }
   }
 }
 
@@ -39,8 +51,11 @@ try {
   check(normal.myId > 0, "a normal login works");
 
   // The player asks to join a room whose name has "|" in it.
-  const evil = new Tamperer(api, gs.port, "{SIG-EVIL}", "Honest", "Town%7C99999999999999%7CEvil");
-  await evil.prepare();
+  const ODD_ROOM = "Alpine:en:Town|99999999999999|Evil::1.13.0;live;2026-11-11;NONE";
+  const refused = await fetch(`${api.base}/game/v1/worlds/Alpine/language/en/rooms/${"Town%7C99999999999999%7CEvil"}/players`, { method: "POST", headers: { Authorization: "Basic " + btoa("{SIG-NORMAL}:x"), "Content-Type": "application/json" }, body: "{}" });
+  check(refused.status === 400, `the join route refuses a room name with | in it (${refused.status})`);
+  const evil = new Tamperer(api, gs.port, "{SIG-EVIL}", "Honest");
+  await evil.prepare(ODD_ROOM);
   const original = JSON.parse(evil.joinText);
   const pieces = String(original.data.room).split("|");
   check(pieces.length === 3, `(the signed room has the pipes in it: ${original.data.room})`);
@@ -63,7 +78,9 @@ try {
   check(/login refused \(bad signature/.test(gs.logs()), "the server says why");
 
   // The unedited signature for that odd room still works for what it really says.
-  const plain = new Tamperer(api, gs.port, "{SIG-EVIL}", "Honest", "Town%7C99999999999999%7CEvil");
+  const plain = new Tamperer(api, gs.port, "{SIG-EVIL}", "Honest");
+  await plain.prepare(ODD_ROOM);
+  plain.edit = (t) => t;
   await plain.connect();
   check(plain.myId > 0, "the unedited login for that room is let in");
 } finally {

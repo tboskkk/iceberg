@@ -35,13 +35,21 @@ const DEFAULT_WORLD = 'Iceberg';
 const AVAILABLE_WORLDS = [DEFAULT_WORLD, 'Alpine', 'Blizzard', 'Glacier', 'Summit'];
 
 /**
- * A world, room or language name that is safe inside the signed room
- * identifier ("world:language:room:instance:content"): no ":" or ";" (they
- * would shift the fields the game server splits it into) and no control
- * characters.
+ * World, language and room names sit inside the signed room identifier
+ * ("world:language:room:instance:content"), which the game server splits on
+ * ":" and matches rooms by. The client chooses them, so they are held to
+ * plain shapes: no ":", ";", braces (a swid is "{...}", and the game server
+ * must never find one in a field the player picked) or control characters.
+ * Worlds are the client's server names ("Iceberg", "Cream Soda",
+ * "Glaci\u00e8re"). "Igloo" is the world of igloos and is joined through the
+ * igloo route only.
  */
-const SAFE_NAME = /^[^:;\u0000-\u001f\u007f]{1,40}$/;
-const isSafeName = (name) => typeof name === 'string' && SAFE_NAME.test(name);
+const WORLD_NAME = /^[\p{L}\p{N}][\p{L}\p{N} '.-]{0,29}$/u;
+const ROOM_NAME = /^[A-Za-z0-9_]{1,40}$/;
+const LANGUAGE_NAME = /^[A-Za-z]{2,3}([_-][A-Za-z]{2,4})?$/;
+const isWorldName = (name) => typeof name === 'string' && WORLD_NAME.test(name) && name.toLowerCase() !== 'igloo';
+const isRoomName = (name) => typeof name === 'string' && ROOM_NAME.test(name);
+const isLanguageName = (name) => typeof name === 'string' && LANGUAGE_NAME.test(name);
 
 /**
  * The client's non-igloo zones (ZoneName of its zone definitions). Room
@@ -303,8 +311,8 @@ router.get('/game/v1/rooms', (req, res) => {
     console.log(`[GET ROOMS] language=${language}, worlds=${worlds}, rooms=${rooms}, limit=${limit}`);
     
     // Parse world and room filters
-    const worldFilter = worlds ? worlds.split(',').map(w => w.trim()).filter(isSafeName) : AVAILABLE_WORLDS;
-    const roomFilter = rooms ? rooms.split(',').map(r => r.trim()).filter(isSafeName) : AVAILABLE_ROOMS;
+    const worldFilter = worlds ? worlds.split(',').map(w => w.trim()).filter(isWorldName) : AVAILABLE_WORLDS;
+    const roomFilter = rooms ? rooms.split(',').map(r => r.trim()).filter(isRoomName) : AVAILABLE_ROOMS;
     const resultLimit = limit ? parseInt(limit) : 0;
     const contentIdentifier = buildContentIdentifier(clientVersionOf(req));
 
@@ -349,7 +357,7 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     const { bypassCaptcha } = req.query;
     const { swid, username } = req.player;
 
-    if (!isSafeName(world) || !isSafeName(language) || !isSafeName(room)) {
+    if (!isWorldName(world) || !isLanguageName(language) || !isRoomName(room)) {
         return res.status(400).json({ error: 'Invalid world, language or room name.' });
     }
     
@@ -412,6 +420,10 @@ router.post('/game/v1/igloos/language/:language/players', (req, res) => {
     const { bypassCaptcha } = req.query;
     const iglooId = req.body; // ZoneId: { name, instanceId }
     const { swid, username } = req.player;
+
+    if (!isLanguageName(language)) {
+        return res.status(400).json({ error: 'Invalid language.' });
+    }
     
     const sessionId = generateSessionId();
     
@@ -614,7 +626,7 @@ router.get('/game/v1/world/roomPopulation/:room', (req, res) => {
     // Players in this room per world, among the caller's client version. The
     // known worlds are always listed; any other world someone is in is too.
     const inRoom = db.getActiveSessionsByWorldAndRoom(clientVersionOf(req)).filter(s => s.room === room && s.world !== 'Igloo');
-    const worldNames = [...new Set([...AVAILABLE_WORLDS, ...inRoom.map(s => s.world).filter(isSafeName)])].slice(0, 200);
+    const worldNames = [...new Set([...AVAILABLE_WORLDS, ...inRoom.map(s => s.world).filter(isWorldName)])].slice(0, 200);
 
     const worldRoomPopulations = worldNames.map(worldName => ({
         worldName: worldName,

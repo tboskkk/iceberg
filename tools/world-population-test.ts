@@ -69,12 +69,19 @@ try {
     ["a:b", "en", "Town", "world with :"], ["x;y", "en", "Town", "world with ;"], ["Iceberg", "en:1", "Town", "language with :"],
     ["Iceberg", "en", "Town:", "room with :"], ["Iceberg", "en", "Beach;evil", "room with ;"], ["A".repeat(41), "en", "Town", "overlong world"],
     ["Iceberg", "en", "Tow\u0001n", "control character"],
+    ["{AAAAAAAA-1111-2222-3333-444444444444}", "en", "Town", "world that looks like a swid"],
+    ["Iceberg", "{AAAAAAAA-1111-2222-3333-444444444444}", "Town", "language that looks like a swid"],
+    ["Iceberg", "en", "{AAAAAAAA-1111-2222-3333-444444444444}", "room that looks like a swid"],
+    ["Igloo", "en", "Town", "the igloo world"], ["igloo", "en", "Town", "the igloo world in lower case"],
+    [" Iceberg", "en", "Town", "world starting with a space"], ["Ice<b>berg", "en", "Town", "world with markup"],
+    ["Iceberg", "en", "Town Square", "room with a space"], ["Iceberg", "english-language-too-long", "Town", "overlong language"],
   ] as const) {
     const r = await join(P[0]!, world, room, language);
     check(r.status === 400, `${why} -> ${r.status}`);
   }
-  const bad = await fetch(`${BASE}/game/v1/worlds/%20/language/en/rooms/Town/players`, { method: "POST", headers: headers(P[0]!), body: "{}" });
-  check(bad.status === 200, "a plain name is still fine");
+  check((await join(P[0]!, "Ice Age", "Town", "en_US")).status === 200 && (await join(P[0]!, "Patinoire", "Boardwalk", "fr")).status === 200, "ordinary world names and languages (en_US, fr) are fine");
+  const igl = await fetch(`${BASE}/game/v1/igloos/language/${encodeURIComponent("{AAAAAAAA-1111-2222-3333-444444444444}")}/players`, { method: "POST", headers: headers(P[0]!), body: JSON.stringify({ name: "DefaultIgloo", instanceId: P[0] }) });
+  check(igl.status === 400, `the igloo route refuses a language that looks like a swid -> ${igl.status}`);
 } finally {
   api.stop();
 }
