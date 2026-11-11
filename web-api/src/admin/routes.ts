@@ -7,6 +7,7 @@ import { lockedSetRole, unlockRole, type GameRole } from "./role-lock.ts";
 import type { Actor } from "../../../admin-panel/shared/signing.ts";
 import { playerRoutes } from "./routes-players.ts";
 import { moderationRoutes } from "./routes-moderation.ts";
+import { reportRoutes } from "./routes-reports.ts";
 
 const GAME_ROLES = new Set(["player", "moderator", "admin"]);
 
@@ -73,7 +74,7 @@ const roleRoutes: RouteTable = {
 
 export function startAdminListener(secret: string, port: number, deps: WebApiDeps): http.Server {
   const bound: Record<string, Route> = {};
-  const routes: RouteTable = { ...roleRoutes, ...playerRoutes, ...moderationRoutes };
+  const routes: RouteTable = { ...roleRoutes, ...playerRoutes, ...moderationRoutes, ...reportRoutes };
   for (const [path, r] of Object.entries(routes)) bound[path] = { method: r.method, action: r.action, run: (body, actor) => r.run(body, deps, actor) };
   return startSignedListener("web-api", secret, port, bound);
 }
