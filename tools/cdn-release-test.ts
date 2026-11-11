@@ -70,6 +70,17 @@ try {
     check(threw !== "", "a folder with no export tree is refused");
     threw = ""; try { importRelease(src, releases, "../evil"); } catch (e) { threw = String(e); }
     check(/id/i.test(threw), "an unsafe id is refused");
+
+    // The command-line wrapper.
+    const cli = (...args: string[]) => Bun.spawnSync(["bun", join(import.meta.dir, "cdn-import-release.ts"), ...args], { stdout: "pipe", stderr: "pipe" });
+    const cliReleases = join(root, "cli-releases");
+    let out = cli(src, "cli-1", cliReleases);
+    const text = out.stdout.toString();
+    check(out.exitCode === 0 && /cli-1/.test(text) && /4 bundle/.test(text) && /standalonelinux64/.test(text) && /android/.test(text), "the CLI imports and prints the release, its bundle count and platforms");
+    check(loadRelease(cliReleases, "cli-1")?.id === "cli-1", "the CLI's release is loadable");
+    out = cli(src, "cli-1", cliReleases);
+    check(out.exitCode !== 0 && /exists/.test(out.stderr.toString()), "the CLI fails with a message when the release exists");
+    check(cli().exitCode !== 0 && /usage/i.test(cli().stderr.toString()), "the CLI prints usage with no arguments");
 } finally {
     rmSync(root, { recursive: true, force: true });
 }
