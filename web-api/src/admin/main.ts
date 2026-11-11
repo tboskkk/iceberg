@@ -27,7 +27,7 @@ try {
       getPlayerIdentityAndRole: dbm.getPlayerIdentityAndRole,
       effectiveRole: staff.effectiveRole,
       isStaffAdmin: staff.isStaffAdmin,
-      cdn: { get: cdn.getCdnConfig, set: cdn.setCdnConfig, validate: cdn.validateCdnConfigWithReleases },
+      cdn: { get: cdn.getCdnConfig, set: cdn.setCdnConfig, validate: cdn.validateCdnConfigWithReleases, listReleases: cdn.listReleases, importStaged: cdn.importStagedRelease },
     });
   }
 } catch (err) {

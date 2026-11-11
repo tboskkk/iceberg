@@ -1,13 +1,64 @@
 // The CDN's switch and version list, stored in the settings table.
 // Writers validate first (services/cdnManifest.ts validateCdnConfig).
 import { getSetting, setSetting } from "../database.ts";
-import { resolve } from "node:path";
-import { buildCdnFiles, parseCdnConfig, validateCdnConfig, type CdnConfig, type ReleaseLoader } from "./cdnManifest.ts";
-import { loadRelease } from "./cdnReleases.ts";
+import { lstatSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { buildCdnFiles, isReleaseId, parseCdnConfig, validateCdnConfig, type CdnConfig, type ReleaseLoader } from "./cdnManifest.ts";
+import { importReleaseZip, loadRelease, type Release } from "./cdnReleases.ts";
 
 /** Where imported content releases live (services/cdnReleases.ts). */
 export const releasesDir = (): string => process.env.CDN_RELEASES_DIR || resolve(import.meta.dir, "../../data/cdn-releases");
 export const releaseLoader: ReleaseLoader = (id) => loadRelease(releasesDir(), id);
+
+/** Where the panel leaves uploaded zips for importing (one-time box setup; see docs). */
+export const stagingDir = (): string => process.env.CDN_STAGING_DIR || "/var/lib/iceberg-admin/uploads";
+
+export interface ReleaseSummary { id: string; bundles: number; platforms: string[]; importedAt: string }
+
+function summarize(r: Release, importedAt: string): ReleaseSummary {
+    return { id: r.id, bundles: Object.keys(r.files).length, platforms: Object.keys(r.manifests).sort(), importedAt };
+}
+
+/** Imported releases, newest first. */
+export function listReleases(): ReleaseSummary[] {
+    const dir = releasesDir();
+    let names: string[];
+    try { names = readdirSync(dir); } catch { return []; }
+    const out: ReleaseSummary[] = [];
+    for (const name of names) {
+        if (name.startsWith(".")) continue;
+        const r = loadRelease(dir, name);
+        if (!r) continue;
+        out.push(summarize(r, statSync(join(dir, name, "release.json")).mtime.toISOString()));
+    }
+    return out.sort((a, b) => (a.importedAt < b.importedAt ? 1 : a.importedAt > b.importedAt ? -1 : a.id < b.id ? -1 : 1));
+}
+
+const STAGED_NAME = /^[0-9a-f]{32}\.zip$/;
+
+/**
+ * Imports a zip the panel left in the staging folder as a release. The staged
+ * file is deleted afterwards, whatever the outcome, once it has been found;
+ * a bad name or id is refused before touching it so the owner can retry.
+ */
+export function importStagedRelease(staged: unknown, id: unknown): { status: number; json: unknown } {
+    if (typeof staged !== "string" || !STAGED_NAME.test(staged)) return { status: 400, json: { error: "bad staged file name" } };
+    if (!isReleaseId(id)) return { status: 400, json: { error: "bad release id (letters, digits, . _ -, up to 40)" } };
+    const path = join(stagingDir(), staged);
+    let st;
+    try { st = lstatSync(path); } catch { return { status: 404, json: { error: "staged file not found" } }; }
+    try {
+        if (!st.isFile()) return { status: 400, json: { error: "staged file isn't a regular file" } };
+        mkdirSync(releasesDir(), { recursive: true });
+        const release = importReleaseZip(path, releasesDir(), id);
+        return { status: 200, json: { release: summarize(release, new Date().toISOString()) } };
+    } catch (e) {
+        const msg = (e as Error).message.slice(0, 300);
+        return { status: /already exists/.test(msg) ? 409 : 400, json: { error: msg } };
+    } finally {
+        rmSync(path, { force: true });
+    }
+}
 
 /** validateCdnConfig, plus: every release a row names must be imported and have a manifest bundle for the row's platform. */
 export function validateCdnConfigWithReleases(v: unknown): ReturnType<typeof validateCdnConfig> {

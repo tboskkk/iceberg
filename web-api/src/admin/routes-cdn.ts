@@ -11,6 +11,10 @@ export interface CdnStore {
   get(): CdnConfig;
   set(c: CdnConfig): void;
   validate(v: unknown): { ok: true; config: CdnConfig } | { ok: false; error: string };
+  /** Imported content releases, newest first. */
+  listReleases(): unknown[];
+  /** Imports a zip the panel staged (by its own random name) as a release; deletes the staged file. */
+  importStaged(staged: unknown, id: unknown): { status: number; json: unknown };
 }
 
 const oneLine = (s: string, max: number) => s.slice(0, max).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "?");
@@ -18,6 +22,16 @@ const oneLine = (s: string, max: number) => s.slice(0, max).replace(/[\u0000-\u0
 export function cdnRoutes(cdn: CdnStore): Record<string, Route> {
   return {
     "/cdn": { method: "GET", action: "cdn.view", run: () => ({ status: 200, json: { config: cdn.get() } }) },
+    "/cdn/releases": { method: "GET", action: "cdn.view", run: () => ({ status: 200, json: { releases: cdn.listReleases() } }) },
+    "/cdn/releases/import": {
+      method: "POST", action: "cdn.edit",
+      run(body, actor) {
+        if (!body || typeof body !== "object") return bad("body must be an object");
+        const r = cdn.importStaged(body.staged, body.id);
+        console.log(`[${new Date().toISOString()}] [CDN] release import id=${oneLine(String(body.id), 40)} → ${r.status} by ${oneLine(actor.email, 64)}`);
+        return r;
+      },
+    },
     "/cdn/save": {
       method: "POST", action: "cdn.edit",
       run(body, actor) {
