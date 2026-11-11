@@ -103,7 +103,7 @@ if (group === "sanction") {
   if (!m.isAlertType(type)) fail(`unknown type ${safe(arg)}; one of: ${Object.keys(m.LADDER).join(", ")}`);
   if (extra !== undefined && !/^\d+$/.test(extra)) fail(USAGE);
   const level = extra !== undefined ? Number(extra) : m.suggestLevel(target.swid, type);
-  const r = m.sanction(target.swid, type, level, process.env.USER || "mod.ts");
+  const r = m.sanction(target.swid, type, level, "cli");
   const who = safe(target.name ? `${target.name} ${target.swid}` : target.swid);
   const what = !r.ban ? "warning only" : r.ban.kind === "lock" ? "account locked until lifted"
     : r.ban.until ? `${m.LADDER[type].rungs[r.level - 1]?.hours} h ban (until ${r.ban.until})` : "ban until lifted";
@@ -111,7 +111,7 @@ if (group === "sanction") {
 } else if (group === "unban") {
   const target = resolveSwid(cmd);
   const m = await service();
-  if (!m.liftBan(target.swid)) fail(`${safe(cmd)} has no active ban`);
+  if (!m.liftBan(target.swid, "cli")) fail(`${safe(cmd)} has no active ban`);
   console.log(`lifted bans for ${safe(target.name ?? target.swid)}`);
 } else if (group === "reports") {
   const rows = db.query(`SELECT r.*, a.display_name AS reporter_name, b.display_name AS reported_name

@@ -155,7 +155,18 @@ export const isAlertType = (t: string): t is AlertTypeName => Object.hasOwn(LADD
 export type BanRow = {
     rowid: number; swid: string; kind: "ban" | "lock"; until: string | null;
     sanction_id: number | null; created_at: string; lifted_at: string | null;
+    set_by: string | null; reason: string | null; lifted_by: string | null;
 };
+
+/**
+ * What a ladder level does, without doing it. valid is false for a level
+ * that isn't a whole number from the type's minimum to 5 (sanction()
+ * clamps such levels; the admin panel refuses them instead).
+ */
+export function ladderOutcome(type: AlertTypeName, level: number): { valid: boolean; rung: Rung } {
+    const valid = Number.isInteger(level) && level >= LADDER[type].min && level <= 5;
+    return { valid, rung: valid ? LADDER[type].rungs[level - 1] : null };
+}
 
 const clampLevel = (type: AlertTypeName, level: number) =>
     Math.min(5, Math.max(LADDER[type].min, Math.trunc(Number.isFinite(level) ? level : LADDER[type].min)));
@@ -166,20 +177,20 @@ export function suggestLevel(swid: string, type: AlertTypeName): number {
     return clampLevel(type, last ? last.level + 1 : LADDER[type].min);
 }
 
-export function sanction(swid: string, type: AlertTypeName, level: number, moderator: string): { alertId: number; level: number; ban: BanRow | null } {
+export function sanction(swid: string, type: AlertTypeName, level: number, moderator: string, reason: string | null = null): { alertId: number; level: number; ban: BanRow | null } {
     const lvl = clampLevel(type, level);
     const rung = LADDER[type].rungs[lvl - 1];
     return database.inTransaction(() => {
         const now = Date.now();
         const alertId = Number(database.addMixAlert(swid, String(lvl), type, now));
         notify(swid, "AddAlert", { Alert: { AlertId: alertId, Level: String(lvl), Text: type, Timestamp: now } });
-        const sanctionId = Number(sql.query("INSERT INTO mix_sanctions (swid, type, level, alert_id, moderator) VALUES (?, ?, ?, ?, ?)")
-            .run(swid, type, lvl, alertId, moderator).lastInsertRowid);
+        const sanctionId = Number(sql.query("INSERT INTO mix_sanctions (swid, type, level, alert_id, moderator, reason) VALUES (?, ?, ?, ?, ?, ?)")
+            .run(swid, type, lvl, alertId, moderator, reason).lastInsertRowid);
         let ban: BanRow | null = null;
         if (rung) {
             const until = rung.hours === null ? null : new Date(now + rung.hours * 3_600_000).toISOString();
-            const rowid = sql.query("INSERT INTO mix_bans (swid, kind, until, sanction_id) VALUES (?, ?, ?, ?)")
-                .run(swid, rung.kind, until, sanctionId).lastInsertRowid;
+            const rowid = sql.query("INSERT INTO mix_bans (swid, kind, until, sanction_id, set_by, reason) VALUES (?, ?, ?, ?, ?, ?)")
+                .run(swid, rung.kind, until, sanctionId, moderator, reason).lastInsertRowid;
             ban = sql.query("SELECT rowid, * FROM mix_bans WHERE rowid = ?").get(rowid) as BanRow;
         }
         return { alertId, level: lvl, ban };
@@ -197,8 +208,71 @@ export function isBanned(swid: string): BanRow | null {
         ORDER BY (until IS NULL) DESC, until DESC LIMIT 1`).get(swid, new Date().toISOString()) as BanRow | null) ?? null;
 }
 
+/** Every active ban and lock, newest first. */
+export function activeBans(swid: string): BanRow[] {
+    return sql.query(`SELECT rowid, * FROM mix_bans
+        WHERE swid = ? AND lifted_at IS NULL AND (until IS NULL OR until > ?) ORDER BY rowid DESC`).all(swid, new Date().toISOString()) as BanRow[];
+}
+
+/** A ban that isn't on the ladder (no alert): hours null = until lifted. */
+export function banFor(swid: string, hours: number | null, setBy: string, reason: string): BanRow {
+    const until = hours === null ? null : new Date(Date.now() + hours * 3_600_000).toISOString();
+    const rowid = sql.query("INSERT INTO mix_bans (swid, kind, until, sanction_id, set_by, reason) VALUES (?, 'ban', ?, NULL, ?, ?)")
+        .run(swid, until, setBy, reason).lastInsertRowid;
+    return sql.query("SELECT rowid, * FROM mix_bans WHERE rowid = ?").get(rowid) as BanRow;
+}
+
 /** Lifts every active ban and lock. */
-export function liftBan(swid: string): boolean {
-    return sql.query("UPDATE mix_bans SET lifted_at = ? WHERE swid = ? AND lifted_at IS NULL AND (until IS NULL OR until > ?)")
-        .run(new Date().toISOString(), swid, new Date().toISOString()).changes > 0;
+export function liftBan(swid: string, by: string | null = null): boolean {
+    const now = new Date().toISOString();
+    return sql.query("UPDATE mix_bans SET lifted_at = ?, lifted_by = ? WHERE swid = ? AND lifted_at IS NULL AND (until IS NULL OR until > ?)")
+        .run(now, by, swid, now).changes > 0;
+}
+
+// ---------------------------------------------------------------------------
+// Chat mutes (moderation_mutes). One active mute per player: a new one
+// lifts the old. set_by_rank is the in-game rank of whoever set it; lifting
+// needs that rank or higher. The game server caches the active ones.
+
+export type MuteRank = "moderator" | "admin";
+export type MuteRow = {
+    id: number; swid: string; until: string; set_by: string; set_by_rank: MuteRank;
+    reason: string | null; created_at: string; lifted_at: string | null; lifted_by: string | null;
+};
+const MUTE_RANK: Record<MuteRank, number> = { moderator: 1, admin: 2 };
+
+export function activeMute(swid: string): MuteRow | null {
+    return (sql.query("SELECT * FROM moderation_mutes WHERE swid = ? AND lifted_at IS NULL AND until > ? ORDER BY id DESC LIMIT 1")
+        .get(swid, new Date().toISOString()) as MuteRow | null) ?? null;
+}
+
+/** swid → until (ISO) for the swids among these with an active mute. */
+export function activeMutes(swids: string[]): Record<string, string> {
+    const out: Record<string, string> = {};
+    const q = sql.query("SELECT until FROM moderation_mutes WHERE swid = ? AND lifted_at IS NULL AND until > ? ORDER BY id DESC LIMIT 1");
+    const now = new Date().toISOString();
+    for (const swid of new Set(swids)) {
+        const row = q.get(swid, now) as { until: string } | null;
+        if (row) out[swid] = row.until;
+    }
+    return out;
+}
+
+export function setMute(swid: string, minutes: number, setBy: string, setByRank: MuteRank, reason: string | null): MuteRow {
+    return database.inTransaction(() => {
+        const now = new Date();
+        sql.query("UPDATE moderation_mutes SET lifted_at = ?, lifted_by = ? WHERE swid = ? AND lifted_at IS NULL").run(now.toISOString(), setBy, swid);
+        const until = new Date(now.getTime() + minutes * 60_000).toISOString();
+        const id = sql.query("INSERT INTO moderation_mutes (swid, until, set_by, set_by_rank, reason) VALUES (?, ?, ?, ?, ?)")
+            .run(swid, until, setBy, setByRank, reason).lastInsertRowid;
+        return sql.query("SELECT * FROM moderation_mutes WHERE id = ?").get(id) as MuteRow;
+    });
+}
+
+export function liftMute(swid: string, by: string, byRank: MuteRank): "lifted" | "none" | "rank" {
+    const m = activeMute(swid);
+    if (!m) return "none";
+    if (MUTE_RANK[byRank] < MUTE_RANK[m.set_by_rank]) return "rank";
+    sql.query("UPDATE moderation_mutes SET lifted_at = ?, lifted_by = ? WHERE id = ?").run(new Date().toISOString(), by, m.id);
+    return "lifted";
 }

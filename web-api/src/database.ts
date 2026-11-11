@@ -719,6 +719,35 @@ function initializeDatabase() {
         )
     `);
 
+    // Admin panel moderation: who set or lifted a ban and why, sanction
+    // reasons, report resolutions, and saved chat mutes (the game server
+    // caches the active ones).
+    const addCol = (table: string, col: string, type: string) => {
+        const have = db.prepare(`SELECT name FROM pragma_table_info('${table}')`).all().map((c: any) => c.name);
+        if (!have.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+    };
+    addCol('mix_bans', 'set_by', 'TEXT NULL');
+    addCol('mix_bans', 'reason', 'TEXT NULL');
+    addCol('mix_bans', 'lifted_by', 'TEXT NULL');
+    addCol('mix_sanctions', 'reason', 'TEXT NULL');
+    addCol('mix_reports', 'resolved_by', 'TEXT NULL');
+    addCol('mix_reports', 'resolved_at', 'TEXT NULL');
+    addCol('mix_reports', 'resolution', 'TEXT NULL');
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS moderation_mutes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            swid TEXT NOT NULL,
+            until TEXT NOT NULL,
+            set_by TEXT NOT NULL,
+            set_by_rank TEXT NOT NULL CHECK (set_by_rank IN ('moderator', 'admin')),
+            reason TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            lifted_at TEXT NULL,
+            lifted_by TEXT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_moderation_mutes_swid ON moderation_mutes(swid);
+    `);
+
     db.exec(`
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
