@@ -12,7 +12,8 @@
  * parameters (access_token, cacheBust) are ignored.
  */
 import express from "express";
-import { getCdnConfig, getPublishedDirectory } from "../services/cdnConfig.ts";
+import { getCdnConfig, getPublishedDirectory, releaseLoader, releasesDir } from "../services/cdnConfig.ts";
+import { releaseFilePath, isReleaseId } from "../services/cdnReleases.ts";
 import { buildCdnFiles, type CdnFiles } from "../services/cdnManifest.ts";
 
 const router = express.Router();
@@ -21,7 +22,7 @@ function current(req: express.Request): CdnFiles | null {
     const cfg = getCdnConfig();
     if (!cfg.enabled) return null;
     const proto = (req.get('x-forwarded-proto') || req.protocol).split(',')[0].trim();
-    return buildCdnFiles(cfg, `${proto}://${req.get('host')}`);
+    return buildCdnFiles(cfg, `${proto}://${req.get('host')}`, releaseLoader);
 }
 
 // Bodies go out as the exact strings that were hashed, never re-serialised.
@@ -55,5 +56,21 @@ router.get("/cdn.disney.io/:h2/ClientManifestDirectory.json", (req, res) => {
     if (!body) return refuse(res);
     send(res, body, "public, max-age=300");
 });
+
+// A content release's bundles (services/cdnReleases.ts). Only files the
+// release lists are served, whether or not the switch is on: nothing points
+// at them while it's off, and a 404 mid-download is cached by the client.
+router.get("/cdn.disney.io/:id/ClientBundles/:platform/:file", (req, res) => {
+    const { id, platform, file } = req.params;
+    const path = isReleaseId(id) ? releaseFilePath(releasesDir(), id, `ClientBundles/${platform}/${file}`) : null;
+    if (!path) return refuse(res);
+    res.set("Cache-Control", "public, max-age=31536000, immutable").type("application/octet-stream").sendFile(path, (err) => {
+        if (err && !res.headersSent) refuse(res);
+    });
+});
+
+// Anything else under the CDN root is an empty 404 too, not the app's JSON
+// "Route not found", which the client would cache.
+router.use("/cdn.disney.io", (_req, res) => refuse(res));
 
 export default router;
