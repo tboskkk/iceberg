@@ -1,7 +1,9 @@
-// admin.db: the panel's own database (staff list + audit log). Nothing in
+// admin.db: the panel's own database (staff list, audit log, staff notes,
+// reason templates). Nothing in
 // here is shared with the web API's database.
 import { Database } from "bun:sqlite";
 import { actionDef, isRole, type Role } from "../shared/permissions.ts";
+import { createTemplates } from "./templates.ts";
 
 export interface StaffRow {
   email: string;
@@ -50,6 +52,16 @@ CREATE TABLE IF NOT EXISTS audit (
 );
 CREATE INDEX IF NOT EXISTS audit_actor ON audit(actor);
 CREATE INDEX IF NOT EXISTS audit_action ON audit(action);
+CREATE TABLE IF NOT EXISTS player_notes (
+  id INTEGER PRIMARY KEY,
+  swid TEXT NOT NULL,
+  author TEXT NOT NULL,
+  body TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  deleted_at INTEGER NULL,
+  deleted_by TEXT NULL
+);
+CREATE INDEX IF NOT EXISTS player_notes_swid ON player_notes(swid);
 `;
 
 export const normEmail = (e: string) => e.trim().toLowerCase();
@@ -59,6 +71,7 @@ export function openStore(path: string, owners: string[]): Store {
   const db = new Database(path, { create: true, strict: true });
   db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
+  createTemplates(db);
   // Rows saved while their email was in PANEL_OWNERS are marked, so taking
   // the email out of PANEL_OWNERS also takes the access away.
   if (!(db.query("SELECT name FROM pragma_table_info('staff')").all() as { name: string }[]).some((c) => c.name === "config_owner")) {
