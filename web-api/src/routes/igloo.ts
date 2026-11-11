@@ -610,6 +610,16 @@ router.post('/igloo/v1/igloos/populations/zoneIds', (req, res) => {
     // An igloo's instance id is its owner's swid; the count is the players
     // inside it now.
     const inside = db.getIglooPopulations(clientVersionOf(req));
+    // Same rule as joining: who is inside a private igloo, or a friends-only
+    // one for a stranger, isn't shown (it would tell whether the owner is home).
+    const canSeeInside = (ownerSwid) => {
+        if (!inside.has(ownerSwid) || ownerSwid === swid) return true;
+        const owner = db.getPlayerBySwid(ownerSwid);
+        if (!owner) return false;
+        const visibility = db.getIglooData(owner.username)?.visibility ?? 1;
+        if (visibility === 2) return true;
+        return visibility === 1 && db.getMixFriendships(ownerSwid).some((f) => f.friendUserId === swid);
+    };
     // The client matches the answers to its zones by position, so every
     // entry gets one; an invalid entry is an empty igloo.
     const populations = zoneIds.slice(0, 500).map(zone => {
@@ -628,7 +638,7 @@ router.post('/igloo/v1/igloos/populations/zoneIds', (req, res) => {
                 contentIdentifier: buildContentIdentifier(),
                 room: zoneName
             },
-            populationScaled: getPopulationScale(inside.get(instanceId) || 0)
+            populationScaled: getPopulationScale(canSeeInside(instanceId) ? inside.get(instanceId) || 0 : 0)
         };
     });
     

@@ -50,10 +50,22 @@ try {
 
   await setVisibility(1);
   check(JSON.stringify(await popular()) === "[]", "a friends-only igloo is not listed");
+  check(JSON.stringify(await scale()) === '["ZERO","ZERO"]', "and a stranger isn't told who is inside it");
   await setVisibility(0);
   check(JSON.stringify(await popular()) === "[]", "a private igloo is not listed");
+  check(JSON.stringify(await scale()) === '["ZERO","ZERO"]', "and a stranger isn't told who is inside it either");
+  const ownScale = ((await call(owner, "POST", "/igloo/v1/igloos/populations/zoneIds?language=en", zones)).json as any[]).map((p) => p.populationScaled);
+  check(ownScale[0] === "ONE", `the owner still sees their own igloo's population (${ownScale[0]})`);
+  // A friend of the owner sees a friends-only igloo's population.
+  const { Database: Db } = await import("bun:sqlite");
+  const fd = new Db(api.dbPath);
+  fd.run("INSERT INTO mix_friendships (swid, friend_user_id, is_trusted) VALUES (?, ?, 0), (?, ?, 0)", [owner.swid, viewer.swid, viewer.swid, owner.swid]);
+  fd.close();
+  await setVisibility(1);
+  check(JSON.stringify(await scale()) === '["ONE","ZERO"]', "a friend of the owner sees a friends-only igloo's population");
   await setVisibility(2);
   check((await popular()).length === 1, "public again: listed again");
+  check(JSON.stringify(await scale()) === '["ONE","ZERO"]', "and its population is shown again");
 
   // A join that never logs in stops counting.
   const { Database } = await import("bun:sqlite");
