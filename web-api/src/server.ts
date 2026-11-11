@@ -16,7 +16,7 @@ import { encryptionMiddleware } from "./routes/encryption.ts";
 import { incrementTask as incrementDailyTask } from "./routes/task.ts";
 import { effectiveRole, isStaffAdmin, isStaffRole } from "./utils/staffRoles.ts";
 import { isInternalRequest } from "./utils/internalSecret.ts";
-import { isBanned } from "./services/moderation.ts";
+import { isBanned, activeMute, activeMutes, setMute, liftMute } from "./services/moderation.ts";
 import { appearanceOf } from "./utils/appearance.ts";
 
 // Initialize Express app
@@ -270,7 +270,7 @@ app.post('/api/internal/identity', express.json(), (req, res) => {
     if (typeof swid !== 'string') return res.status(400).json({ error: 'Missing or invalid swid' });
     const row = db.getPlayerIdentityAndRole(swid);
     if (!row) return res.status(404).json({ error: 'Unknown swid' });
-    res.json({ username: row.username, role: effectiveRole(row.username, row.role), banned: !!isBanned(swid) });
+    res.json({ username: row.username, role: effectiveRole(row.username, row.role), banned: !!isBanned(swid), mutedUntil: activeMute(swid)?.until ?? null });
 });
 
 /**
@@ -301,6 +301,53 @@ app.post('/api/internal/banned', express.json({ limit: '1mb' }), (req, res) => {
         return res.status(400).json({ error: 'Missing or invalid swids' });
     }
     res.json({ banned: swids.filter((s) => isBanned(s)) });
+});
+
+/**
+ * POST /api/internal/moderation-state
+ * The game server's periodic check of who is online: bans and chat mutes
+ * in one call. Body: { swids }. Returns { banned: [swid], mutes: { swid:
+ * untilIso } }. /api/internal/banned stays for older game servers.
+ */
+app.post('/api/internal/moderation-state', express.json({ limit: '1mb' }), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const swids = req.body?.swids;
+    if (!Array.isArray(swids) || swids.length > 10000 || !swids.every((s) => typeof s === 'string')) {
+        return res.status(400).json({ error: 'Missing or invalid swids' });
+    }
+    res.json({ banned: swids.filter((s) => isBanned(s)), mutes: activeMutes(swids) });
+});
+
+const MUTE_RANKS = new Set(['moderator', 'admin']);
+const shortText = (v, max) => typeof v === 'string' && v.length >= 1 && v.length <= max;
+
+/**
+ * POST /api/internal/mute
+ * :mute in game. Body: { swid, minutes (1-10080), setBy, setByRank
+ * (moderator|admin), reason? }. Returns { until }.
+ */
+app.post('/api/internal/mute', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const { swid, minutes, setBy, setByRank, reason } = req.body ?? {};
+    if (!shortText(swid, 128) || !Number.isInteger(minutes) || minutes < 1 || minutes > 10080 || !shortText(setBy, 80)
+        || !MUTE_RANKS.has(setByRank) || (reason !== undefined && reason !== null && !shortText(reason, 500))) {
+        return res.status(400).json({ error: 'Invalid mute' });
+    }
+    res.json({ until: setMute(swid, minutes, setBy, setByRank, reason ?? null).until });
+});
+
+/**
+ * POST /api/internal/unmute
+ * :unmute in game. Body: { swid, by, byRank }. Returns { lifted }; 403
+ * { error: "rank" } when the mute was set by a higher rank.
+ */
+app.post('/api/internal/unmute', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const { swid, by, byRank } = req.body ?? {};
+    if (!shortText(swid, 128) || !shortText(by, 80) || !MUTE_RANKS.has(byRank)) return res.status(400).json({ error: 'Invalid unmute' });
+    const r = liftMute(swid, by, byRank);
+    if (r === 'rank') return res.status(403).json({ error: 'rank' });
+    res.json({ lifted: r === 'lifted' });
 });
 
 /**
