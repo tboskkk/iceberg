@@ -16,6 +16,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { CDN_PLATFORMS, isReleaseId } from "./cdnManifest.ts";
+import { extractZip, type ZipLimits } from "./zipExtract.ts";
 
 export { isReleaseId };
 
@@ -90,6 +91,26 @@ export function importRelease(srcDir: string, releasesDir: string, id: string): 
         throw e;
     }
     return release;
+}
+
+/**
+ * importRelease from a zip of the export folder (zipped as www/ or as its
+ * contents). Extracts into a scratch folder inside releasesDir, removed
+ * afterwards whether or not it worked.
+ */
+export function importReleaseZip(zipPath: string, releasesDir: string, id: string, limits?: ZipLimits): Release {
+    if (!isReleaseId(id)) throw new Error(`bad release id ${JSON.stringify(String(id).slice(0, 40))}`);
+    if (existsSync(join(releasesDir, id))) throw new Error(`release ${id} already exists`);
+    const scratch = join(releasesDir, `.zip-${id}-${process.pid}`);
+    try {
+        rmSync(scratch, { recursive: true, force: true });
+        mkdirSync(scratch, { recursive: true });
+        extractZip(zipPath, scratch, limits);
+        const wrapped = join(scratch, "www");
+        return importRelease(existsSync(wrapped) && statSync(wrapped).isDirectory() ? wrapped : scratch, releasesDir, id);
+    } finally {
+        rmSync(scratch, { recursive: true, force: true });
+    }
 }
 
 /** The imported release, or null for an unknown or unsafe id or an unreadable release.json. */
