@@ -23,6 +23,9 @@ export const ACTIONS: Record<string, ActionDef> = Object.freeze(Object.assign(Ob
   def("staff.view", "admin"),
   def("staff.edit", "owner", true),
   def("role.sync", "owner", true),
+  // The island client's CDN list: a bad list strands builds, so edits are owner-only.
+  def("cdn.view", "admin"),
+  def("cdn.edit", "owner", true),
 ])));
 
 // Panel role → players.role in the game. The game has no owner role.

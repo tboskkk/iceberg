@@ -15,7 +15,8 @@ check(can("admin", [], "toString") === false && can("owner", [], "__proto__") ==
 check(IN_GAME_ROLE.owner === "admin" && IN_GAME_ROLE.admin === "admin" && IN_GAME_ROLE.moderator === "moderator", "in-game role mapping");
 check(ROLE_RANK.moderator < ROLE_RANK.admin && ROLE_RANK.admin < ROLE_RANK.owner, "role ordering");
 check(isRole("admin") && !isRole("player") && !isRole("toString") && !isRole(undefined), "isRole");
-check(Object.keys(ACTIONS).sort().join() === "audit.verify,audit.view,dashboard.view,role.sync,staff.edit,staff.view", "exactly the core actions");
+check(Object.keys(ACTIONS).sort().join() === "audit.verify,audit.view,cdn.edit,cdn.view,dashboard.view,role.sync,staff.edit,staff.view", "exactly the core actions");
 check(ACTIONS["staff.edit"]!.destructive && ACTIONS["role.sync"]!.destructive && !ACTIONS["dashboard.view"]!.destructive, "destructive flags");
+check(can("admin", [], "cdn.view") && !can("moderator", [], "cdn.view") && !can("admin", [], "cdn.edit") && !can("admin", ["cdn.edit"], "cdn.edit") && can("owner", [], "cdn.edit") && ACTIONS["cdn.edit"]!.destructive, "cdn.view is admin, cdn.edit is owner-only and destructive");
 
 finish();

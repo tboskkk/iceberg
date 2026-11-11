@@ -3,6 +3,7 @@
 import http from "node:http";
 import type { Database } from "bun:sqlite";
 import { startSignedListener, badRequest as bad, type Reply, type Route } from "../../../admin-panel/shared/listener.ts";
+import { cdnRoutes, type CdnStore } from "./routes-cdn.ts";
 import { lockedSetRole, unlockRole, type GameRole } from "./role-lock.ts";
 
 const GAME_ROLES = new Set(["player", "moderator", "admin"]);
@@ -13,6 +14,7 @@ export interface WebApiDeps {
   getPlayerIdentityAndRole(swid: string): { username: string; role: string | null } | null;
   effectiveRole(username: string, stored: string | null): string;
   isStaffAdmin(username: string): boolean;
+  cdn: CdnStore;
 }
 
 type Handler = (body: any, deps: WebApiDeps) => Reply;
@@ -68,5 +70,6 @@ const routes: Record<string, { method: "GET" | "POST"; action: string; run: Hand
 export function startAdminListener(secret: string, port: number, deps: WebApiDeps): http.Server {
   const bound: Record<string, Route> = {};
   for (const [path, r] of Object.entries(routes)) bound[path] = { method: r.method, action: r.action, run: (body) => r.run(body, deps) };
+  Object.assign(bound, cdnRoutes(deps.cdn));
   return startSignedListener("web-api", secret, port, bound);
 }
