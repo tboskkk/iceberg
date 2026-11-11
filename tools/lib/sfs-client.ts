@@ -54,6 +54,8 @@ export class GameClient {
   added: { id: number; pos: number[] | undefined }[] = [];
   /** Sent as X-CP-Client-Version on web API calls when set, as the real client does. */
   clientVersion?: string;
+  /** The world (the client's "server") to join; players in different worlds never share a room. */
+  world = "Alpine";
   constructor(public api: WebApi, public port: number, public swid: string, public name: string, public room = "Town") {}
 
   auth(): Record<string, string> {
@@ -67,7 +69,7 @@ export class GameClient {
     const db = new Database(this.api.dbPath);
     this.username = (db.query("SELECT username FROM player_identity WHERE swid = ?").get(this.swid) as any).username;
     db.close();
-    const jr = await fetch(`${this.api.base}/game/v1/worlds/Alpine/language/en/rooms/${this.room}/players`, {
+    const jr = await fetch(`${this.api.base}/game/v1/worlds/${encodeURIComponent(this.world)}/language/en/rooms/${this.room}/players`, {
       method: "POST", headers: this.auth(), body: "{}",
     });
     const joinText = await jr.text();

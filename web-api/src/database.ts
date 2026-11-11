@@ -1219,6 +1219,21 @@ function getActiveSessionsByRoom(clientVersion = null) {
 }
 
 /**
+ * Players online per world and room, for the caller's client version (rooms
+ * are split by version). Players in igloos have the world "Igloo". Sessions
+ * from before worlds were stored have no world; they were all in Alpine.
+ * @returns {{world: string, room: string, count: number}[]}
+ */
+function getActiveSessionsByWorldAndRoom(clientVersion) {
+    const rows = db.prepare(`
+        SELECT world, room_name AS room, COUNT(*) AS count FROM player_sessions
+        WHERE ${ONLINE_SQL} AND room_name IS NOT NULL AND COALESCE(client_version, ?) = ?
+        GROUP BY world, room_name
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
+    return rows.map(row => ({ world: row.world || 'Alpine', room: row.room, count: row.count }));
+}
+
+/**
  * Check if a player identity exists
  */
 function playerIdentityExists(swid) {
@@ -2905,6 +2920,7 @@ export {
     getRoomPopulationsForWorld,
     getRoomPopulationAcrossWorlds,
     getActiveSessionsByRoom,
+    getActiveSessionsByWorldAndRoom,
     playerIdentityExists,
     getAllPlayers,
     

@@ -16,6 +16,8 @@ for t in tools/*-test.ts; do bun "$t" || break; done
 | `webapi-fixes-test.ts` | `X-HTTP-Method-Override` routing, the invitations table migration, and online/offline session handling. |
 | `tube-equip-test.ts` | The equipped tube is stored and comes back as `selectedTubeId` on every room join; unknown tube ids are refused. |
 | `room-version-test.ts` | Rooms are split by the X-CP-Client-Version header: signed room names, igloos, room list, populations and player cards carry the caller's version (malformed or missing gives the default), and players of different versions never share a game-server room. |
+| `world-population-test.ts` | The client's servers (worlds): a join without a world lands in the first listed world (Iceberg), populations count the players in each world and room (not an even split of the room total), worlds outside the known five are listed once someone is in them, populations cover the client's real zones, and world, language and room names containing `:` or `;`, control characters or over 40 characters are refused. |
+| `world-rooms-test.ts` | Worlds on the game server: players in different worlds never share a room, and a world other than Alpine joins and connects like any other. |
 | `mix-session-test.ts` | Mix login, the RSA→AES session, encrypted `/state`, and an invite delivered through a poll the way the SDK polls. |
 | `mix-auth-test.ts` | Mix requests act only as the token's user: bogus tokens, forged `UserId` and foreign sessions get the SDK's 401 statuses. |
 | `mix-security-test.ts` | Only the invitee can accept a friendship, with the invitation's trust; a rename can't redirect an invitation; display-name rules; a ban blocks CPI calls made with an existing token. |

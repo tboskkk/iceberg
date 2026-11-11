@@ -26,19 +26,31 @@ import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts"
 // ========== CONSTANTS ==========
 
 /**
- * Available game worlds
+ * Available game worlds (the client's "servers"). A client that doesn't name
+ * a world asks GET /game/v1/rooms and joins the first entry, so the first
+ * world here is the one new joins land in. Players can pick any world from
+ * the client's own list; worlds are separate rooms on the game server.
  */
-const AVAILABLE_WORLDS = ['Alpine', 'Blizzard', 'Glacier', 'Iceberg', 'Summit'];
+const DEFAULT_WORLD = 'Iceberg';
+const AVAILABLE_WORLDS = [DEFAULT_WORLD, 'Alpine', 'Blizzard', 'Glacier', 'Summit'];
 
 /**
- * Available game rooms/zones
+ * A world, room or language name that is safe inside the signed room
+ * identifier ("world:language:room:instance:content"): no ":" or ";" (they
+ * would shift the fields the game server splits it into) and no control
+ * characters.
+ */
+const SAFE_NAME = /^[^:;\u0000-\u001f\u007f]{1,40}$/;
+const isSafeName = (name) => typeof name === 'string' && SAFE_NAME.test(name);
+
+/**
+ * The client's non-igloo zones (ZoneName of its zone definitions). Room
+ * populations are reported for these. Igloos have their own routes.
  */
 const AVAILABLE_ROOMS = [
-    'Boardwalk', 'Beach', 'CoveLookout', 'MtBlizzard', 'MeringueZip', 
-    'Lagoon', 'Reef', 'ShipLagoon', 'Lighthouse', 'TownCenter', 
-    'ClothingDesign', 'Dojo', 'Volcano', 'VolcanoLobby', 'IglooLookout',
-    'PizzaParlor', 'CoffeeShop', 'DanceClub', 'GiftShop', 'Stadium',
-    'SkiHill', 'SkiVillage', 'HerbertLair', 'MineShack', 'PenguinBand'
+    'Town', 'Boardwalk', 'Beach', 'MtBlizzard', 'MtBlizzardSummit', 'Diving',
+    'TownInterior', 'DotsShop', 'HerbertBase', 'BoxDimension',
+    'EventMedievalDungeon1', 'EventPirateParty'
 ];
 
 /**
@@ -291,8 +303,8 @@ router.get('/game/v1/rooms', (req, res) => {
     console.log(`[GET ROOMS] language=${language}, worlds=${worlds}, rooms=${rooms}, limit=${limit}`);
     
     // Parse world and room filters
-    const worldFilter = worlds ? worlds.split(',').map(w => w.trim()) : AVAILABLE_WORLDS;
-    const roomFilter = rooms ? rooms.split(',').map(r => r.trim()) : AVAILABLE_ROOMS;
+    const worldFilter = worlds ? worlds.split(',').map(w => w.trim()).filter(isSafeName) : AVAILABLE_WORLDS;
+    const roomFilter = rooms ? rooms.split(',').map(r => r.trim()).filter(isSafeName) : AVAILABLE_ROOMS;
     const resultLimit = limit ? parseInt(limit) : 0;
     const contentIdentifier = buildContentIdentifier(clientVersionOf(req));
 
@@ -336,6 +348,10 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     const { world, language, room } = req.params;
     const { bypassCaptcha } = req.query;
     const { swid, username } = req.player;
+
+    if (!isSafeName(world) || !isSafeName(language) || !isSafeName(room)) {
+        return res.status(400).json({ error: 'Invalid world, language or room name.' });
+    }
     
     // Check if player is authenticated and exists
     if (!username) {
@@ -550,14 +566,15 @@ router.get('/game/v1/roomPopulation/:world', (req, res) => {
     
     console.log(`[ROOM POPULATION] Querying populations for world=${world}, language=${language}`);
     
-    // Only players on the caller's client version share its rooms.
+    // Only players on the caller's client version share its rooms, and each
+    // world is its own set of rooms.
     const clientVersion = clientVersionOf(req);
-    const activeRooms = db.getActiveSessionsByRoom(clientVersion);
+    const sessions = db.getActiveSessionsByWorldAndRoom(clientVersion);
     const contentIdentifier = buildContentIdentifier(clientVersion);
 
     // Build room population list
     const roomPopulations = AVAILABLE_ROOMS.map(roomName => {
-        const count = activeRooms[roomName] || 0;
+        const count = sessions.filter(s => s.world === world && s.room === roomName).reduce((n, s) => n + s.count, 0);
         const languageInt = getLanguageInt(language || 'en');
         
         return {
@@ -594,23 +611,15 @@ router.get('/game/v1/world/roomPopulation/:room', (req, res) => {
     
     console.log(`[WORLD POPULATION] Querying population across worlds for room=${room}, language=${language}`);
     
-    // Get population for this room, among the caller's client version
-    const activeRooms = db.getActiveSessionsByRoom(clientVersionOf(req));
-    const totalCount = activeRooms[room] || 0;
-    
-    // Distribute across worlds (simplified approach - equal distribution)
-    const countPerWorld = Math.floor(totalCount / AVAILABLE_WORLDS.length);
-    const remainder = totalCount % AVAILABLE_WORLDS.length;
-    
-    const worldRoomPopulations = AVAILABLE_WORLDS.map((worldName, index) => {
-        // Add remainder to first worlds
-        const worldCount = countPerWorld + (index < remainder ? 1 : 0);
-        
-        return {
-            worldName: worldName,
-            populationScaled: getPopulationScale(worldCount)
-        };
-    });
+    // Players in this room per world, among the caller's client version. The
+    // known worlds are always listed; any other world someone is in is too.
+    const inRoom = db.getActiveSessionsByWorldAndRoom(clientVersionOf(req)).filter(s => s.room === room && s.world !== 'Igloo');
+    const worldNames = [...new Set([...AVAILABLE_WORLDS, ...inRoom.map(s => s.world).filter(isSafeName)])].slice(0, 200);
+
+    const worldRoomPopulations = worldNames.map(worldName => ({
+        worldName: worldName,
+        populationScaled: getPopulationScale(inRoom.filter(s => s.world === worldName).reduce((n, s) => n + s.count, 0))
+    }));
     
     res.json({
         worldRoomPopulations: worldRoomPopulations
