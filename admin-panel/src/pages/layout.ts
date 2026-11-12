@@ -2,6 +2,11 @@ import { html, type SafeHtml } from "../web.ts";
 import { can } from "../../shared/permissions.ts";
 import type { StaffRow } from "../store.ts";
 
+// The nav badge shows the last open-reports count any page or the live
+// poller learned; it is never a reason to call a listener from page().
+let knownOpenReports: number | null = null;
+export const setOpenReports = (n: number | null) => { knownOpenReports = typeof n === "number" ? n : null; };
+
 export type NavKey = "home" | "players" | "reports" | "more";
 
 // The four phone tabs (also the top of the desktop sidebar).
@@ -22,7 +27,8 @@ export const MORE_LINKS: { href: string; label: string; action: string }[] = [
 const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
 export function page(opts: { title: string; staff: StaffRow; csrf: string; body: SafeHtml; active?: NavKey; openReports?: number | null; flash?: string | null }): SafeHtml {
-  const { title, staff, csrf, body, active = "more", openReports = null, flash = null } = opts;
+  const { title, staff, csrf, body, active = "more", flash = null } = opts;
+  const openReports = opts.openReports ?? knownOpenReports;
   const ok = (action: string) => can(staff.role, staff.extras, action);
   const tabs = TABS.filter((t) => ok(t.action));
   const badge = (t: { key: NavKey }) => (t.key === "reports" && openReports ? html`<span class="badge" data-live="openReports">${openReports}</span>` : "");

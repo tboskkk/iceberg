@@ -7,6 +7,7 @@ import { can } from "../shared/permissions.ts";
 import type { Actor } from "../shared/signing.ts";
 import type { Clients } from "./clients.ts";
 import type { Store, StaffRow } from "./store.ts";
+import { setOpenReports } from "./pages/layout.ts";
 
 export interface LiveEvent {
   online: number | null;
@@ -88,6 +89,7 @@ export function makeLive(clients: Clients, store: Store, opts: { intervalMs?: nu
         game: gameUp ? "up" : "down",
       };
       latest = ev;
+      if (ev.openReports !== null) setOpenReports(ev.openReports);
       for (const v of [...viewers]) send(v, ev);
     } finally {
       polling = false;

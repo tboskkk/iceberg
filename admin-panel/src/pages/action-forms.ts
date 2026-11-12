@@ -13,7 +13,7 @@ import { DOWN, SWID, noPlayer, playerPath } from "./shared.ts";
 
 const TITLE: Record<Kind, string> = { kick: "Kick", mute: "Mute", unmute: "Lift mute", warn: "Warn", ban: "Ban", unban: "Lift ban" };
 
-interface FormData_ { swid: string; name: string; ladder: { types: LadderType[]; suggested: Record<string, number> } | null }
+interface FormData_ { swid: string; name: string; report?: number; ladder: { types: LadderType[]; suggested: Record<string, number> } | null }
 
 export function makeForms(clients: Clients, store: Store, actions: Actions) {
   const ok = (ctx: RouteCtx, a: string) => can(ctx.staff.role, ctx.staff.extras, a);
@@ -63,6 +63,7 @@ export function makeForms(clients: Clients, store: Store, actions: Actions) {
     const base = playerPath(d.swid);
     return html`<form method="post" action="${base}/${kind}" class="stack aform" data-kind="${kind}" data-name="${d.name}">
 <input type="hidden" name="_csrf" value="${ctx.csrf}">
+${d.report ? html`<input type="hidden" name="report" value="${d.report}">` : ""}
 ${fields(kind, ctx, d)}
 ${chips(kind)}
 <label>Reason <textarea name="reason" rows="2" maxlength="500" required placeholder="Pick a template above, then add detail if needed"></textarea></label>
@@ -84,7 +85,8 @@ ${chips(kind)}
     async page(ctx: RouteCtx, swid: string, kind: Kind): Promise<Response> {
       const l = await load(ctx, swid, kind === "ban" || kind === "warn");
       if (!l.ok) return l.res;
-      const d = { swid, name: l.name, ladder: l.ladder };
+      const rep = /^\d{1,9}$/.test(ctx.url.searchParams.get("report") ?? "") ? Number(ctx.url.searchParams.get("report")) : undefined;
+      const d = { swid, name: l.name, ladder: l.ladder, report: rep };
       const body = html`${l.ladder ? ladderJson(ctx, l.ladder) : ""}<p><a href="${playerPath(swid)}">← ${l.name}</a></p>${form(kind, ctx, d)}`;
       return htmlResponse(page({ title: `${TITLE[kind]} ${l.name}`, staff: ctx.staff, csrf: ctx.csrf, active: "players", body }));
     },

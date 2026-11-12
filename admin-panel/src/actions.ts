@@ -43,12 +43,13 @@ export function makeActions(clients: Clients, store: Store) {
     return r.ok && r.status === 200 && Array.isArray(r.json?.types) ? { types: r.json.types, suggested: r.json.suggested ?? {} } : null;
   }
 
-  async function run(kind: Kind, ctx: RouteCtx, swid: string): Promise<ActionResult> {
+  async function runCore(kind: Kind, ctx: RouteCtx, swid: string, onOk: (reason: string) => Promise<void>): Promise<ActionResult> {
     const staff = ctx.staff, actor = ctx.actor, form = ctx.form!;
     const reason = String(form.get("reason") ?? "").trim();
     let action = ACTION_OF[kind];
     let params: Record<string, unknown> = {};
     const log = (result: "ok" | "partial" | "denied" | "failed", detail = "") => {
+      if (result === "ok") onOk(reason).catch(() => {});
       try { appendAudit(store, { actor: staff.email, role: staff.role, action, target: swid, params, reason, result, detail }); }
       catch (err) { console.error(`[PANEL] audit write failed (${result} ${action}): ${(err as Error).message}`); }
     };
@@ -155,6 +156,29 @@ export function makeActions(clients: Clients, store: Store) {
     }
   }
 
-  return { run, fetchLadder };
+  // An action started from a report ("?report=<id>") resolves that report as
+  // actioned, with the same reason, once the action went fully through.
+  async function run(kind: Kind, ctx: RouteCtx, swid: string): Promise<ActionResult> {
+    const raw = String(ctx.form?.get("report") ?? "");
+    const id = /^\d{1,9}$/.test(raw) ? Number(raw) : 0;
+    let pending: Promise<void> = Promise.resolve();
+    const res = await runCore(kind, ctx, swid, (reason) => {
+      if (!id) return Promise.resolve();
+      pending = resolveReport(ctx, id, "actioned", reason, `with ${kind}`);
+      return pending;
+    });
+    await pending;
+    return res;
+  }
+
+  async function resolveReport(ctx: RouteCtx, id: number, status: "actioned" | "dismissed", reason: string, detail = ""): Promise<"ok" | "gone" | "closed" | "down"> {
+    const r = await clients.callWebApi(ctx.actor, "reports.resolve", "POST", "/report/resolve", { id, status, reason });
+    const result: "ok" | "failed" = r.ok && r.status === 200 ? "ok" : "failed";
+    try { appendAudit(store, { actor: ctx.staff.email, role: ctx.staff.role, action: "reports.resolve", target: `report:${id}`, params: { status }, reason, result, detail: result === "ok" ? detail : (r.ok ? `status ${r.status} ${r.json?.error ?? ""}` : "unreachable") }); }
+    catch (err) { console.error(`[PANEL] audit write failed (reports.resolve): ${(err as Error).message}`); }
+    return !r.ok ? "down" : r.status === 200 ? "ok" : r.status === 404 ? "gone" : "closed";
+  }
+
+  return { run, fetchLadder, resolveReport };
 }
 export type Actions = ReturnType<typeof makeActions>;
