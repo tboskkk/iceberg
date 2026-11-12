@@ -112,39 +112,40 @@ API's data, so it leaves the zip in a shared staging folder and asks the
 web API (user `iceberg`) to import it; the web API extracts it strictly
 (no paths outside the release, no links, size and count limits) and deletes
 the staged file. Both users must create and delete files in that folder,
-which needs write permission on the folder itself:
+which needs write permission on the folder itself. It can't live under
+`/var/lib/iceberg-admin` (mode 0700, the web API couldn't reach it) or
+`/var/lib/iceberg` (the game's data), so it gets its own folder and its own
+group:
 
 ```sh
-# A dedicated group that owns only this folder. Don't reuse the `iceberg` group
-# for the panel user: it can traverse /var/lib/iceberg (the game database and
-# backups), which the panel is deliberately kept away from.
+# Don't reuse the `iceberg` group for the panel user: it can traverse
+# /var/lib/iceberg (the game database and backups), which the panel is
+# deliberately kept away from.
 sudo groupadd --system iceberg-uploads
 sudo usermod -aG iceberg-uploads iceberg
 sudo usermod -aG iceberg-uploads iceberg-admin
-sudo install -d -m 2770 -o iceberg-admin -g iceberg-uploads /var/lib/iceberg-admin/uploads
+sudo install -d -m 2770 -o iceberg-admin -g iceberg-uploads /var/lib/iceberg-uploads
 ```
 
-The panel env (`/etc/iceberg/admin-panel.env`) needs nothing if you keep that
-path (`CDN_UPLOAD_DIR` overrides it; `CDN_UPLOAD_MAX_BYTES` defaults to 100 MB,
-which is also roughly Cloudflare's request limit). The panel's own
-`StateDirectory=iceberg-admin` already makes the folder writable for it.
-
-The web API unit runs with `ProtectSystem=strict` and `/opt/iceberg` is a
-read-only checkout, so two more things are needed there:
+Both services run with `ProtectSystem=strict`, so each needs the folder
+whitelisted (the `-` keeps a unit starting if the folder is ever missing),
+and the web API needs somewhere writable for imported releases, since
+`/opt/iceberg` is a read-only checkout:
 
 ```sh
-# imported releases go in the web API's own state directory
+sudo systemctl edit iceberg-web-api      # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-uploads
+sudo systemctl edit iceberg-admin        # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-uploads
 echo 'CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases' | sudo tee -a /etc/iceberg/web-api.env
-# let the web API delete staged zips (the '-' keeps the unit starting if the folder is missing)
-sudo systemctl edit iceberg-web-api      # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-admin/uploads
 sudo systemctl daemon-reload
 ```
 
-`CDN_STAGING_DIR` (web API) only needs setting if you moved the staging
-folder. Restart `iceberg-web-api` and `iceberg-admin` after the `usermod`s so both
-pick up the group. Check with an upload of a tiny
-test zip before relying on it. Releases larger than the cap: copy the
-export folder to the box and run
+`/var/lib/iceberg-uploads` is the default for both services
+(`CDN_UPLOAD_DIR` for the panel, `CDN_STAGING_DIR` for the web API override
+it; `CDN_UPLOAD_MAX_BYTES` defaults to 100 MB, which is also roughly
+Cloudflare's request limit). Restart `iceberg-web-api` and `iceberg-admin`
+afterwards so both pick up the group and the drop-ins. Check with an upload
+of a tiny test zip before relying on it. Releases larger than the cap: copy
+the export folder to the box and run
 `CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases bun tools/cdn-import-release.ts <Export/www> <release-id>`
 as `iceberg`.
 

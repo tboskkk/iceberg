@@ -38,7 +38,7 @@ export function loadConfig(env: Record<string, string | undefined>): PanelConfig
     dbPath: env.PANEL_DB?.trim() || resolve(import.meta.dir, "../admin.db"),
     webapiUrl: `http://127.0.0.1:${port("WEBAPI_ADMIN_PORT", 8091)}`,
     gameUrl: `http://127.0.0.1:${port("SFS_ADMIN_PORT", 8092)}`,
-    uploadDir: env.CDN_UPLOAD_DIR?.trim() || "/var/lib/iceberg-admin/uploads",
+    uploadDir: env.CDN_UPLOAD_DIR?.trim() || "/var/lib/iceberg-uploads",
     uploadMaxBytes: env.CDN_UPLOAD_MAX_BYTES === undefined || env.CDN_UPLOAD_MAX_BYTES === "" ? 100 * 1024 * 1024 : Number(env.CDN_UPLOAD_MAX_BYTES),
   };
   if (!Number.isInteger(cfg.uploadMaxBytes) || cfg.uploadMaxBytes < 1) problems.push("CDN_UPLOAD_MAX_BYTES must be a positive whole number");

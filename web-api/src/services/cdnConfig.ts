@@ -11,7 +11,7 @@ export const releasesDir = (): string => process.env.CDN_RELEASES_DIR || resolve
 export const releaseLoader: ReleaseLoader = (id) => loadRelease(releasesDir(), id);
 
 /** Where the panel leaves uploaded zips for importing (one-time box setup; see docs). */
-export const stagingDir = (): string => process.env.CDN_STAGING_DIR || "/var/lib/iceberg-admin/uploads";
+export const stagingDir = (): string => process.env.CDN_STAGING_DIR || "/var/lib/iceberg-uploads";
 
 export interface ReleaseSummary { id: string; bundles: number; platforms: string[]; importedAt: string }
 
