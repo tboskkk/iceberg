@@ -121,6 +121,12 @@ try {
     refused("r4", { folder: "iOS" }, /iOS/, "unsupported platform folder");
     refused("r5", { fileName: "a b.bundle" }, /a b\.bundle/, "unsafe file name");
     refused("r6", { stray: true }, /readme\.txt/, "stray file");
+    {
+        const d = join(root, "r8"); fakeAddr(d);
+        put(d, "Android/catalog_1.16.0.bin", "old"); put(d, "Android/catalog_1.16.0.hash", HASH); rmSync(join(d, "Android/catalog_1.17.0.bin")); rmSync(join(d, "Android/catalog_1.17.0.hash"));
+        let t = ""; try { importRelease(d, releases, "r8"); } catch (e) { t = String(e); }
+        check(/version/i.test(t) && !existsSync(join(releases, "r8")), "v2 refused: platforms with different catalog versions");
+    }
     refused("r7", { noCatalog: true }, /catalog/i, "folder with no catalog");
 
     // Saving a config: a row may only name a release that covers its platform.
@@ -134,6 +140,9 @@ try {
     const noWin = validateCdnConfigWithReleases({ enabled: false, entries: [row("standalonewindows64", "v2")] });
     check(!noWin.ok && /standalonewindows64/.test((noWin as any).error), "save: a Windows row naming that release is refused, naming the platform");
     check(validateCdnConfigWithReleases({ enabled: false, entries: [row("standalonelinux64", "v2")] }).ok, "save: Linux row accepted (StandaloneLinux64 folder)");
+    const wrongVer = validateCdnConfigWithReleases({ enabled: false, entries: [{ ...row("android", "v2"), client: "1.16.1.1" }] });
+    check(!wrongVer.ok && /1\.16\.1\.1/.test((wrongVer as any).error) && /1\.17\.0/.test((wrongVer as any).error), "save: a row whose client version differs from the release's catalog version is refused, naming both");
+    check(validateCdnConfigWithReleases({ enabled: false, entries: [{ ...row("android", "v2"), client: "1.017.0" }] }).ok, "save: client versions compare as the client does (1.017.0 = 1.17.0)");
     check(!validateCdnConfigWithReleases({ enabled: false, entries: [row("android", "missing")] }).ok, "save: unknown release refused");
     check(validateCdnConfigWithReleases({ enabled: false, entries: [row("android", "test-1")] }).ok, "save: a legacy release still covers its manifest platforms");
 } finally {

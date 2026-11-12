@@ -57,27 +57,32 @@ router.get("/cdn.disney.io/:h2/ClientManifestDirectory.json", (req, res) => {
     send(res, body, "public, max-age=300");
 });
 
-// A content release's bundles (services/cdnReleases.ts). Only files the
-// release lists are served, whether or not the switch is on: nothing points
-// at them while it's off, and a 404 mid-download is cached by the client.
+// A content release's files (services/cdnReleases.ts): the Addressables layout
+// <release>/<Platform>/<file>, and the older <release>/ClientBundles/<platform>/<file>.
+// Only files the release lists are served, whether or not the switch is on:
+// nothing points at them while it's off, and a 404 mid-download is cached by
+// the client. Cache headers go out only with a successful send, so a failed
+// send (missing file, bad range) is never cached as immutable.
+function sendReleaseFile(res: express.Response, path: string | null) {
+    if (!path) return refuse(res);
+    res.sendFile(path, { headers: { "Cache-Control": "public, max-age=31536000, immutable", "Content-Type": "application/octet-stream" } }, (err: any) => {
+        if (!err || res.headersSent) return;
+        res.removeHeader("Cache-Control");
+        if (err.status === 416) return res.set("Cache-Control", "no-store").status(416).end();
+        res.removeHeader("Content-Range");
+        res.set("Cache-Control", "no-store");
+        refuse(res);
+    });
+}
+
 router.get("/cdn.disney.io/:id/ClientBundles/:platform/:file", (req, res) => {
     const { id, platform, file } = req.params;
-    const path = isReleaseId(id) ? releaseFilePath(releasesDir(), id, `ClientBundles/${platform}/${file}`) : null;
-    if (!path) return refuse(res);
-    res.set("Cache-Control", "public, max-age=31536000, immutable").type("application/octet-stream").sendFile(path, (err) => {
-        if (err && !res.headersSent) refuse(res);
-    });
+    sendReleaseFile(res, isReleaseId(id) ? releaseFilePath(releasesDir(), id, `ClientBundles/${platform}/${file}`) : null);
 });
 
-// An Addressables release (catalog, .hash, bundles): <release>/<Platform>/<file>.
-// Same rules; Range requests work through sendFile.
 router.get("/cdn.disney.io/:id/:platform/:file", (req, res) => {
     const { id, platform, file } = req.params;
-    const path = isReleaseId(id) ? releaseFilePath(releasesDir(), id, `${platform}/${file}`) : null;
-    if (!path) return refuse(res);
-    res.set("Cache-Control", "public, max-age=31536000, immutable").type("application/octet-stream").sendFile(path, (err) => {
-        if (err && !res.headersSent) refuse(res);
-    });
+    sendReleaseFile(res, isReleaseId(id) ? releaseFilePath(releasesDir(), id, `${platform}/${file}`) : null);
 });
 
 // Anything else under the CDN root is an empty 404 too, not the app's JSON

@@ -3,8 +3,8 @@
 import { getSetting, setSetting } from "../database.ts";
 import { lstatSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { buildCdnFiles, isReleaseId, parseCdnConfig, releaseCoversPlatform, validateCdnConfig, type CdnConfig, type ReleaseLoader } from "./cdnManifest.ts";
-import { importReleaseZip, loadRelease, type Release } from "./cdnReleases.ts";
+import { buildCdnFiles, clientVersionEquals, isReleaseId, parseCdnConfig, releaseCoversPlatform, validateCdnConfig, type CdnConfig, type ReleaseLoader } from "./cdnManifest.ts";
+import { catalogVersion, importReleaseZip, loadRelease, type Release } from "./cdnReleases.ts";
 
 /** Where imported content releases live (services/cdnReleases.ts). */
 export const releasesDir = (): string => process.env.CDN_RELEASES_DIR || resolve(import.meta.dir, "../../data/cdn-releases");
@@ -75,6 +75,8 @@ export function validateCdnConfigWithReleases(v: unknown): ReturnType<typeof val
         if (!e.release) continue;
         const rel = releaseLoader(e.release);
         if (!rel) return { ok: false, error: `entry ${i + 1}: release ${JSON.stringify(e.release)} not found` };
+        const cat = rel.platforms && Object.values(rel.platforms)[0]?.catalog;
+        if (cat && !clientVersionEquals(catalogVersion(cat), e.client)) return { ok: false, error: `entry ${i + 1}: release ${JSON.stringify(e.release)} is for client ${catalogVersion(cat)}, not ${e.client}` };
         if (!releaseCoversPlatform(rel, e.platform)) return { ok: false, error: `entry ${i + 1}: release ${JSON.stringify(e.release)} has no content for ${e.platform}` };
     }
     return r;

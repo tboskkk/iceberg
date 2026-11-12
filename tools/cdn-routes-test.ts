@@ -102,6 +102,11 @@ try {
     for (const path of ["/cdn.disney.io/v2/Android/secret.txt", "/cdn.disney.io/nope/Android/a.bundle", "/cdn.disney.io/v2/Linux/a.bundle", "/cdn.disney.io/v2/Android/..%2F..%2Frelease.json", "/cdn.disney.io/v2/Android/release.json", "/cdn.disney.io/v2/ClientManifestDirectory.json"]) {
         check(await empty404(path), `v2: ${path} → empty 404`);
     }
+    r = await get("/cdn.disney.io/v2/Android/a.bundle", { Range: "bytes=50-60" });
+    check(r.status === 416 && !(r.headers.get("cache-control") ?? "").includes("immutable"), "v2: an unsatisfiable range is 416, never cached as immutable");
+    rmSync(join(releases, "v2", "files", "Android", "a.bundle"));
+    r = await get("/cdn.disney.io/v2/Android/a.bundle");
+    check(r.status === 404 && (await r.text()) === "" && !(r.headers.get("cache-control") ?? "").includes("immutable") && !r.headers.get("content-range"), "v2: a listed file missing on disk is an empty 404 with no immutable cache header");
     r = await get("/cdn.disney.io/old/ClientBundles/android/bbbb.unity3d");
     check(r.status === 200 && (await r.text()) === "legacy bundle", "legacy layout still served");
 

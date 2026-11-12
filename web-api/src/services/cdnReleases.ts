@@ -90,6 +90,9 @@ export function importRelease(srcDir: string, releasesDir: string, id: string): 
     return writeRelease({ id, files, manifests }, sources, releasesDir);
 }
 
+/** "catalog_1.17.0.bin" → "1.17.0". */
+export const catalogVersion = (catalog: string): string => catalog.replace(/^catalog_/, "").replace(/\.(bin|json)$/, "");
+
 function importAddressables(all: { p: string; rel: string }[], releasesDir: string, id: string): Release {
     const files: Release["files"] = {};
     const platforms: NonNullable<Release["platforms"]> = {};
@@ -120,6 +123,9 @@ function importAddressables(all: { p: string; rel: string }[], releasesDir: stri
         }
         platforms[plat] = { catalog: catalogs[0]!.name, hash };
     }
+    // One release serves one client version, and the version is in the catalog name.
+    const versions = new Set(Object.values(platforms).map((p) => catalogVersion(p.catalog)));
+    if (versions.size > 1) throw new Error(`platforms have different catalog versions: ${[...versions].join(", ")}`);
     return writeRelease({ id, files, manifests: {}, platforms }, sources, releasesDir);
 }
 
