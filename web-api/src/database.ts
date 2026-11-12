@@ -748,6 +748,25 @@ function initializeDatabase() {
         CREATE INDEX IF NOT EXISTS idx_moderation_mutes_swid ON moderation_mutes(swid);
     `);
 
+    // Room chat log for the admin panel (services/chatLog.ts). status is
+    // how the filter and mutes treated the message, not whether it was relayed.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS chat_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            swid TEXT NOT NULL,
+            username TEXT NOT NULL,
+            room TEXT NULL,
+            world TEXT NULL,
+            original TEXT NOT NULL,
+            shown TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('sent', 'masked', 'blocked', 'muted')),
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_chat_log_swid ON chat_log(swid, id);
+        CREATE INDEX IF NOT EXISTS idx_chat_log_room ON chat_log(room, id);
+        CREATE INDEX IF NOT EXISTS idx_chat_log_created ON chat_log(created_at);
+    `);
+
     db.exec(`
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,

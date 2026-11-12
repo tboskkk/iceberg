@@ -18,6 +18,7 @@ import { effectiveRole, isStaffAdmin, isStaffRole } from "./utils/staffRoles.ts"
 import { isInternalRequest } from "./utils/internalSecret.ts";
 import { isBanned, activeMute, activeMutes, setMute, liftMute } from "./services/moderation.ts";
 import { appearanceOf } from "./utils/appearance.ts";
+import { purgeChatLog } from "./services/chatLog.ts";
 
 // Initialize Express app
 const app = express();
@@ -446,6 +447,19 @@ const purgeExpired = () => {
 };
 purgeExpired();
 setInterval(purgeExpired, 10 * 60_000).unref?.();
+
+// Room chat log (services/chatLog.ts): drop rows older than the retention
+// setting at startup and every 6 hours.
+const purgeChat = () => {
+    try {
+        const n = purgeChatLog();
+        if (n > 0) console.log(`[CHAT-LOG] purged ${n} rows past retention`);
+    } catch (err) {
+        console.error(`[CHAT-LOG] purge failed: ${(err as Error).name}`);
+    }
+};
+purgeChat();
+setInterval(purgeChat, 6 * 3600_000).unref?.();
 
 app.listen(Number(config.server.port), config.server.host, () => {
     console.log(`CPI Web API listening at http://${config.server.host}:${config.server.port}`);

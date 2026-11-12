@@ -11,6 +11,7 @@ import express from "express";
 import { filterText } from "../services/moderation.ts";
 import { signChat, MAX_CHAT_LENGTH } from "../utils/chatSignature.ts";
 import { logSafe } from "../utils/logSafe.ts";
+import { recordChat } from "../services/chatLog.ts";
 const router = express.Router();
 
 /**
@@ -45,6 +46,8 @@ router.post('/chat/v1/message/verify', (req, res) => {
     // The shared filter (services/moderation.ts) masks matched words; a
     // blocked message comes back fully masked.
     const { text, moderated, blocked } = filterText(raw);
+
+    recordChat({ swid, username, senderSessionId: chatMessage.senderSessionId, original: raw, shown: text, moderated, blocked });
 
     const verifiedMessage = {
         senderSessionId: chatMessage.senderSessionId,
