@@ -11,7 +11,7 @@ import express from "express";
 import { filterText } from "../services/moderation.ts";
 import { signChat, MAX_CHAT_LENGTH } from "../utils/chatSignature.ts";
 import { logSafe } from "../utils/logSafe.ts";
-import { recordChat } from "../services/chatLog.ts";
+import { allowChat, recordChat } from "../services/chatLog.ts";
 const router = express.Router();
 
 /**
@@ -39,6 +39,12 @@ router.post('/chat/v1/message/verify', (req, res) => {
     
     console.log(`[CHAT] ${username} verifying message: ${logSafe(chatMessage?.message)}`);
     
+    // Nothing is signed that the chat log would not record (services/chatLog.ts).
+    if (!allowChat(swid)) {
+        res.set("Retry-After", "60");
+        return res.status(429).json({ error: "Too many chat messages. Wait a minute." });
+    }
+
     const raw = typeof chatMessage.message === "string" ? chatMessage.message : "";
     if ([...raw].length > MAX_CHAT_LENGTH) {
         return res.status(400).json({ error: `Chat messages are at most ${MAX_CHAT_LENGTH} characters` });

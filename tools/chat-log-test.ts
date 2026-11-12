@@ -76,11 +76,19 @@ try {
   r = await verify("{CL-1}", "", 4242);
   check(r.status === 200 && rows("SELECT COUNT(*) AS n FROM chat_log")[0].n === emptyBefore, "an empty message is not logged");
   await createPlayer(api.base, api.dbPath, "{CL-3}", "ChatFlood");
-  const statuses = new Set<number>();
-  for (let i = 0; i < 90; i++) statuses.add((await verify("{CL-3}", `flood ${i}`)).status);
-  const floodRows = rows("SELECT COUNT(*) AS n FROM chat_log WHERE swid = ?", "{CL-3}")[0].n;
-  check([...statuses].join() === "200", `every flooded verify still succeeds (${[...statuses]})`);
-  check(floodRows > 0 && floodRows <= 60, `at most 60 rows per account per minute are logged (${floodRows})`);
+  // Over the cap the server must refuse to sign, so every message that can be
+  // relayed has a log row (a signed-but-unlogged message would evade moderation).
+  const signed: string[] = [];
+  let refused = 0, signedOverCap = 0;
+  for (let i = 0; i < 90; i++) {
+    const v = await verify("{CL-3}", `flood ${i}`);
+    if (v.status === 200 && typeof v.body?.signature === "string") signed.push(`flood ${i}`);
+    else if (v.status === 429) refused++;
+    if (i >= 60 && v.status === 200) signedOverCap++;
+  }
+  const floodRows = rows("SELECT original FROM chat_log WHERE swid = ?", "{CL-3}").map((x) => x.original);
+  check(signed.length === 60 && refused === 30 && signedOverCap === 0, `60 signed, 30 refused with 429 (${signed.length} signed, ${refused} refused)`);
+  check(floodRows.length === 60 && signed.every((m) => floodRows.includes(m)), `every signed message has a log row (${floodRows.length} rows)`);
   r = await verify("{CL-1}", "someone else can still chat", 4242);
   check(rows("SELECT COUNT(*) AS n FROM chat_log WHERE swid = ? AND original = ?", "{CL-1}", "someone else can still chat")[0].n === 1, "the cap is per account");
 

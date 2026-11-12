@@ -98,3 +98,7 @@ logged and never reach the room. Mix DM threads are not logged.
   web API deletes older rows at startup and every 6 hours.
 - Chat text is player-controlled, so the pages only render it through the
   escaping template.
+- **Cap**: an account can verify at most 60 chat messages a minute. Past that
+  the web API answers 429 and signs nothing, so every message that can be
+  relayed has a log row (a signed but unlogged message would evade
+  moderation).
