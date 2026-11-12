@@ -69,6 +69,17 @@ router.get("/cdn.disney.io/:id/ClientBundles/:platform/:file", (req, res) => {
     });
 });
 
+// An Addressables release (catalog, .hash, bundles): <release>/<Platform>/<file>.
+// Same rules; Range requests work through sendFile.
+router.get("/cdn.disney.io/:id/:platform/:file", (req, res) => {
+    const { id, platform, file } = req.params;
+    const path = isReleaseId(id) ? releaseFilePath(releasesDir(), id, `${platform}/${file}`) : null;
+    if (!path) return refuse(res);
+    res.set("Cache-Control", "public, max-age=31536000, immutable").type("application/octet-stream").sendFile(path, (err) => {
+        if (err && !res.headersSent) refuse(res);
+    });
+});
+
 // Anything else under the CDN root is an empty 404 too, not the app's JSON
 // "Route not found", which the client would cache.
 router.use("/cdn.disney.io", (_req, res) => refuse(res));

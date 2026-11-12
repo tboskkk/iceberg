@@ -2,7 +2,11 @@
 // when the stored value is bad, the mapping → manifest → directory chain
 // while on, per-host and per-publish names, and the client's matching rules.
 import { Database } from "bun:sqlite";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { makeChecker, startWebApi } from "./lib/harness.ts";
+import { importRelease } from "../web-api/src/services/cdnReleases.ts";
 import { buildCdnFiles, clientVersionEquals, fullAssetUrl, type CdnConfig } from "../web-api/src/services/cdnManifest.ts";
 
 const { check, finish } = makeChecker();
@@ -13,7 +17,24 @@ const rows = [
 ] as const;
 const cfg = (over: Partial<CdnConfig> = {}): CdnConfig => ({ enabled: true, entries: [...rows], setBy: "t@x.com", setAt: "2026-11-11T12:00:00.000Z", ...over });
 
-const api = await startWebApi();
+// Two releases on disk before the server starts: an Addressables one and a legacy one.
+const scratch = mkdtempSync(join(tmpdir(), "cdn-routes-"));
+const releases = join(scratch, "releases");
+mkdirSync(releases);
+const put = (dir: string, rel: string, body: string) => { const p = join(dir, rel); mkdirSync(join(p, ".."), { recursive: true }); writeFileSync(p, body); };
+const HASH = "0123456789abcdef0123456789abcdef";
+const addr = join(scratch, "addr");
+put(addr, "Android/catalog_1.17.0.hash", HASH);
+put(addr, "Android/catalog_1.17.0.bin", "CATALOG-BYTES");
+put(addr, "Android/a.bundle", "0123456789");
+importRelease(addr, releases, "v2");
+const legacy = join(scratch, "legacy");
+put(legacy, "1/ClientBundles/android/bbbb.unity3d", "legacy bundle");
+put(legacy, "1/ClientBundles/android/nnnn.unity3d", "legacy manifest");
+put(legacy, "2/ClientManifestDirectory.json", JSON.stringify({ directory: [{ client: "1.0", platform: "android", url: "ClientBundles/android/nnnn.unity3d" }] }));
+importRelease(legacy, releases, "old");
+
+const api = await startWebApi({ env: { CDN_RELEASES_DIR: releases } });
 const setCfg = (v: unknown) => {
     const db = new Database(api.dbPath);
     db.run("INSERT INTO settings (key, value, updated_at) VALUES ('cdn_config', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [typeof v === "string" ? v : JSON.stringify(v)]);
@@ -71,9 +92,23 @@ try {
 
     check((await get("/__mapping_cpremix_prod.json", { Authorization: "Basic " + btoa("nobody:wrong") })).status === 200, "stale or bad Basic credentials don't turn the CDN into a 401");
 
+    // Addressables release files: /cdn.disney.io/<release>/<Platform>/<file>
+    r = await get("/cdn.disney.io/v2/Android/catalog_1.17.0.hash");
+    check(r.status === 200 && (await r.text()) === HASH && r.headers.get("cache-control")?.includes("immutable") === true, "v2: hash file served, immutable");
+    r = await get("/cdn.disney.io/v2/Android/catalog_1.17.0.bin");
+    check(r.status === 200 && (await r.text()) === "CATALOG-BYTES", "v2: catalog bytes served");
+    r = await get("/cdn.disney.io/v2/Android/a.bundle", { Range: "bytes=2-5" });
+    check(r.status === 206 && (await r.text()) === "2345", "v2: ranged download gives 206 with that slice");
+    for (const path of ["/cdn.disney.io/v2/Android/secret.txt", "/cdn.disney.io/nope/Android/a.bundle", "/cdn.disney.io/v2/Linux/a.bundle", "/cdn.disney.io/v2/Android/..%2F..%2Frelease.json", "/cdn.disney.io/v2/Android/release.json", "/cdn.disney.io/v2/ClientManifestDirectory.json"]) {
+        check(await empty404(path), `v2: ${path} → empty 404`);
+    }
+    r = await get("/cdn.disney.io/old/ClientBundles/android/bbbb.unity3d");
+    check(r.status === 200 && (await r.text()) === "legacy bundle", "legacy layout still served");
+
     setCfg(cfg({ enabled: false }));
     check(await empty404("/__mapping_cpremix_prod.json") && await empty404("/" + mapping2.default.n), "off again: empty 404 with the list kept");
 } finally {
     await api.stop();
+    rmSync(scratch, { recursive: true, force: true });
 }
 finish(api.logs());
