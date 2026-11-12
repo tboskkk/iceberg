@@ -9,7 +9,10 @@ import { queryAudit } from "./audit.ts";
 import { makeClients } from "./clients.ts";
 import { makePipeline, withHeaders, type RouteDef } from "./pipeline.ts";
 import { page, errorPage } from "./pages/layout.ts";
-import { dashboardBody } from "./pages/dashboard.ts";
+import { homeBody } from "./pages/home.ts";
+import { moreBody } from "./pages/more.ts";
+import { makeLive } from "./live.ts";
+import { can } from "../shared/permissions.ts";
 import { meBody } from "./pages/me.ts";
 import { html } from "./web.ts";
 import { makeRoleSync } from "./role-sync.ts";
@@ -39,50 +42,36 @@ const staticFile = (name: string, type: string): RouteDef => {
   return { action: "dashboard.view", method: "GET", run: async () => new Response(body, { headers: { "Content-Type": type, "Cache-Control": "private, max-age=300" } }) };
 };
 
-const SSE_TICK_MS = 5000;
-const SSE_MAX_MS = 10 * 60_000; // the browser reconnects, which re-checks Access and the staff list
+const live = makeLive(clients, store);
 
 const routes: Record<string, RouteDef> = {
   "GET /": {
     action: "dashboard.view", method: "GET",
-    run: async ({ staff, csrf }) => page({ title: "Dashboard", staff, csrf, body: dashboardBody() }),
-  },
-  "GET /live/dashboard": {
-    action: "dashboard.view", method: "GET",
-    async run({ actor, req }) {
-      const enc = new TextEncoder();
-      const started = Date.now();
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const stream = new ReadableStream({
-        start(ctl) {
-          const close = () => { clearTimeout(timer); try { ctl.close(); } catch { /* already closed */ } };
-          req.signal.addEventListener("abort", close);
-          const tick = async () => {
-            const staff = store.getStaff(actor.email);
-            if (!staff || staff.disabled || Date.now() - started > SSE_MAX_MS) return close();
-            const [w, g] = await Promise.all([
-              clients.callWebApi(actor, "dashboard.view", "GET", "/health"),
-              clients.callGameServer(actor, "dashboard.view", "GET", "/health"),
-            ]);
-            const up = (r: typeof w) => (r.ok && r.status === 200 && r.json?.ok === true ? "up" : "down");
-            const event = { webapi: up(w), game: up(g), online: g.ok && typeof g.json?.online === "number" ? g.json.online : "?" };
-            try { ctl.enqueue(enc.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { return close(); }
-            timer = setTimeout(tick, SSE_TICK_MS);
-          };
-          tick();
-        },
-        cancel() { clearTimeout(timer); },
-      });
-      return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } });
+    run: async ({ staff, csrf }) => {
+      const ok = (a: string) => can(staff.role, staff.extras, a);
+      const recent = ok("audit.view") ? queryAudit(store, { limit: 8 }) : null;
+      return page({ title: "Home", staff, csrf, active: "home", body: homeBody({ canPlayers: ok("players.view"), canReports: ok("reports.view"), recent }) });
     },
+  },
+  "GET /live/home": {
+    action: "players.view", method: "GET",
+    run: async ({ actor, staff, req }) => new Response(live.subscribe(staff, actor, req.signal), { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } }),
+  },
+  "GET /more": {
+    action: "dashboard.view", method: "GET",
+    run: async ({ staff, csrf }) => page({ title: "More", staff, csrf, active: "more", body: moreBody(staff) }),
   },
   "GET /me": {
     action: "dashboard.view", method: "GET",
     run: async ({ staff, csrf }) => page({ title: "Me", staff, csrf, body: meBody(staff, queryAudit(store, { actor: staff.email, limit: 50 })) }),
   },
-  "GET /static/live.js": staticFile("live.js", "text/javascript; charset=utf-8"),
+  "GET /static/app.js": staticFile("app.js", "text/javascript; charset=utf-8"),
   "GET /static/panel.css": staticFile("panel.css", "text/css; charset=utf-8"),
 };
+// Fonts and their licenses: a fixed list, never a path taken from the request.
+for (const [name, type] of [["Inter-Regular.woff2", "font/woff2"], ["Inter-Medium.woff2", "font/woff2"], ["Inter-SemiBold.woff2", "font/woff2"], ["JetBrainsMono-Regular.woff2", "font/woff2"], ["JetBrainsMono-Medium.woff2", "font/woff2"], ["OFL-Inter.txt", "text/plain; charset=utf-8"], ["OFL-JetBrainsMono.txt", "text/plain; charset=utf-8"]] as const) {
+  routes[`GET /static/fonts/${name}`] = staticFile(`fonts/${name}`, type);
+}
 
 const roleSync = makeRoleSync(clients, store);
 Object.assign(routes, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));

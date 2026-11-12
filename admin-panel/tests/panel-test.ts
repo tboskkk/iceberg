@@ -1,5 +1,5 @@
 // Panel service: the request pipeline (Access JWT, staff list, headers),
-// the Dashboard's live status over SSE, the Me page, and refusing to start
+// Home's live view over SSE, the Me page, and refusing to start
 // with missing configuration.
 import { Database } from "bun:sqlite";
 import { makeChecker } from "../../tools/lib/harness.ts";
@@ -13,7 +13,7 @@ const s = await startStack(["boss@x.com"]);
 try {
   let r = await s.get("/", null);
   check(r.status === 403 && r.headers.get("content-security-policy") === CSP, `no JWT → 403, still with security headers (${r.status})`);
-  check(!(await r.text()).includes("Dashboard"), "the 403 page shows nothing of the panel");
+  check(!(await r.text()).includes("Home"), "the 403 page shows nothing of the panel");
   r = await s.get("/", null, { "Cf-Access-Jwt-Assertion": accessToken("boss@x.com", { aud: ["another-app"] }) });
   check(r.status === 403, "JWT for another Access app → 403");
   r = await s.get("/", null, { "Cf-Access-Jwt-Assertion": "garbage" });
@@ -23,25 +23,25 @@ try {
 
   r = await s.get("/", "Boss@X.com");
   const page = await r.text();
-  check(r.status === 200 && page.includes("Dashboard"), `PANEL_OWNERS owner sees the dashboard (${r.status})`);
-  check(r.headers.get("content-security-policy") === CSP && r.headers.get("x-content-type-options") === "nosniff" && r.headers.get("referrer-policy") === "same-origin", "dashboard has the security headers");
-  check(page.includes('<script src="/static/live.js"') && !/<script>(?!<\/script>)/.test(page) && !/ on\w+=/.test(page), "only the external script, no inline script or handlers");
+  check(r.status === 200 && page.includes("Home"), `PANEL_OWNERS owner sees Home (${r.status})`);
+  check(r.headers.get("content-security-policy") === CSP && r.headers.get("x-content-type-options") === "nosniff" && r.headers.get("referrer-policy") === "same-origin", "Home has the security headers");
+  check(page.includes('<script src="/static/app.js"') && !/<script>(?!<\/script>)/.test(page) && !/ on\w+=/.test(page), "only the external script, no inline script or handlers");
 
-  r = await s.get("/live/dashboard");
+  r = await s.get("/live/home");
   check(r.status === 200 && (r.headers.get("content-type") ?? "").startsWith("text/event-stream"), "SSE stream opens");
   let ev = await readEvents(r, 1);
   check(ev[0]?.webapi === "up" && ev[0]?.game === "up" && ev[0]?.online === 0, `first event: both up, 0 online (${JSON.stringify(ev[0])})`);
 
-  r = await s.get("/static/live.js");
+  r = await s.get("/static/app.js");
   const js = await r.text();
-  check(r.status === 200 && (r.headers.get("content-type") ?? "").includes("javascript") && js.includes("EventSource") && !js.includes("innerHTML"), "live.js served, uses EventSource and never innerHTML");
+  check(r.status === 200 && (r.headers.get("content-type") ?? "").includes("javascript") && js.includes("EventSource") && !js.includes("innerHTML"), "app.js served, uses EventSource and never innerHTML");
 
   await s.servers.stopSfs();
-  r = await s.get("/live/dashboard");
+  r = await s.get("/live/home");
   ev = await readEvents(r, 1);
   check(ev[0]?.game === "down" && ev[0]?.webapi === "up", `game server stopped → game: down (${JSON.stringify(ev[0])})`);
   r = await s.get("/");
-  check(r.status === 200, "dashboard still renders with the game server down");
+  check(r.status === 200, "Home still renders with the game server down");
 
   r = await s.get("/me");
   const me = await r.text();
