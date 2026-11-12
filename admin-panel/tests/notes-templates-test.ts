@@ -25,11 +25,12 @@ check(notes[1]!.author === "a@x.com" && typeof notes[1]!.at === "number", "autho
 check(throws(() => addNote(store, "{p1}", modA.email, "   ")), "an empty note is refused");
 check(throws(() => addNote(store, "{p1}", modA.email, "x".repeat(1001))), "a 1001-char note is refused");
 check(!throws(() => addNote(store, "{p1}", modA.email, "x".repeat(1000))), "1000 chars is fine");
-check(deleteNote(store, n1, modB) === "not yours", "a moderator can't delete someone else's note");
-check(deleteNote(store, n1, modA) === "deleted", "the author deletes their own");
-check(deleteNote(store, n1, modA) === "none", "deleting twice → none");
-check(deleteNote(store, n2, adm) === "deleted", "an admin deletes anyone's");
-check(deleteNote(store, 99999, adm) === "none", "unknown note → none");
+check(deleteNote(store, "{p2}", n1, modA) === "none" && listNotes(store, "{p1}", false).some((n) => n.id === n1), "a note can only be deleted through its own player: another swid → none, note kept");
+check(deleteNote(store, "{p1}", n1, modB) === "not yours", "a moderator can't delete someone else's note");
+check(deleteNote(store, "{p1}", n1, modA) === "deleted", "the author deletes their own");
+check(deleteNote(store, "{p1}", n1, modA) === "none", "deleting twice → none");
+check(deleteNote(store, "{p1}", n2, adm) === "deleted", "an admin deletes anyone's");
+check(deleteNote(store, "{p1}", 99999, adm) === "none", "unknown note → none");
 notes = listNotes(store, "{p1}", false);
 check(notes.length === 1, "deleted notes are hidden");
 const all = listNotes(store, "{p1}", true);

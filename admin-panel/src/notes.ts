@@ -23,9 +23,9 @@ export function listNotes(store: Store, swid: string, includeDeleted: boolean): 
     .all(swid) as any[]).map(fromRow);
 }
 
-/** Authors delete their own notes; admin and owner delete any. */
-export function deleteNote(store: Store, id: number, by: StaffRow): "deleted" | "not yours" | "none" {
-  const row = store.db.query("SELECT author FROM player_notes WHERE id = ? AND deleted_at IS NULL").get(id) as { author: string } | null;
+/** Authors delete their own notes; admin and owner delete any. The note must belong to `swid`: the URL's player is what gets audited. */
+export function deleteNote(store: Store, swid: string, id: number, by: StaffRow): "deleted" | "not yours" | "none" {
+  const row = store.db.query("SELECT author FROM player_notes WHERE id = ? AND swid = ? AND deleted_at IS NULL").get(id, swid) as { author: string } | null;
   if (!row) return "none";
   if (row.author !== by.email && ROLE_RANK[by.role] < ROLE_RANK.admin) return "not yours";
   store.db.query("UPDATE player_notes SET deleted_at = ?, deleted_by = ? WHERE id = ?").run(Date.now(), by.email, id);

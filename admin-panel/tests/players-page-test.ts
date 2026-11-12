@@ -79,6 +79,9 @@ try {
   check(res.status === 400, "an over-long note is refused");
   res = await s.post(`${pu(ALICE)}/notes`, "mod@x.com", { body: "no csrf" }, { csrf: null });
   check(res.status === 403, "no CSRF token → 403");
+  res = await s.post(`${pu(BOB)}/notes/${noteId}/delete`, "adm@x.com", {});
+  check(res.status === 404, "a note can't be deleted (or audited) through another player's URL");
+  check(!queryAudit(store, { action: "notes.edit", limit: 20 }).some((a) => a.target === BOB), "and nothing is audited against the wrong player");
   res = await s.post(`${pu(ALICE)}/notes/${noteId}/delete`, "mod2@x.com", {});
   check(res.status === 403, "another moderator can't delete someone else's note");
   res = await s.post(`${pu(ALICE)}/notes/${noteId}/delete`, "adm@x.com", {});

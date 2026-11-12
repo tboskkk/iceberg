@@ -143,7 +143,7 @@ export function playerRoutes(clients: Clients, store: Store): { exact: Record<st
       const parts = ctx.url.pathname.split("/");
       const swid = decodeURIComponent(parts[2] ?? ""), id = Number(parts[4]);
       if (!SWID.test(swid) || !Number.isInteger(id)) return noPlayer(ctx);
-      const res = deleteNote(store, id, ctx.staff);
+      const res = deleteNote(store, swid, id, ctx.staff);
       if (res === "none") return htmlResponse(page({ title: "Note", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`<p>No such note.</p>` }), 404);
       if (res === "not yours") { auditNote(ctx, swid, `delete #${id}`, "denied", "not the author"); return htmlResponse(page({ title: "Note", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`<p class="error">Only the author, or an admin, can delete a note.</p>` }), 403); }
       auditNote(ctx, swid, `delete #${id}`, "ok");
