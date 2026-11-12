@@ -26,7 +26,7 @@ const RELEASE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
 export const isReleaseId = (s: unknown): s is string => typeof s === "string" && RELEASE_ID.test(s);
 
 /** What buildCdnFiles needs to know about a release; see Release in cdnReleases.ts. */
-export interface ReleaseInfo { id: string; files: Record<string, { crc: string }>; manifests: Record<string, string> }
+export interface ReleaseInfo { id: string; files: Record<string, { crc?: string; sha256?: string; size?: number }>; manifests: Record<string, string>; platforms?: Record<string, { catalog: string; hash: string }> }
 export type ReleaseLoader = (id: string) => ReleaseInfo | null;
 export interface CdnConfig { enabled: boolean; entries: CdnEntry[]; setBy?: string; setAt?: string }
 

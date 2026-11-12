@@ -23,10 +23,21 @@ export { isReleaseId };
 export interface Release {
     id: string;
     /** Path under the release (always ClientBundles/...) → CRC32 as uppercase hex, the form the manifest's "crc" uses. */
-    files: Record<string, { crc: string }>;
-    /** Client platform → path of that platform's content-manifest bundle. */
+    files: Record<string, { crc?: string; sha256?: string; size?: number }>;
+    /** Client platform → path of that platform's content-manifest bundle. Empty for an Addressables release. */
     manifests: Record<string, string>;
+    /**
+     * Addressables release only: Unity build target folder (StandaloneLinux64, Android, ...) →
+     * its catalog file and the 32 hex characters in its .hash file. Files are keyed <Platform>/<file>.
+     */
+    platforms?: Record<string, { catalog: string; hash: string }>;
 }
+
+/** Unity build targets a release may contain. iOS and WebGL are out of scope. */
+export const ADDRESSABLES_PLATFORMS = ["StandaloneLinux64", "StandaloneWindows64", "StandaloneOSX", "Android"] as const;
+const SAFE_NAME = /^[A-Za-z0-9_.-]+$/;
+const CATALOG = /^(catalog_[A-Za-z0-9_.-]+)\.(bin|json)$/;
+const HASH32 = /^[0-9a-f]{32}$/;
 
 const BUNDLE_PATH = /^ClientBundles\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\.unity3d$/;
 const crc32 = (b: Uint8Array) => Bun.hash.crc32(b).toString(16).toUpperCase().padStart(8, "0");
@@ -48,6 +59,7 @@ export function importRelease(srcDir: string, releasesDir: string, id: string): 
     if (!existsSync(srcDir) || !statSync(srcDir).isDirectory()) throw new Error("export folder not found");
 
     const all = walk(srcDir).map((p) => ({ p, rel: relative(srcDir, p).split(sep).join("/") }));
+    if (all.some((f) => /^[^/]+\/catalog_[^/]*$/.test(f.rel) || (ADDRESSABLES_PLATFORMS as readonly string[]).includes(f.rel.split("/")[0]!))) return importAddressables(all, releasesDir, id);
     const dirFiles = all.filter((f) => /^[^/]+\/ClientManifestDirectory\.json$/.test(f.rel));
     if (dirFiles.length !== 1) throw new Error(`expected one <n>/ClientManifestDirectory.json in the export, found ${dirFiles.length}`);
 
@@ -75,8 +87,45 @@ export function importRelease(srcDir: string, releasesDir: string, id: string): 
     }
     if (Object.keys(manifests).length === 0) throw new Error("ClientManifestDirectory.json lists no platforms");
 
-    const release: Release = { id, files, manifests };
-    const tmp = join(releasesDir, `.tmp-${id}-${process.pid}`);
+    return writeRelease({ id, files, manifests }, sources, releasesDir);
+}
+
+function importAddressables(all: { p: string; rel: string }[], releasesDir: string, id: string): Release {
+    const files: Release["files"] = {};
+    const platforms: NonNullable<Release["platforms"]> = {};
+    const sources = new Map<string, string>();
+    const byPlatform = new Map<string, { p: string; name: string }[]>();
+    for (const f of all) {
+        const parts = f.rel.split("/");
+        const shown = JSON.stringify(f.rel.slice(0, 80));
+        if (parts.length !== 2) throw new Error(`unexpected file ${shown}: files go directly in a <Platform> folder`);
+        const [plat, name] = parts as [string, string];
+        if (!(ADDRESSABLES_PLATFORMS as readonly string[]).includes(plat)) throw new Error(`unsupported platform folder ${JSON.stringify(plat.slice(0, 40))}`);
+        if (!SAFE_NAME.test(name)) throw new Error(`unsafe file name ${shown}`);
+        byPlatform.set(plat, [...(byPlatform.get(plat) ?? []), { p: f.p, name }]);
+    }
+    for (const [plat, list] of byPlatform) {
+        const catalogs = list.filter((f) => CATALOG.test(f.name));
+        if (catalogs.length !== 1) throw new Error(`${plat}: expected exactly one catalog, found ${catalogs.length}`);
+        const stem = CATALOG.exec(catalogs[0]!.name)![1]!;
+        const hashFile = list.find((f) => f.name === `${stem}.hash`);
+        if (!hashFile) throw new Error(`${plat}: ${stem} has no .hash file`);
+        const hash = readFileSync(hashFile.p, "utf8").trim();
+        if (!HASH32.test(hash)) throw new Error(`${plat}: .hash file isn't 32 lowercase hex characters`);
+        for (const f of list) {
+            if (f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
+            const bytes = readFileSync(f.p);
+            files[`${plat}/${f.name}`] = { sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"), size: bytes.length };
+            sources.set(`${plat}/${f.name}`, f.p);
+        }
+        platforms[plat] = { catalog: catalogs[0]!.name, hash };
+    }
+    return writeRelease({ id, files, manifests: {}, platforms }, sources, releasesDir);
+}
+
+function writeRelease(release: Release, sources: Map<string, string>, releasesDir: string): Release {
+    const dest = join(releasesDir, release.id);
+    const tmp = join(releasesDir, `.tmp-${release.id}-${process.pid}`);
     try {
         rmSync(tmp, { recursive: true, force: true });
         for (const [rel, src] of sources) {
@@ -107,7 +156,12 @@ export function importReleaseZip(zipPath: string, releasesDir: string, id: strin
         mkdirSync(scratch, { recursive: true });
         extractZip(zipPath, scratch, limits);
         const wrapped = join(scratch, "www");
-        return importRelease(existsSync(wrapped) && statSync(wrapped).isDirectory() ? wrapped : scratch, releasesDir, id);
+        let src = existsSync(wrapped) && statSync(wrapped).isDirectory() ? wrapped : scratch;
+        // A single top-level folder that isn't a platform is a wrapper (zipped as <name>/<Platform>/...).
+        const top = readdirSync(src);
+        if (top.length === 1 && statSync(join(src, top[0]!)).isDirectory() && !(ADDRESSABLES_PLATFORMS as readonly string[]).includes(top[0]!)
+            && readdirSync(join(src, top[0]!)).some((n) => (ADDRESSABLES_PLATFORMS as readonly string[]).includes(n))) src = join(src, top[0]!);
+        return importRelease(src, releasesDir, id);
     } finally {
         rmSync(scratch, { recursive: true, force: true });
     }

@@ -1,7 +1,7 @@
 // CDN content releases: importing the generator's Export/www tree
 // (CreateAssetBundles Step 4) into a release folder, and finding files in
 // it safely. A release is immutable once imported.
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { makeChecker } from "./lib/harness.ts";
@@ -81,6 +81,44 @@ try {
     out = cli(src, "cli-1", cliReleases);
     check(out.exitCode !== 0 && /exists/.test(out.stderr.toString()), "the CLI fails with a message when the release exists");
     check(cli().exitCode !== 0 && /usage/i.test(cli().stderr.toString()), "the CLI prints usage with no arguments");
+
+    // Addressables update layout: <Platform>/catalog_<v>.bin|json, .hash, .bundle files.
+    const HASH = "0123456789abcdef0123456789abcdef";
+    function fakeAddr(dir: string, over: { extraCatalog?: boolean; noHash?: boolean; hash?: string; folder?: string; fileName?: string; stray?: boolean; noCatalog?: boolean } = {}) {
+        for (const plat of ["StandaloneLinux64", "Android"]) {
+            const f = plat === "Android" && over.folder ? over.folder : plat;
+            if (!over.noCatalog) put(dir, `${f}/catalog_1.17.0.bin`, `catalog ${plat}`);
+            if (!over.noHash && !over.noCatalog) put(dir, `${f}/catalog_1.17.0.hash`, (over.hash ?? HASH) + "\n");
+            put(dir, `${f}/${over.fileName ?? "a.bundle"}`, `bundle ${plat}`);
+            if (over.extraCatalog && plat === "Android") put(dir, `${f}/catalog_1.18.0.bin`, "second");
+            if (over.stray && plat === "Android") put(dir, `${f}/readme.txt`, "x");
+        }
+    }
+    const sha = (s: string) => new Bun.CryptoHasher("sha256").update(s).digest("hex");
+    const v2src = join(root, "v2src");
+    fakeAddr(v2src);
+    const v2 = importRelease(v2src, releases, "v2");
+    check(v2.platforms?.Android?.catalog === "catalog_1.17.0.bin", "v2: platform record names the catalog file");
+    check(v2.platforms?.StandaloneLinux64?.hash === HASH, "v2: hash is the trimmed 32 hex");
+    check(v2.files["Android/a.bundle"]?.sha256 === sha("bundle Android") && v2.files["Android/a.bundle"]?.size === "bundle Android".length, "v2: files carry SHA-256 and size");
+    check(Object.keys(v2.manifests).length === 0, "v2: no manifest bundles");
+    const vp = releaseFilePath(releases, "v2", "Android/a.bundle");
+    check(vp !== null && readFileSync(vp, "utf8") === "bundle Android", "v2: a listed file resolves");
+    check(releaseFilePath(releases, "v2", "Android/x.txt") === null && releaseFilePath(releases, "v2", "Android/../../release.json") === null, "v2: unlisted and traversal give nothing");
+    check(loadRelease(releases, "v2")?.platforms?.Android?.hash === HASH, "v2: loadRelease round-trips platforms");
+
+    const refused = (name: string, over: Parameters<typeof fakeAddr>[1], re: RegExp, label: string) => {
+        const d = join(root, name); fakeAddr(d, over);
+        let t = ""; try { importRelease(d, releases, name); } catch (e) { t = String(e); }
+        check(re.test(t) && !existsSync(join(releases, name)) && !readdirSync(releases).some((n) => n.startsWith(".tmp-")), `v2 refused: ${label}`);
+    };
+    refused("r1", { extraCatalog: true }, /catalog/i, "two catalogs in one folder");
+    refused("r2", { noHash: true }, /hash/i, "catalog without hash");
+    refused("r3", { hash: "zz" }, /hash/i, "hash isn't 32 hex");
+    refused("r4", { folder: "iOS" }, /iOS/, "unsupported platform folder");
+    refused("r5", { fileName: "a b.bundle" }, /a b\.bundle/, "unsafe file name");
+    refused("r6", { stray: true }, /readme\.txt/, "stray file");
+    refused("r7", { noCatalog: true }, /catalog/i, "folder with no catalog");
 } finally {
     rmSync(root, { recursive: true, force: true });
 }
