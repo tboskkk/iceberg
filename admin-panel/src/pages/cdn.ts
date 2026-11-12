@@ -24,7 +24,7 @@ const RELEASE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
 
 interface Entry { client: string; platform: string; contentVersion: string; release?: string }
 interface Config { enabled: boolean; entries: Entry[]; setBy?: string; setAt?: string }
-interface Release { id: string; bundles: number; platforms: string[]; importedAt: string }
+interface Release { id: string; bundles: number; platforms: string[]; catalog?: string; importedAt: string }
 export interface UploadSettings { dir: string; maxBytes: number }
 
 const key = (e: Entry) => `${e.client}|${e.platform}|${e.contentVersion}|${e.release ?? ""}`;
@@ -46,11 +46,11 @@ export function cdnRoutes(clients: Clients, store: Store, uploads: UploadSetting
 
   function releasesSection(ctx: RouteCtx, releases: Release[], edit: boolean): SafeHtml {
     const table = releases.length
-      ? html`<table><thead><tr><th>Release</th><th>Bundles</th><th>Platforms</th><th>Imported</th></tr></thead><tbody>${releases.map((r) => html`<tr><td>${r.id}</td><td>${r.bundles}</td><td>${r.platforms.join(", ")}</td><td>${r.importedAt}</td></tr>`)}</tbody></table>`
+      ? html`<table><thead><tr><th>Release</th><th>Bundles</th><th>Platforms</th><th>Catalog</th><th>Imported</th></tr></thead><tbody>${releases.map((r) => html`<tr><td>${r.id}</td><td>${r.bundles}</td><td>${r.platforms.join(", ")}</td><td>${r.catalog ?? ""}</td><td>${r.importedAt}</td></tr>`)}</tbody></table>`
       : html`<p class="muted">No releases imported yet.</p>`;
     const form = edit ? html`<form method="post" action="/cdn/releases/upload" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="${ctx.csrf}">
-<p><label>Release id <input name="id" placeholder="2026-11-sprite-test" size="30"></label> <label>Zip of the generator's Export/www folder <input type="file" name="file" accept=".zip"></label> <button>Upload and import</button></p>
-<p class="muted">Up to ${mb(uploads.maxBytes)}. A release can't be replaced: use a new id for a new version. Larger releases: tools/cdn-import-release.ts on the server.</p></form>` : html``;
+<p><label>Release id <input name="id" placeholder="2026-11-sprite-test" size="30"></label> <label>Zip of the update build's platform folders (or the generator's Export/www folder) <input type="file" name="file" accept=".zip"></label> <button>Upload and import</button></p>
+<p class="muted">Up to ${mb(uploads.maxBytes)}. The zip holds one folder per platform (StandaloneLinux64, Android, ...), each with its catalog, .hash and .bundle files. A release can't be replaced: use a new id for a new version. Larger releases: tools/cdn-import-release.ts on the server.</p></form>` : html``;
     return html`<h2>Releases</h2><p class="muted">Content players download instead of embedded content. A build uses one only if its row names it.</p>${table}${form}`;
   }
 
@@ -65,12 +65,13 @@ export function cdnRoutes(clients: Clients, store: Store, uploads: UploadSetting
     }
     const select = (cur: string) => html`<select name="platform">${PLATFORMS.map((p) => html`<option value="${p}"${p === cur ? html` selected` : html``}>${p}</option>`)}</select>`;
     // A row naming a release that isn't listed (deleted from disk) keeps its choice, so a save doesn't silently drop it.
-    const releaseSelect = (cur: string) => {
-      const ids = releases.map((r) => r.id);
+    // A row is offered only releases that cover its platform; a new row (no platform yet) is offered all of them.
+    const releaseSelect = (cur: string, platform = "") => {
+      const ids = releases.filter((r) => !platform || r.platforms.includes(platform)).map((r) => r.id);
       if (cur && !ids.includes(cur)) ids.push(cur);
       return html`<select name="release"><option value=""${cur === "" ? html` selected` : html``}>embedded</option>${ids.map((id) => html`<option value="${id}"${id === cur ? html` selected` : html``}>${id}</option>`)}</select>`;
     };
-    const rows = [...c.entries.map((e, i) => html`<tr><td><input name="client" value="${e.client}"></td><td>${select(e.platform)}</td><td><input name="contentVersion" value="${e.contentVersion}" size="42"></td><td>${releaseSelect(e.release ?? "")}</td><td><label><input type="checkbox" name="remove" value="${i}"> remove</label></td></tr>`),
+    const rows = [...c.entries.map((e, i) => html`<tr><td><input name="client" value="${e.client}"></td><td>${select(e.platform)}</td><td><input name="contentVersion" value="${e.contentVersion}" size="42"></td><td>${releaseSelect(e.release ?? "", e.platform)}</td><td><label><input type="checkbox" name="remove" value="${i}"> remove</label></td></tr>`),
       html`<tr><td><input name="client" placeholder="1.15.0"></td><td>${select("")}</td><td><input name="contentVersion" size="42" placeholder="40 hex characters"></td><td>${releaseSelect("")}</td><td class="muted">new row</td></tr>`];
     return page({
       title: "CDN", staff: ctx.staff, csrf: ctx.csrf,

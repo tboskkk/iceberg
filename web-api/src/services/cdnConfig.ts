@@ -13,10 +13,16 @@ export const releaseLoader: ReleaseLoader = (id) => loadRelease(releasesDir(), i
 /** Where the panel leaves uploaded zips for importing (one-time box setup; see docs). */
 export const stagingDir = (): string => process.env.CDN_STAGING_DIR || "/var/lib/iceberg-uploads";
 
-export interface ReleaseSummary { id: string; bundles: number; platforms: string[]; importedAt: string }
+/** platforms are row-platform names (lowercase); catalog is set for an Addressables release. */
+export interface ReleaseSummary { id: string; bundles: number; platforms: string[]; catalog?: string; importedAt: string }
 
 function summarize(r: Release, importedAt: string): ReleaseSummary {
-    return { id: r.id, bundles: Object.keys(r.files).length, platforms: Object.keys(r.manifests).sort(), importedAt };
+    const s: ReleaseSummary = { id: r.id, bundles: Object.keys(r.files).length, platforms: Object.keys(r.manifests).sort(), importedAt };
+    if (r.platforms) {
+        s.platforms = Object.keys(r.platforms).map((p) => p.toLowerCase()).sort();
+        s.catalog = [...new Set(Object.values(r.platforms).map((p) => p.catalog))].join(", ");
+    }
+    return s;
 }
 
 /** Imported releases, newest first. */

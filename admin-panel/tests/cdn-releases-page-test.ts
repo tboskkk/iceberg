@@ -106,6 +106,24 @@ try {
   const cur = rev(await (await s.get("/cdn", "boss@x.com")).text());
   r = await s.post("/cdn/save", "boss@x.com", { enabled: "1", client: ["1.15.0"], platform: ["standalonewindows64"], contentVersion: [CV], release: ["up-1"], import: JSON.stringify([{ client: "1.14.1", platform: "standalonewindows64", contentVersion: CV, release: "up-1" }]), rev: cur });
   check((await r.text()).includes("Added: <code>1.14.1 standalonewindows64"), "import rows may name a release");
+
+  // An Addressables release (per-platform folders): listed with its platforms and catalog, offered only to rows it covers.
+  const HASH = "0123456789abcdef0123456789abcdef";
+  const addr = makeZip([
+    { name: "Android/catalog_1.17.0.bin", data: "cat" },
+    { name: "Android/catalog_1.17.0.hash", data: HASH },
+    { name: "Android/a.bundle", data: "b" },
+  ]);
+  r = await upload("boss@x.com", "addr-1", addr);
+  page = await r.text();
+  check(r.status === 200 && page.includes("addr-1") && page.includes("catalog_1.17.0.bin"), `an Addressables zip imports and the page names its catalog (${r.status})`);
+  page = await (await s.get("/cdn", "boss@x.com")).text();
+  check(/<td>addr-1<\/td><td>3<\/td><td>android<\/td>/.test(page), "the releases table shows the Addressables release's bundle count and platform");
+  const rowFor = (platform: string) => page.split("<tr>").find((x) => x.includes(`<option value="${platform}" selected>`)) ?? "";
+  check(!rowFor("standalonewindows64").includes('value="addr-1"') && rowFor("standalonewindows64").includes('value="up-1"'), "a Windows row isn't offered the Android-only release");
+  const newRow = page.split("<tr>").find((x) => x.includes("new row")) ?? "";
+  check(newRow.includes('value="addr-1"'), "the new-row dropdown offers every release (the platform isn't chosen yet)");
+  check(page.includes("platform folders"), "the upload form describes the Addressables zip");
 } finally {
   await s.stop();
 }
