@@ -26,10 +26,11 @@
   let ladder = null;
   try { const el = document.getElementById("ladder"); if (el) ladder = JSON.parse(el.textContent); } catch { ladder = null; }
   const SEP = " \u2014 ";
+  const hoursText = (h) => h + (Number(h) === 1 ? " hour" : " hours");
   const rungText = (r) => {
     if (!r) return "";
     if (r.outcome === "warn") return "a warning message";
-    if (r.outcome === "ban") return "banned for " + r.hours + " hours";
+    if (r.outcome === "ban") return "banned for " + hoursText(r.hours);
     if (r.outcome === "restricted") return "needs an admin: this form can't send it";
     return r.outcome === "lock" ? "account locked" : "banned until a moderator lifts it";
   };
@@ -53,12 +54,13 @@
     else if (kind === "mute") eff = name + " is muted for " + (form.elements.minutes.value || "?") + " minutes.";
     else if (kind === "warn") eff = name + " gets a warning" + (r && r.rung && r.rung.outcome !== "warn" ? " (this level isn't a warning)" : "") + ".";
     else if (kind === "ban") {
-      if (mode === "custom") { const h = form.elements.hours.value; eff = name + " is banned " + (h === "permanent" ? "until lifted" : "for " + h + " hours") + " and kicked now."; }
-      else eff = r && r.rung ? name + " is " + rungText(r.rung) + (r.rung.outcome === "warn" ? "." : " and kicked now.") : "";
+      if (mode === "custom") { const h = form.elements.hours.value; eff = name + " is banned " + (h === "permanent" ? "until lifted" : "for " + hoursText(h)) + " and kicked now."; }
+      else if (r && r.rung && r.rung.outcome === "warn") eff = "That level is only a warning. Use Warn instead.";
+      else eff = r && r.rung ? name + " is " + rungText(r.rung) + " and kicked now." : "";
     }
     const out = form.querySelector("[data-effect]");
     if (out) out.textContent = eff;
-    const restricted = kind === "ban" && mode !== "custom" && r && r.rung && r.rung.outcome === "restricted";
+    const restricted = kind === "ban" && mode !== "custom" && r && r.rung && (r.rung.outcome === "restricted" || r.rung.outcome === "warn");
     for (const b of form.querySelectorAll("button[type=submit]")) b.disabled = !!restricted;
   };
   for (const form of document.querySelectorAll("form.aform")) {
@@ -78,8 +80,8 @@
     if (chip.dataset.template) {
       const ta = form.elements.reason; const labels = [...form.querySelectorAll("[data-template]")].map((c) => c.dataset.template);
       const cur = ta.value.trim(); const i = cur.indexOf(SEP);
-      const head = i >= 0 ? cur.slice(0, i) : cur;
-      const note = labels.includes(head) ? (i >= 0 ? cur.slice(i + SEP.length) : "") : cur;
+      const lead = labels.filter((l) => cur === l || cur.startsWith(l + SEP) || cur.startsWith(l + " ")).sort((a, b) => b.length - a.length)[0];
+      const note = lead ? cur.slice(lead.length).replace(SEP, "").trim() : cur;
       ta.value = chip.dataset.template + (note ? SEP + note : "");
       ta.focus();
     }
