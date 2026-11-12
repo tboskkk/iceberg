@@ -137,6 +137,17 @@ try {
   check(r.status === 200 && r.json?.lifted === true, "an admin lifts any ban");
   r = await call(admin, "player.unban", "/ban/lift", { swid: "{wm-p5}", reason: R });
   check(r.status === 200 && r.json?.lifted === false, "nothing to lift → lifted false");
+
+  // The ladder as data for the panel's ban form.
+  r = await call(mod, "players.view", "/ladder", {});
+  const trollRungs = r.json?.types?.find((t: any) => t.type === "TROLL");
+  check(r.status === 200 && r.json.types.length === 11 && trollRungs?.min === 1 && trollRungs.rungs.map((x: any) => x.outcome).join() === "warn,ban,ban,ban,permanent" && trollRungs.rungs[1].hours === 12, `/ladder lists the 11 types with outcomes (${JSON.stringify(trollRungs)})`);
+  check(r.json.types.find((t: any) => t.type === "POTENTIAL_PAEDOPHILE").min === 3, "a type's minimum level is given");
+  check(r.json.types.find((t: any) => t.type === "VULNERABLE_PERSON").rungs[2].outcome === "lock", "locks are their own outcome");
+  r = await call(mod, "players.view", "/ladder", { swid: "{wm-p1}" });
+  check(typeof r.json?.suggested?.TROLL === "number" && r.json.suggested.TROLL >= 1, "with a swid, a suggested level per type is added");
+  r = await call(mod, "player.kick", "/ladder", {});
+  check(r.status === 403, "/ladder is signed for players.view only");
 } finally {
   await api.stop();
 }

@@ -21,6 +21,70 @@
     for (const b of e.target.querySelectorAll("button[type=submit], button:not([type])")) { if (!e.defaultPrevented) setTimeout(() => { b.disabled = true; }, 0); }
   });
 
+
+  // Action forms: reason chips, quick values, ban mode, preview + effect line.
+  let ladder = null;
+  try { const el = document.getElementById("ladder"); if (el) ladder = JSON.parse(el.textContent); } catch { ladder = null; }
+  const SEP = " \u2014 ";
+  const rungText = (r) => {
+    if (!r) return "";
+    if (r.outcome === "warn") return "a warning message";
+    if (r.outcome === "ban") return "banned for " + r.hours + " hours";
+    if (r.outcome === "restricted") return "needs an admin: this form can't send it";
+    return r.outcome === "lock" ? "account locked" : "banned until a moderator lifts it";
+  };
+  const rungOf = (form) => {
+    if (!ladder || !form.elements.type) return null;
+    const t = ladder.types.find((x) => x.type === form.elements.type.value);
+    const lv = Number(form.elements.level && form.elements.level.value);
+    return t ? { t, rung: t.rungs[lv - 1] || null, level: lv } : null;
+  };
+  const refresh = (form) => {
+    const kind = form.dataset.kind, name = form.dataset.name || "They";
+    const mode = form.elements.mode && form.elements.mode.value;
+    for (const box of form.querySelectorAll("[data-mode]")) box.hidden = !!mode && box.dataset.mode !== mode;
+    const r = rungOf(form);
+    const prev = form.querySelector("[data-preview]");
+    if (prev) prev.textContent = r ? (r.level < r.t.min ? r.t.type + " starts at level " + r.t.min : "The player sees: " + rungText(r.rung)) : "";
+    let eff = "";
+    if (kind === "kick") eff = name + " is kicked now.";
+    else if (kind === "unmute") eff = name + " can chat again.";
+    else if (kind === "unban") eff = name + "'s ban is lifted.";
+    else if (kind === "mute") eff = name + " is muted for " + (form.elements.minutes.value || "?") + " minutes.";
+    else if (kind === "warn") eff = name + " gets a warning" + (r && r.rung && r.rung.outcome !== "warn" ? " (this level isn't a warning)" : "") + ".";
+    else if (kind === "ban") {
+      if (mode === "custom") { const h = form.elements.hours.value; eff = name + " is banned " + (h === "permanent" ? "until lifted" : "for " + h + " hours") + " and kicked now."; }
+      else eff = r && r.rung ? name + " is " + rungText(r.rung) + (r.rung.outcome === "warn" ? "." : " and kicked now.") : "";
+    }
+    const out = form.querySelector("[data-effect]");
+    if (out) out.textContent = eff;
+    const restricted = kind === "ban" && mode !== "custom" && r && r.rung && r.rung.outcome === "restricted";
+    for (const b of form.querySelectorAll("button[type=submit]")) b.disabled = !!restricted;
+  };
+  for (const form of document.querySelectorAll("form.aform")) {
+    form.addEventListener("input", () => refresh(form));
+    form.addEventListener("change", () => {
+      const sel = form.elements.type;
+      if (sel && ladder && document.activeElement === sel) { const t = ladder.types.find((x) => x.type === sel.value); const s = t && ladder.suggested[t.type]; if (form.elements.level) form.elements.level.value = String(s || (t ? t.min : 1)); }
+      refresh(form);
+    });
+    refresh(form);
+  }
+  document.addEventListener("click", (e) => {
+    const chip = e.target.closest("button.chip");
+    if (!chip) return;
+    const form = chip.closest("form");
+    if (chip.dataset.fill) { const [k, v] = chip.dataset.fill.split("="); if (form.elements[k]) { form.elements[k].value = v; refresh(form); } return; }
+    if (chip.dataset.template) {
+      const ta = form.elements.reason; const labels = [...form.querySelectorAll("[data-template]")].map((c) => c.dataset.template);
+      const cur = ta.value.trim(); const i = cur.indexOf(SEP);
+      const head = i >= 0 ? cur.slice(0, i) : cur;
+      const note = labels.includes(head) ? (i >= 0 ? cur.slice(i + SEP.length) : "") : cur;
+      ta.value = chip.dataset.template + (note ? SEP + note : "");
+      ta.focus();
+    }
+  });
+
   // Live values (Home): SSE → [data-live=key] and the rooms list.
   const live = document.getElementById("live");
   if (!live || !live.dataset.src) return;

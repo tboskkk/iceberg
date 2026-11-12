@@ -6,20 +6,18 @@ import { appendAudit } from "../audit.ts";
 import type { Clients } from "../clients.ts";
 import { doneMessage } from "../done.ts";
 import { addNote, deleteNote, listNotes, NOTE_MAX } from "../notes.ts";
-import { htmlResponse, withHeaders, type RouteCtx, type RouteDef } from "../pipeline.ts";
+import { htmlResponse, type RouteCtx, type RouteDef } from "../pipeline.ts";
 import type { Store } from "../store.ts";
 import { html, playerText, visible, type SafeHtml } from "../web.ts";
 import { when } from "./fmt.ts";
 import { page } from "./layout.ts";
+import { SWID, playerPath, DOWN, redirect, noPlayer } from "./shared.ts";
+import type { Forms } from "./action-forms.ts";
+import { ACTION_OF, type Actions, type Kind } from "../actions.ts";
 
-const SWID = /^\{[0-9A-Za-z-]{1,64}\}$/;
-export const playerPath = (swid: string) => `/players/${encodeURIComponent(swid)}`;
-const DOWN = html`<p class="error">The web API isn't answering. Try again in a moment.</p>`;
-const redirect = (to: string) => withHeaders(new Response(null, { status: 303, headers: { Location: to } }));
+export { playerPath };
 
-const noPlayer = (ctx: RouteCtx) => withHeaders(new Response(page({ title: "Player", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`<p>No such player.</p>` }).toString(), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } }));
-
-export function playerRoutes(clients: Clients, store: Store): { exact: Record<string, RouteDef>; match(method: string, pathname: string): RouteDef | null } {
+export function playerRoutes(clients: Clients, store: Store, forms: Forms, actions: Actions): { exact: Record<string, RouteDef>; match(method: string, pathname: string): RouteDef | null } {
   const ok = (ctx: RouteCtx, a: string) => can(ctx.staff.role, ctx.staff.extras, a);
   const web = (ctx: RouteCtx, method: "GET" | "POST", path: string, body?: unknown) => clients.callWebApi(ctx.actor, "players.view", method, path, body);
 
@@ -71,8 +69,10 @@ export function playerRoutes(clients: Clients, store: Store): { exact: Record<st
     const acts: [string, string, string][] = [["kick", "Kick", "player.kick"], ["mute", p.mute ? "Change mute" : "Mute", "player.mute"], ["warn", "Warn", "player.warn"], ["ban", "Ban", "player.ban"]];
     if (p.mute) acts.push(["unmute", "Lift mute", "player.unmute"]);
     if (p.ban) acts.push(["unban", "Lift ban", "player.unban"]);
-    const actions = mayAct
-      ? html`<div class="actions">${acts.filter(([, , a]) => ok(ctx, a)).map(([k, label]) => html`<a class="btn${k === "ban" ? " danger" : ""}" href="${base}/${k}" data-dialog="dlg-${k}">${label}</a>`)}</div>`
+    const allowed = acts.filter(([, , a]) => ok(ctx, a));
+    const dialogs = mayAct ? await forms.dialogs(ctx, swid, visible(p.displayName || p.username), allowed.map(([k]) => k as Kind)) : html``;
+    const actionBar = mayAct
+      ? html`<div class="actions">${allowed.map(([k, label]) => html`<a class="btn${k === "ban" ? " danger" : ""}" href="${base}/${k}" data-dialog="dlg-${k}">${label}</a>`)}</div>`
       : html`<p class="muted">${self ? "This is your own linked account." : "You can't act on a player of this rank."}</p>`;
 
     const badges = html`<span class="pill">${p.role}</span>${live ? html` <span class="pill ok">Online · ${playerText(live.room)}</span>` : html` <span class="pill">Offline</span>`}${p.ban ? html` <span class="pill bad">Banned</span>` : ""}${p.mute ? html` <span class="pill warn">Muted until ${when(p.mute.until)}</span>` : ""}`;
@@ -83,7 +83,7 @@ export function playerRoutes(clients: Clients, store: Store): { exact: Record<st
     else if (tab === "reports") content = await reportsTab(ctx, swid);
     else content = notesTab(ctx, swid);
 
-    const body = html`<div class="phead"><div><div class="mono muted">${swid}</div><div>${badges}</div></div></div>${actions}${nav}${content}`;
+    const body = html`<div class="phead"><div><div class="mono muted">${swid}</div><div>${badges}</div></div></div>${actionBar}${dialogs}${nav}${content}`;
     return page({ title: visible(p.displayName || p.username), staff: ctx.staff, csrf: ctx.csrf, active: "players", flash: doneMessage(ctx.url.searchParams.get("done")), body });
   }
 
@@ -151,6 +151,20 @@ export function playerRoutes(clients: Clients, store: Store): { exact: Record<st
     },
   };
 
+  const kindRoute = (kind: Kind, method: "GET" | "POST"): RouteDef => ({
+    action: ACTION_OF[kind], method,
+    async run(ctx) {
+      const swid = decodeURIComponent(ctx.url.pathname.split("/")[2] ?? "");
+      if (!SWID.test(swid)) return noPlayer(ctx);
+      if (method === "GET") return forms.page(ctx, swid, kind);
+      const res = await actions.run(kind, ctx, swid);
+      if ("error" in res) return htmlResponse(page({ title: "Not done", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`<p class="error">${res.error}</p><p><a href="${playerPath(swid)}">Back to the player</a></p>` }), res.status);
+      return redirect(`${playerPath(swid)}?done=${res.done}`);
+    },
+  });
+  const kindRoutes = new Map<string, RouteDef>();
+  for (const k of ["kick", "mute", "unmute", "warn", "ban", "unban"] as const) for (const m of ["GET", "POST"] as const) kindRoutes.set(`${m} ${k}`, kindRoute(k, m));
+
   const listRoute: RouteDef = { action: "players.view", method: "GET", run: list };
   const showRoute: RouteDef = { action: "players.view", method: "GET", run: show };
   return {
@@ -161,6 +175,7 @@ export function playerRoutes(clients: Clients, store: Store): { exact: Record<st
       if (method === "GET" && parts.length === 3 && parts[2] !== "search") return showRoute;
       if (method === "POST" && parts.length === 4 && parts[3] === "notes") return addNoteRoute;
       if (method === "POST" && parts.length === 6 && parts[3] === "notes" && parts[5] === "delete") return deleteNoteRoute;
+      if (parts.length === 4 && parts[3] !== undefined && kindRoutes.has(`${method} ${parts[3]}`)) return kindRoutes.get(`${method} ${parts[3]}`)!;
       return null;
     },
   };

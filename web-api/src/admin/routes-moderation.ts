@@ -77,6 +77,26 @@ function banRoute(kind: "ban" | "permanent") {
 }
 
 export const moderationRoutes: RouteTable = {
+  // The ladder as data (types, minimum level, what each level does) for the
+  // panel's ban form; with a swid, also the suggested next level per type.
+  "/ladder": {
+    method: "POST", action: "players.view",
+    run(body, d) {
+      if (body?.swid !== undefined && !isSwid(body.swid)) return bad("swid must be a brace-wrapped id");
+      const types = Object.entries(d.mod.LADDER).map(([type, def]: [string, any]) => ({
+        type, min: def.min,
+        rungs: def.rungs.map((r: any, i: number) => ({
+          level: i + 1,
+          outcome: r === null ? "warn" : r.kind === "lock" ? "lock" : r.hours === null ? "permanent" : "ban",
+          hours: r?.hours ?? null,
+        })),
+      }));
+      const json: any = { types };
+      if (body?.swid !== undefined) json.suggested = Object.fromEntries(types.map((t) => [t.type, d.mod.suggestLevel(body.swid, t.type)]));
+      return { status: 200, json };
+    },
+  },
+
   "/mute": {
     method: "POST", action: "player.mute",
     run(body, d, actor) {
