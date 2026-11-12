@@ -121,15 +121,27 @@ sudo usermod -aG iceberg iceberg-admin      # the panel writes group-writable fi
 
 The panel env (`/etc/iceberg/admin-panel.env`) needs nothing if you keep that
 path (`CDN_UPLOAD_DIR` overrides it; `CDN_UPLOAD_MAX_BYTES` defaults to 100 MB,
-which is also roughly Cloudflare's request limit). The web API env
-(`/etc/iceberg/web-api.env`) takes the same folder as `CDN_STAGING_DIR` if it
-differs. Imported releases live in `web-api/data/cdn-releases`
-(`CDN_RELEASES_DIR` overrides): it must be writable by `iceberg`. If the
-web API unit uses `ProtectSystem=strict`, add both folders to its
-`ReadWritePaths`. Restart `iceberg-admin` after the `usermod` so the panel
-picks up the group. Check with an upload of a tiny test zip before relying
-on it. Larger releases than the cap: copy the folder to the box and run
-`bun tools/cdn-import-release.ts <Export/www> <release-id>` as `iceberg`.
+which is also roughly Cloudflare's request limit). The panel's own
+`StateDirectory=iceberg-admin` already makes the folder writable for it.
+
+The web API unit runs with `ProtectSystem=strict` and `/opt/iceberg` is a
+read-only checkout, so two more things are needed there:
+
+```sh
+# imported releases go in the web API's own state directory
+echo 'CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases' | sudo tee -a /etc/iceberg/web-api.env
+# let the web API delete staged zips (the '-' keeps the unit starting if the folder is missing)
+sudo systemctl edit iceberg-web-api      # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-admin/uploads
+sudo systemctl daemon-reload
+```
+
+`CDN_STAGING_DIR` (web API) only needs setting if you moved the staging
+folder. Restart `iceberg-web-api`, and restart `iceberg-admin` after the
+`usermod` so the panel picks up the group. Check with an upload of a tiny
+test zip before relying on it. Releases larger than the cap: copy the
+export folder to the box and run
+`CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases bun tools/cdn-import-release.ts <Export/www> <release-id>`
+as `iceberg`.
 
 ## Backups
 
