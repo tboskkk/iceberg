@@ -115,8 +115,13 @@ the staged file. Both users must create and delete files in that folder,
 which needs write permission on the folder itself:
 
 ```sh
-sudo install -d -m 2770 -o iceberg-admin -g iceberg /var/lib/iceberg-admin/uploads
-sudo usermod -aG iceberg iceberg-admin      # the panel writes group-writable files
+# A dedicated group that owns only this folder. Don't reuse the `iceberg` group
+# for the panel user: it can traverse /var/lib/iceberg (the game database and
+# backups), which the panel is deliberately kept away from.
+sudo groupadd --system iceberg-uploads
+sudo usermod -aG iceberg-uploads iceberg
+sudo usermod -aG iceberg-uploads iceberg-admin
+sudo install -d -m 2770 -o iceberg-admin -g iceberg-uploads /var/lib/iceberg-admin/uploads
 ```
 
 The panel env (`/etc/iceberg/admin-panel.env`) needs nothing if you keep that
@@ -136,8 +141,8 @@ sudo systemctl daemon-reload
 ```
 
 `CDN_STAGING_DIR` (web API) only needs setting if you moved the staging
-folder. Restart `iceberg-web-api`, and restart `iceberg-admin` after the
-`usermod` so the panel picks up the group. Check with an upload of a tiny
+folder. Restart `iceberg-web-api` and `iceberg-admin` after the `usermod`s so both
+pick up the group. Check with an upload of a tiny
 test zip before relying on it. Releases larger than the cap: copy the
 export folder to the box and run
 `CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases bun tools/cdn-import-release.ts <Export/www> <release-id>`
