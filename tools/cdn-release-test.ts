@@ -106,6 +106,9 @@ try {
     check(vp !== null && readFileSync(vp, "utf8") === "bundle Android", "v2: a listed file resolves");
     check(releaseFilePath(releases, "v2", "Android/x.txt") === null && releaseFilePath(releases, "v2", "Android/../../release.json") === null, "v2: unlisted and traversal give nothing");
     check(loadRelease(releases, "v2")?.platforms?.Android?.hash === HASH, "v2: loadRelease round-trips platforms");
+    const cliV2 = cli(v2src, "cli-2", cliReleases);
+    check(cliV2.exitCode === 0 && /StandaloneLinux64.*catalog_1\.17\.0\.bin/.test(cliV2.stdout.toString()) && /Android.*catalog_1\.17\.0\.bin/.test(cliV2.stdout.toString()), "the CLI imports an Addressables folder and prints each platform's catalog");
+
 
     const refused = (name: string, over: Parameters<typeof fakeAddr>[1], re: RegExp, label: string) => {
         const d = join(root, name); fakeAddr(d, over);

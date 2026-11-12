@@ -60,7 +60,7 @@ for t in tools/*-test.ts; do bun "$t" || break; done
 | `cdn-manifest-test.ts` | The island client's CDN boot files, pure: exact mapping, manifest and directory bodies, the hash names, validation (version equality as the client's `System.Version` sees it, platforms, limits), and ports of the client's `IsEqualTo` and `getFullAssetUrl`. |
 | `cdn-routes-test.ts` | The three CDN routes on a throwaway web API: 404 while off or when the stored value is bad, the mapping → manifest → directory chain, old hashes and other hosts' hashes 404, and the client's matching rules run on the served directory. |
 | `cdn-seed-test.ts` | `cdn-seed-versions.ts` against a throwaway git repo: latest content version per client version, platform filter, CLI output and exit codes, and that it only prints. |
-| `cdn-release-test.ts` | Importing the client generator's `Export/www` tree as a CDN content release: only `.unity3d` files under `ClientBundles` are kept, CRC32s, the manifest bundle per platform from `ClientManifestDirectory.json`, immutable ids, refusals leave nothing behind, safe file lookup, and the `cdn-import-release.ts` CLI. |
+| `cdn-release-test.ts` | Importing a CDN content release (an Addressables update build's platform folders, or the client generator's `Export/www` tree): only `.unity3d` files under `ClientBundles` are kept, CRC32s, the manifest bundle per platform from `ClientManifestDirectory.json`, immutable ids, refusals leave nothing behind, safe file lookup, and the `cdn-import-release.ts` CLI. |
 | `../admin-panel/tests/webapi-cdn-release-test.ts` | Content releases through the real web API: rows naming a missing release are refused, the manifest lists the release's bundles, bundles are served byte for byte (ranged too, empty 404 for anything unlisted or traversal), and stay served while the switch is off. |
 | `party-cache-test.ts` | The game server's party cache against a stub: fails closed, keeps the last state, one log line per outage. |
 | `party-command-test.ts` | `:admin-party` end to end: permissions, replies, name/id/key forms, usage and the logged override. |
@@ -143,10 +143,14 @@ instead of their embedded copies. Build it with the client's
 then import the `Export/www` folder it leaves:
 
 ```sh
-bun tools/cdn-import-release.ts <Export/www> <release-id> [releases-dir]
+bun tools/cdn-import-release.ts <release folder> <release-id> [releases-dir]
 ```
 
 `releases-dir` defaults to `$CDN_RELEASES_DIR`, then `web-api/data/cdn-releases`.
 A release id is immutable once imported. Then give a CDN row that release id;
 rows without one stay embedded. Release files are served from
-`/cdn.disney.io/<release-id>/ClientBundles/...`.
+`/cdn.disney.io/<release-id>/<Platform>/<file>` (an Addressables update build: one
+folder per Unity build target, each with `catalog_<version>.bin|json`, its `.hash` and
+`.bundle` files) or `/cdn.disney.io/<release-id>/ClientBundles/...` (the older
+manifest-bundle layout). Anything else under `/cdn.disney.io` is an empty 404,
+because the client caches any body it is given.

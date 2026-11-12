@@ -146,7 +146,7 @@ Cloudflare's request limit). Restart `iceberg-web-api` and `iceberg-admin`
 afterwards so both pick up the group and the drop-ins. Check with an upload
 of a tiny test zip before relying on it. Releases larger than the cap: copy
 the export folder to the box and run
-`CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases bun tools/cdn-import-release.ts <Export/www> <release-id>`
+`CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases bun tools/cdn-import-release.ts <release folder> <release-id>`
 as `iceberg`.
 
 ## Backups
