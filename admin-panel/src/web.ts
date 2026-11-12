@@ -24,13 +24,17 @@ export function html(strings: TemplateStringsArray, ...values: unknown[]): SafeH
   return new SafeHtml(out);
 }
 
-/** Text a player chose (names, chat, reasons): invisible/control characters shown as escapes, then HTML-escaped. Same rule as tools/mod.ts safe(). */
-export function playerText(s: unknown): SafeHtml {
-  const shown = String(s ?? "").replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => {
+/** Text a player chose, with invisible/control characters shown as escapes (plain string; escape it before it goes in HTML). */
+export function visible(s: unknown): string {
+  return String(s ?? "").replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => {
     const n = c.codePointAt(0)!;
     return n < 0x100 ? `\\x${n.toString(16).padStart(2, "0")}` : `\\u{${n.toString(16)}}`;
   });
-  return new SafeHtml(escapeHtml(shown));
+}
+
+/** Text a player chose (names, chat, reasons): invisible/control characters shown as escapes, then HTML-escaped. Same rule as tools/mod.ts safe(). */
+export function playerText(s: unknown): SafeHtml {
+  return new SafeHtml(escapeHtml(visible(s)));
 }
 
 export function securityHeaders(): Record<string, string> {

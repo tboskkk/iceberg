@@ -12,6 +12,7 @@ import { page, errorPage } from "./pages/layout.ts";
 import { homeBody } from "./pages/home.ts";
 import { moreBody } from "./pages/more.ts";
 import { makeLive } from "./live.ts";
+import { playerRoutes } from "./pages/players.ts";
 import { can } from "../shared/permissions.ts";
 import { meBody } from "./pages/me.ts";
 import { html } from "./web.ts";
@@ -74,7 +75,8 @@ for (const [name, type] of [["Inter-Regular.woff2", "font/woff2"], ["Inter-Mediu
 }
 
 const roleSync = makeRoleSync(clients, store);
-Object.assign(routes, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
+const players = playerRoutes(clients, store);
+Object.assign(routes, players.exact, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
 
 // Disabled staff (incl. emails taken out of PANEL_OWNERS) lose their game
 // role too: now, and every 10 minutes in case a server was down.
@@ -102,7 +104,7 @@ const server = Bun.serve({
   },
   fetch(req) {
     const url = new URL(req.url);
-    const route = routes[`${req.method} ${url.pathname}`] ?? notFound;
+    const route = routes[`${req.method} ${url.pathname}`] ?? players.match(req.method, url.pathname) ?? notFound;
     return pipeline.handle(req, route);
   },
 });
