@@ -14,6 +14,8 @@ import { moreBody } from "./pages/more.ts";
 import { makeLive } from "./live.ts";
 import { playerRoutes } from "./pages/players.ts";
 import { reportRoutes } from "./pages/reports.ts";
+import { filterRoutes } from "./pages/filter.ts";
+import { templateRoutes } from "./pages/templates.ts";
 import { makeActions } from "./actions.ts";
 import { makeForms } from "./pages/action-forms.ts";
 import { can } from "../shared/permissions.ts";
@@ -81,7 +83,8 @@ const roleSync = makeRoleSync(clients, store);
 const actions = makeActions(clients, store);
 const players = playerRoutes(clients, store, makeForms(clients, store, actions), actions);
 const reports = reportRoutes(clients, store, actions);
-Object.assign(routes, players.exact, reports.exact, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
+const filter = filterRoutes(clients, store), templates = templateRoutes(store);
+Object.assign(routes, players.exact, reports.exact, filter.exact, templates.exact, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
 
 // Disabled staff (incl. emails taken out of PANEL_OWNERS) lose their game
 // role too: now, and every 10 minutes in case a server was down.
@@ -109,7 +112,7 @@ const server = Bun.serve({
   },
   fetch(req) {
     const url = new URL(req.url);
-    const route = routes[`${req.method} ${url.pathname}`] ?? players.match(req.method, url.pathname) ?? reports.match(req.method, url.pathname) ?? notFound;
+    const route = routes[`${req.method} ${url.pathname}`] ?? players.match(req.method, url.pathname) ?? reports.match(req.method, url.pathname) ?? filter.match(req.method, url.pathname) ?? templates.match(req.method, url.pathname) ?? notFound;
     return pipeline.handle(req, route);
   },
 });
