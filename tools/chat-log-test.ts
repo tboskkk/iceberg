@@ -71,6 +71,19 @@ try {
   const muted = rows("SELECT status, original FROM chat_log WHERE swid = ? ORDER BY id DESC LIMIT 1", "{CL-1}");
   check(r.status === 200 && muted[0]?.status === "muted" && muted[0]?.original === "muted words", "muted sender is logged as muted, verify behaviour unchanged");
 
+  // Empty text is not logged; one account can't fill the disk.
+  const emptyBefore = rows("SELECT COUNT(*) AS n FROM chat_log")[0].n;
+  r = await verify("{CL-1}", "", 4242);
+  check(r.status === 200 && rows("SELECT COUNT(*) AS n FROM chat_log")[0].n === emptyBefore, "an empty message is not logged");
+  await createPlayer(api.base, api.dbPath, "{CL-3}", "ChatFlood");
+  const statuses = new Set<number>();
+  for (let i = 0; i < 90; i++) statuses.add((await verify("{CL-3}", `flood ${i}`)).status);
+  const floodRows = rows("SELECT COUNT(*) AS n FROM chat_log WHERE swid = ?", "{CL-3}")[0].n;
+  check([...statuses].join() === "200", `every flooded verify still succeeds (${[...statuses]})`);
+  check(floodRows > 0 && floodRows <= 60, `at most 60 rows per account per minute are logged (${floodRows})`);
+  r = await verify("{CL-1}", "someone else can still chat", 4242);
+  check(rows("SELECT COUNT(*) AS n FROM chat_log WHERE swid = ? AND original = ?", "{CL-1}", "someone else can still chat")[0].n === 1, "the cap is per account");
+
   // Logging failure never breaks chat
   run("DROP TABLE chat_log");
   r = await verify("{CL-1}", "after the table is gone", 4242);

@@ -87,7 +87,8 @@ export function chatRoutes(clients: Clients, store: Store): { exact: Record<stri
       const days = await retention(ctx);
       const owner = ctx.staff.role === "owner";
 
-      const hour = new Date(Math.floor(Date.now() / 60_000) * 60_000);
+      // `to` is exclusive, so the default end is the start of the next minute: a message from seconds ago is inside the window.
+      const hour = new Date(Math.ceil((Date.now() + 1) / 60_000) * 60_000);
       const defTo = hour.toISOString().slice(0, 16), defFrom = new Date(hour.getTime() - 3600_000).toISOString().slice(0, 16);
       const form = html`<form method="get" action="/chat" class="stack">
 <label>Room <input name="room" maxlength="64" value="${room}" placeholder="any room"></label>

@@ -55,6 +55,9 @@ try {
   ({ r, t } = await text("/chat"));
   check(r.status === 200 && t.includes('name="from"') && t.includes('name="to"') && t.includes('name="room"') && t.includes('name="q"'), "/chat shows the search form");
   check(audits().length === before + 1, "opening the empty search form is not a chat view (no audit row)");
+  // The default window must include "now": `to` is exclusive, so it has to be after the current minute.
+  const defTo = t.match(/name="to" value="([^"]+)"/)?.[1] ?? "";
+  check(Date.parse(defTo + ":00Z") > Date.now(), `the default To is after now, so a message from seconds ago is found (${defTo})`);
   const q = (o: Record<string, string>) => "/chat?" + new URLSearchParams(o).toString();
   ({ r, t } = await text(q({ from: local(60), to: local(0), room: "Dock" })));
   check(r.status === 200 && t.includes("MARKER4") && !t.includes("MARKER1") && /Muted/.test(t), "search by room");

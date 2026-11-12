@@ -61,6 +61,8 @@ export const chatRoutes: RouteTable = {
       const days = int(body?.days, 1, 365);
       if (days === undefined) return bad("days must be a whole number from 1 to 365");
       d.chat.setRetentionDays(days);
+      // Shortening is usually a privacy decision: rows past the new window go now, not at the next 6-hourly purge.
+      d.chat.purgeChatLog();
       return { status: 200, json: { days } };
     },
   },

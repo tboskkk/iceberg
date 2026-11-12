@@ -82,8 +82,12 @@ try {
   // retention
   r = await admin("POST", "/chat/retention/get", {}, "chat.view");
   check(r.status === 200 && r.json?.days === 30, `retention default 30 (${JSON.stringify(r.json)})`);
+  ins("{cl-old}", "Town", "ancient", "2026-01-01T00:00:00.000Z");
+  check((await admin("POST", "/chat/by-player", { swid: "{cl-old}" }, "chat.view")).json?.rows?.length === 1, "an old row exists before retention is shortened");
   r = await admin("POST", "/chat/retention/set", { days: 14 }, "chat.retention", owner);
   check(r.status === 200 && r.json?.days === 14, "owner sets retention");
+  check((await admin("POST", "/chat/by-player", { swid: "{cl-old}" }, "chat.view")).json?.rows?.length === 0, "shortening retention deletes rows past the new window at once");
+  check((await admin("POST", "/chat/by-player", { swid: "{cl-a}" }, "chat.view")).json?.rows?.length === 100, "rows inside the window stay");
   r = await admin("POST", "/chat/retention/get", {}, "chat.view");
   check(r.json?.days === 14, "the new value is read back");
   for (const days of [0, 366, "7", 30.5, null, -3]) {

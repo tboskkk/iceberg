@@ -20,11 +20,24 @@ const DEFAULT_RETENTION_DAYS = 30;
 const RETENTION_KEY = "chat_log_retention_days";
 const PURGE_BATCH = 1000;
 
+// Verify is a plain authenticated web API call: it needs no game server, so
+// one account could otherwise log hundreds of rows a minute. Past the cap the
+// message is still filtered and signed, just not logged.
+export const MAX_LOGGED_PER_MINUTE = 60;
+const windows = new Map<string, { start: number; count: number }>();
+function underCap(swid: string, now = Date.now()): boolean {
+    if (windows.size > 10_000) for (const [k, w] of windows) if (now - w.start >= 60_000) windows.delete(k);
+    let w = windows.get(swid);
+    if (!w || now - w.start >= 60_000) { w = { start: now, count: 0 }; windows.set(swid, w); }
+    return ++w.count <= MAX_LOGGED_PER_MINUTE;
+}
+
 /** Never throws: a failed insert must not fail the chat verify response. */
 export function recordChat(e: {
     swid: string; username: string; senderSessionId: unknown;
     original: string; shown: string; moderated: boolean; blocked: boolean;
 }): void {
+    if (e.original === "" || !underCap(e.swid)) return;
     try {
         const status: ChatStatus = activeMute(e.swid) ? "muted" : e.blocked ? "blocked" : e.moderated ? "masked" : "sent";
         let place: { room_name: string | null; world: string | null } | null = null;
