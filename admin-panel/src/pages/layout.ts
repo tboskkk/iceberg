@@ -18,6 +18,7 @@ const TABS: { key: NavKey; href: string; label: string; action: string; icon: st
 ];
 // Further pages: listed in the sidebar and on the More page.
 export const MORE_LINKS: { href: string; label: string; action: string }[] = [
+  { href: "/chat", label: "Chat search", action: "chat.view" },
   { href: "/filter", label: "Word filter", action: "filter.view" },
   { href: "/templates", label: "Reason templates", action: "templates.edit" },
   { href: "/staff", label: "Staff", action: "staff.view" },

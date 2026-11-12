@@ -46,8 +46,8 @@ try {
   check(r.status === 200 && t.includes("PgAlice") && t.includes("Online"), "player page shows the name and that they're online");
   for (const a of ["kick", "mute", "warn", "ban"]) check(t.includes(`href="${pu(ALICE)}/${a}"`), `moderator sees the ${a} action`);
   check(!t.includes("Permanent") && !t.includes("/ban/permanent"), "moderator is not offered permanent bans");
-  check(t.includes("Chat (2b)") && /Chat \(2b\)<\/span>|aria-disabled="true"[^>]*>Chat \(2b\)/.test(t), "the Chat (2b) tab is shown disabled");
-  for (const tab of ["history", "reports", "notes"]) check(t.includes(`?tab=${tab}`), `tab ${tab} linked`);
+  check(!t.includes("Chat (2b)") && !t.includes('aria-disabled="true"'), "no disabled Chat (2b) placeholder any more");
+  for (const tab of ["history", "reports", "notes", "chat"]) check(t.includes(`?tab=${tab}`), `tab ${tab} linked`);
   check(!/\sstyle=/i.test(t) && ![...t.matchAll(/<script\b([^>]*)>/gi)].some((m) => !/\bsrc=/.test(m[1]!) && !/application\/json/.test(m[1]!)), "player page is CSP-clean");
 
   // History

@@ -14,6 +14,7 @@ export const DONE = {
   "note-added": "Note added.",
   "note-deleted": "Note deleted.",
   resolved: "Report resolved.",
+  "retention-saved": "Chat retention saved.",
 } as const;
 export type DoneCode = keyof typeof DONE;
 export const doneMessage = (code: string | null): string | null => (code && Object.hasOwn(DONE, code) ? DONE[code as DoneCode] : null);

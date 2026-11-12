@@ -13,6 +13,7 @@ import { when } from "./fmt.ts";
 import { page } from "./layout.ts";
 import { SWID, playerPath, DOWN, redirect, noPlayer } from "./shared.ts";
 import type { Forms } from "./action-forms.ts";
+import { chatTab } from "./chat.ts";
 import { ACTION_OF, type Actions, type Kind } from "../actions.ts";
 
 export { playerPath };
@@ -48,7 +49,7 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
     return page({ title: "Players", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`${form}<h2>Online now</h2>${rows}` });
   }
 
-  const TABS = [["history", "History", "players.view"], ["reports", "Reports", "reports.view"], ["notes", "Notes", "notes.view"]] as const;
+  const TABS = [["history", "History", "players.view"], ["reports", "Reports", "reports.view"], ["notes", "Notes", "notes.view"], ["chat", "Chat", "chat.view"]] as const;
 
   async function show(ctx: RouteCtx): Promise<Response | SafeHtml> {
     const swid = decodeURIComponent(ctx.url.pathname.slice("/players/".length));
@@ -76,12 +77,17 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
       : html`<p class="muted">${self ? "This is your own linked account." : "You can't act on a player of this rank."}</p>`;
 
     const badges = html`<span class="pill">${p.role}</span>${live ? html` <span class="pill ok">Online · ${playerText(live.room)}</span>` : html` <span class="pill">Offline</span>`}${p.ban ? html` <span class="pill bad">Banned</span>` : ""}${p.mute ? html` <span class="pill warn">Muted until ${when(p.mute.until)}</span>` : ""}`;
-    const nav = html`<nav class="tabs" aria-label="Player sections">${tabs.map(([k, label]) => html`<a href="${base}?tab=${k}"${k === tab ? html` class="on" aria-current="page"` : ""}>${label}</a>`)}<span class="tab off" aria-disabled="true">Chat (2b)</span></nav>`;
+    const nav = html`<nav class="tabs" aria-label="Player sections">${tabs.map(([k, label]) => html`<a href="${base}?tab=${k}"${k === tab ? html` class="on" aria-current="page"` : ""}>${label}</a>`)}</nav>`;
 
     let content: SafeHtml = html``;
     if (tab === "history") content = await historyTab(ctx, swid);
     else if (tab === "reports") content = await reportsTab(ctx, swid);
-    else content = notesTab(ctx, swid);
+    else if (tab === "chat") {
+      const chat = await chatTab(clients, store, ctx, swid);
+      // No audit row, no chat: the view is refused.
+      if (chat === null) return htmlResponse(page({ title: "Player", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`<p class="error">The audit log could not be written, so this chat was not shown. Try again.</p><p><a href="${base}">Back to the player</a></p>` }), 500);
+      content = chat;
+    } else content = notesTab(ctx, swid);
 
     const body = html`<div class="phead"><div><div class="mono muted">${swid}</div><div>${badges}</div></div></div>${actionBar}${dialogs}${nav}${content}`;
     return page({ title: visible(p.displayName || p.username), staff: ctx.staff, csrf: ctx.csrf, active: "players", flash: doneMessage(ctx.url.searchParams.get("done")), body });

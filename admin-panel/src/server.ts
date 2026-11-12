@@ -15,6 +15,7 @@ import { makeLive } from "./live.ts";
 import { playerRoutes } from "./pages/players.ts";
 import { reportRoutes } from "./pages/reports.ts";
 import { filterRoutes } from "./pages/filter.ts";
+import { chatRoutes } from "./pages/chat.ts";
 import { templateRoutes } from "./pages/templates.ts";
 import { makeActions } from "./actions.ts";
 import { makeForms } from "./pages/action-forms.ts";
@@ -84,7 +85,8 @@ const actions = makeActions(clients, store);
 const players = playerRoutes(clients, store, makeForms(clients, store, actions), actions);
 const reports = reportRoutes(clients, store, actions);
 const filter = filterRoutes(clients, store), templates = templateRoutes(store);
-Object.assign(routes, players.exact, reports.exact, filter.exact, templates.exact, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
+const chat = chatRoutes(clients, store);
+Object.assign(routes, players.exact, reports.exact, filter.exact, chat.exact, templates.exact, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
 
 // Disabled staff (incl. emails taken out of PANEL_OWNERS) lose their game
 // role too: now, and every 10 minutes in case a server was down.
