@@ -78,3 +78,23 @@ Without JavaScript every action still works from its own page
 (`/players/<swid>/ban` and so on). `static/app.js` adds dialogs, local
 times, reason chips, the ban preview and the live Home view; it writes
 text only (never HTML).
+
+## Chat logs (sub-project 2b)
+
+Room chat is logged by the web API when a message is verified
+(`POST /chat/v1/message/verify`): who, room and world (from the player's
+session), what they typed, what the filter made of it, and a status
+(`sent`, `masked`, `blocked`, `muted`). The log says what was submitted, not
+whether the game server relayed it: a muted player or a chat command can be
+logged and never reach the room. Mix DM threads are not logged.
+
+- **Reading**: the Chat tab on a player's page (their messages) and Chat
+  search under More (room, time window of at most 24 hours, text). Needs
+  `chat.view` (moderator and up). Every page view writes one audit row
+  (`chat.view`: target, query, row count) before any text is shown; if the
+  audit row can't be written the view is refused.
+- **Retention**: 30 days by default, set by the owner on the Chat search
+  page (`chat.retention`, 1-365 days, a reason is required and audited). The
+  web API deletes older rows at startup and every 6 hours.
+- Chat text is player-controlled, so the pages only render it through the
+  escaping template.

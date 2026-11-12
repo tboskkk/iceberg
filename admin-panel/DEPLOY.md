@@ -265,3 +265,27 @@ Order matters because the pieces depend on each other:
 4. **Live check**: player lookup, online list, kick a test account, mute
    and chat, timed ban and login screen, a warning, report resolve, filter
    add and remove, the phone layout.
+
+## Deploying the chat logs (2b)
+
+No game-server change, so **no game restart and nobody is dropped**.
+
+1. **Web API**: normal iceberg deploy, then restart the web API. It adds the
+   `chat_log` table (additive; nothing to migrate) and starts logging room
+   chat at once. The first purge runs at startup and then every 6 hours,
+   using the retention setting (30 days until the owner changes it).
+2. **Admin modules and panel**: `bash admin-panel/deploy-admin.sh --dry-run`,
+   then for real; restart `iceberg-admin` and the web API again for its
+   admin module (the chat read routes). Until the panel is updated the
+   disabled "Chat (2b)" tab stays, and logging still works.
+3. **Live check**: chat in a room as a test account, open the player's Chat
+   tab and Chat search under More, confirm each view shows up in the Audit
+   log, and (owner) change the retention and see it audited.
+
+Backups: `cpi_data.db` backups include chat text, so shortening the
+retention does not remove chat from backups already taken. Prune old
+backups if that matters.
+
+Rollback: restart the previous web API and panel; the `chat_log` table can
+stay (nothing reads it). To drop the stored chat now, run
+`DELETE FROM chat_log;` against the game database with the web API stopped.
