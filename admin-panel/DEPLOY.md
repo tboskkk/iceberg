@@ -247,3 +247,21 @@ The copy isn't atomic, so don't restart a service while it runs. If one
 restarts mid-copy anyway, its admin module logs `[ADMIN] ... failed to
 start` and the service runs as plain iceberg; restart it again once the
 copy is done.
+
+## Deploying the moderation features (2a)
+
+Order matters because the pieces depend on each other:
+
+1. **Iceberg core** (web API: moderation tables and columns, internal
+   endpoints): normal iceberg deploy plus a web API restart. Players stay
+   connected; the old game server keeps working.
+2. **Admin modules and panel**: `bash admin-panel/deploy-admin.sh --dry-run`,
+   then for real; restart `iceberg-admin` and the web API (for its admin
+   module). Until step 3 the panel shows the game parts as unavailable and
+   mutes reach players at their next login.
+3. **Game server** (mute cache and recheck, `:mute` persistence,
+   `connectedAt`, the game listener's new routes): **one restart, which
+   drops everyone online.** Agree the timing first.
+4. **Live check**: player lookup, online list, kick a test account, mute
+   and chat, timed ban and login screen, a warning, report resolve, filter
+   add and remove, the phone layout.

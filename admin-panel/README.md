@@ -45,3 +45,36 @@ The **CDN page** (admins view, owners edit) switches the island client's CDN boo
 Before the first switch-on, check from outside the box that the URL the manifest advertises works: fetch `/__mapping_cpremix_prod.json` and then the manifest it names with the public host, and open the directory URL its `cdnRoot` produces. A wrong scheme or host there (a proxy that doesn't forward `X-Forwarded-Proto` or `Host`) would send every listed build to the forced-upgrade screen until the CDN is turned off.
 
 Deployment: [DEPLOY.md](DEPLOY.md). Tests: `bash admin-panel/tests/run-all.sh`.
+
+## Moderation (sub-project 2a)
+
+Pages (each hidden from roles that can't use it, and refused server-side):
+
+- **Home**: player search, live tiles (online, open reports, active mutes,
+  active bans), rooms by world, recent staff actions (admin and up). The
+  live values come from one shared poller (`src/live.ts`) that runs only
+  while someone watches and cuts off staff who lose access.
+- **Players**: who is online, search, and a player page with History,
+  Reports and Notes tabs. Actions: kick, mute, lift mute, warn, ban, lift
+  ban. Each needs a reason (1-500 characters, from a template chip plus an
+  optional note), shows what will happen, and writes one audit row
+  (`ok`, `partial` when only the live effect was missed, `denied`, `failed`).
+- **Reports**: queue with filters; resolve with a reason, or act on the
+  player from the report (the action resolves it).
+- **More**: word filter and reason templates (admin and up), Staff, CDN,
+  Audit log, Me.
+
+Rules that hold even if the panel is bypassed (both listeners repeat them):
+the target's in-game role must be below the actor's panel rank, never the
+actor's own linked account, moderators ban for at most 72 hours and never
+permanently, a lifted mute needs at least the setter's rank, lifting a ban
+someone else set needs `ban.lift.any`.
+
+Where data lives: bans, mutes, reports, sanctions and the word filter in
+the web API database; staff, audit, notes and reason templates in the
+panel's `admin.db`. Notes and templates never reach a game service.
+
+Without JavaScript every action still works from its own page
+(`/players/<swid>/ban` and so on). `static/app.js` adds dialogs, local
+times, reason chips, the ban preview and the live Home view; it writes
+text only (never HTML).
