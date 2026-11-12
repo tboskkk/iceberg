@@ -14,27 +14,41 @@ import { logSafe } from "../utils/logSafe.ts";
 const router = express.Router();
 
 /**
+ * The report reason from the request body. The real client sends the bare
+ * text (ChatSwearing); a quoted JSON string and {"reason": "..."} are accepted
+ * too. Undefined when there is no usable text.
+ */
+function reasonFrom(body: unknown, rawBody: unknown): string | undefined {
+    if (body !== null && typeof body === 'object' && !Buffer.isBuffer(body)) {
+        const r = (body as { reason?: unknown }).reason;
+        return typeof r === 'string' && r.trim() ? r.trim() : undefined;
+    }
+    const text = (typeof body === 'string' ? body : Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : '').trim();
+    if (!text) return undefined;
+    try {
+        const v = JSON.parse(text);
+        if (typeof v === 'string') return v.trim() || undefined;
+        if (v !== null && typeof v === 'object') {
+            const r = (v as { reason?: unknown }).reason;
+            return typeof r === 'string' && r.trim() ? r.trim() : undefined;
+        }
+    } catch { /* not JSON: the bare text is the reason */ }
+    return text;
+}
+
+/**
  * POST /moderation/v1/report/name/:displayName
  * Report a player
- * 
- * Request: reason (string as JSON body)
+ *
+ * Request: reason as the body (bare text from the real client)
  * Response: 200 OK (empty)
  */
 router.post('/moderation/v1/report/name/:displayName', (req, res) => {
     const { swid, username } = req.player;
     const reportedPlayer = req.params.displayName;
 
-    let reason = req.body;
-    // If body-parser failed (invalid JSON), try to recover the raw body
-    if (typeof reason === 'object' && reason !== null && reason.reason) {
-        reason = reason.reason;
-    } else if (typeof reason === 'string') {
-        // Accept plain string as reason
-    } else if (typeof req.rawBody === 'object' && Buffer.isBuffer(req.rawBody)) {
-        // Try to decode raw body as string (for invalid JSON, e.g. 'ChatSwearing')
-        reason = req.rawBody.toString('utf8');
-    } else {
-        // Invalid body
+    const reason = reasonFrom(req.body, req.rawBody);
+    if (reason === undefined) {
         console.log(`[MODERATION] Invalid report body from ${username}: ${logSafe(req.body)}`);
         return res.status(400).json({ error: 'Invalid report body' });
     }

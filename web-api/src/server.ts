@@ -76,9 +76,12 @@ app.use((req, res, next) => {
 });
 
 // Body parsing - skip for application/mix (encrypted Mix API requests) and encrypted CP requests
-// CPI's report call sends the reason as a bare JSON string ("ChatSwearing"),
-// which the strict parser below rejects with a 400 before the route runs.
-app.use('/moderation/v1/report', express.json({ strict: false }));
+// CPI's report call sends the reason as the bare text ChatSwearing (not even a
+// quoted JSON string) under Content-Type application/json (the client's
+// HttpRequestJsonBodyAttribute sends a string field as-is), so a JSON parser
+// rejects it before the route runs. The route reads it as text and accepts
+// bare text, a JSON string or {"reason": ...} (routes/moderation.ts).
+app.use('/moderation/v1/report', express.text({ type: (req) => !req.headers['x-encryption-key-id'], limit: '8kb' }));
 app.use(express.json({
     type: (req) => {
         const contentType = req.headers['content-type'] || '';
