@@ -15,6 +15,7 @@ import { html } from "./web.ts";
 import { makeRoleSync } from "./role-sync.ts";
 import { staffRoutes } from "./pages/staff.ts";
 import { auditRoutes } from "./pages/audit.ts";
+import { cdnRoutes } from "./pages/cdn.ts";
 
 let cfg;
 try {
@@ -84,7 +85,7 @@ const routes: Record<string, RouteDef> = {
 };
 
 const roleSync = makeRoleSync(clients, store);
-Object.assign(routes, staffRoutes(store, roleSync), auditRoutes(store));
+Object.assign(routes, staffRoutes(store, roleSync), auditRoutes(store), cdnRoutes(clients, store, { dir: cfg.uploadDir, maxBytes: cfg.uploadMaxBytes }));
 
 // Disabled staff (incl. emails taken out of PANEL_OWNERS) lose their game
 // role too: now, and every 10 minutes in case a server was down.

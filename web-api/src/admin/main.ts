@@ -16,6 +16,7 @@ try {
   const dbm: any = await import(dbModule); // creates and migrates the schema first
   const staff: any = await import(`${process.cwd()}/src/utils/staffRoles.ts`);
   const mod: any = await import(`${process.cwd()}/src/services/moderation.ts`);
+  const cdn: any = await import(`${process.cwd()}/src/services/cdnConfig.ts`);
   const db = new Database(process.env.ICEBERG_DB_PATH || `${process.cwd()}/src/cpi_data.db`);
   installRoleLock(db);
   if (!SECRET_OK) console.error("[ADMIN] disabled: ADMIN_PANEL_SECRET missing or short");
@@ -28,6 +29,7 @@ try {
       effectiveRole: staff.effectiveRole,
       isStaffAdmin: staff.isStaffAdmin,
       mod,
+      cdn: { get: cdn.getCdnConfig, set: cdn.setCdnConfig, validate: cdn.validateCdnConfigWithReleases, listReleases: cdn.listReleases, importStaged: cdn.importStagedRelease },
     });
   }
 } catch (err) {

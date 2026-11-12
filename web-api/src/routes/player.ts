@@ -282,6 +282,8 @@ export function buildOtherPlayerData(username, swid, displayName = null) {
             room: activeSession.room_name
         };
         console.log(`[PLAYER] Player ${swid} is ONLINE in room ${activeSession.room_name}`);
+        // For the "is unreachable" card: the client compares this identifier with its own.
+        console.log(`[PLAYER] card location for ${swid}: world=${onlineLocation.world} room=${onlineLocation.room} contentIdentifier=${onlineLocation.contentIdentifier} (session client_version=${activeSession.client_version ?? 'none'})`);
     } else {
         console.log(`[PLAYER] Player ${swid} is OFFLINE (no active session or no room_name)`);
     }

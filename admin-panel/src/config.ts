@@ -13,6 +13,9 @@ export interface PanelConfig {
   dbPath: string;
   webapiUrl: string;
   gameUrl: string;
+  /** Where uploaded CDN release zips are staged for the web API to import (it must be able to read this folder). */
+  uploadDir: string;
+  uploadMaxBytes: number;
   testJwksFile?: string;
 }
 
@@ -35,7 +38,10 @@ export function loadConfig(env: Record<string, string | undefined>): PanelConfig
     dbPath: env.PANEL_DB?.trim() || resolve(import.meta.dir, "../admin.db"),
     webapiUrl: `http://127.0.0.1:${port("WEBAPI_ADMIN_PORT", 8091)}`,
     gameUrl: `http://127.0.0.1:${port("SFS_ADMIN_PORT", 8092)}`,
+    uploadDir: env.CDN_UPLOAD_DIR?.trim() || "/var/lib/iceberg-uploads",
+    uploadMaxBytes: env.CDN_UPLOAD_MAX_BYTES === undefined || env.CDN_UPLOAD_MAX_BYTES === "" ? 100 * 1024 * 1024 : Number(env.CDN_UPLOAD_MAX_BYTES),
   };
+  if (!Number.isInteger(cfg.uploadMaxBytes) || cfg.uploadMaxBytes < 1) problems.push("CDN_UPLOAD_MAX_BYTES must be a positive whole number");
   if (cfg.secret && !/^[0-9a-f]{64,}$/i.test(cfg.secret)) problems.push("ADMIN_PANEL_SECRET must be at least 64 hex characters (openssl rand -hex 32)");
   if (cfg.csrfKey && cfg.csrfKey.length < 32) problems.push("PANEL_CSRF_KEY must be at least 32 characters");
   if (cfg.owners.length === 0) problems.push("PANEL_OWNERS is missing (comma-separated owner emails)");
