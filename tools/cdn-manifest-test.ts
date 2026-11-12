@@ -104,6 +104,17 @@ check(g.h1 !== buildCdnFiles(cfg, "https://play.example").h1 && g.h2 !== buildCd
 const REL2 = { ...REL, files: { ...REL.files, "ClientBundles/android/zzzz.unity3d": { crc: "0000000D" } } };
 check(buildCdnFiles(withRel, "https://play.example", (id) => (id === "test-1" ? REL2 : null)).h1 !== g.h1, "a changed file CRC changes h1");
 
+// An Addressables release: catalog-only rows (url "" and content = the release id).
+const V2 = { id: "v2", files: { "Android/catalog_1.0.bin": { sha256: "aa", size: 1 }, "Android/a.bundle": { sha256: "bb", size: 2 } }, manifests: {}, platforms: { Android: { catalog: "catalog_1.0.bin", hash: "0".repeat(32) } } };
+const v2cfg: CdnConfig = { ...cfg, entries: [{ client: "1.14.1", platform: "android", contentVersion: CV, release: "v2" }, { client: "1.14.1", platform: "standalonelinux64", contentVersion: CV, release: "v2" }] as any };
+const v2g = buildCdnFiles(v2cfg, "https://play.example", (id) => (id === "v2" ? V2 : null));
+const v2dir = JSON.parse(v2g.directory).directory;
+const v2and = v2dir.find((e: any) => e.platform === "android"), v2lin = v2dir.find((e: any) => e.platform === "standalonelinux64");
+check(v2and.content === "v2" && v2and.useEmbeddedContent === false && v2and.url === "", "v2: a covered platform is catalog-only: content = release id, url empty, not embedded");
+check(v2lin.content === "embedded" && v2lin.useEmbeddedContent === true, "v2: a platform the release lacks stays embedded");
+check(Object.keys(JSON.parse(v2g.manifest).paths).join() === "ClientManifestDirectory.json", "v2: release files are not listed in the cpipe manifest");
+check(v2g.h2 !== buildCdnFiles(v2cfg, "https://play.example").h2, "v2: using a release changes the directory hash");
+
 const none = buildCdnFiles(withRel, "https://play.example", () => null);
 check(JSON.parse(none.directory).directory.every((e: any) => e.content === "embedded" && e.url === ""), "a release that can't be loaded falls back to embedded instead of breaking boot");
 check(Object.keys(JSON.parse(none.manifest).paths).join() === "ClientManifestDirectory.json", "…and adds no paths");

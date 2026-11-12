@@ -114,6 +114,17 @@ export interface CdnFiles { h1: string; h2: string; v: number; mapping: string; 
 const hash16 = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 /**
+ * Whether a release has content for a row platform. An Addressables release
+ * has a folder per Unity build target; it matches the row platform by
+ * lowercase name (Android = android, StandaloneLinux64 = standalonelinux64).
+ * A manifest-bundle release lists its platforms in manifests.
+ */
+export function releaseCoversPlatform(r: ReleaseInfo, platform: string): boolean {
+    if (r.platforms) return Object.keys(r.platforms).some((p) => p.toLowerCase() === platform);
+    return !!r.manifests[platform];
+}
+
+/**
  * A row's release, if it can be used: it loads and has a manifest bundle for
  * the row's platform. Otherwise the row stays embedded, so a deleted or
  * damaged release can't break boot.
@@ -121,8 +132,9 @@ const hash16 = (s: string) => createHash("sha256").update(s).digest("hex").slice
 function usableRelease(e: CdnEntry, load: ReleaseLoader | undefined): { release: ReleaseInfo; url: string } | null {
     if (!e.release || !load) return null;
     const release = load(e.release);
-    const url = release?.manifests[e.platform];
-    return release && url ? { release, url } : null;
+    if (!release) return null;
+    if (releaseCoversPlatform(release, e.platform)) return { release, url: release.manifests[e.platform] ?? "" };
+    return null;
 }
 
 export function buildCdnFiles(cfg: CdnConfig, origin: string, loadRelease?: ReleaseLoader): CdnFiles {
@@ -146,7 +158,8 @@ export function buildCdnFiles(cfg: CdnConfig, origin: string, loadRelease?: Rele
     // then filled in. unique stays in, so a republish is a new file name.
     const paths: Record<string, { crc: string; v: string }> = { "ClientManifestDirectory.json": { crc, v: h2 } };
     for (const r of [...used.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
-        for (const name of Object.keys(r.files).sort()) paths[name] = { crc: r.files[name]!.crc, v: r.id };
+        if (r.platforms) continue; // fetched through the Addressables catalog, not the manifest
+        for (const name of Object.keys(r.files).sort()) paths[name] = { crc: r.files[name]!.crc!, v: r.id };
     }
     const body = (version: string, unique: string) => JSON.stringify({
         version, unique, cdnRoot: `${origin}/cdn.disney.io`, url: "", paths,

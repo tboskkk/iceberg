@@ -119,6 +119,20 @@ try {
     refused("r5", { fileName: "a b.bundle" }, /a b\.bundle/, "unsafe file name");
     refused("r6", { stray: true }, /readme\.txt/, "stray file");
     refused("r7", { noCatalog: true }, /catalog/i, "folder with no catalog");
+
+    // Saving a config: a row may only name a release that covers its platform.
+    process.env.ICEBERG_DB_PATH = join(root, "save-check.db");
+    process.env.CDN_RELEASES_DIR = releases;
+    const { validateCdnConfigWithReleases } = await import("../web-api/src/services/cdnConfig.ts");
+    const CVER = "a".repeat(40);
+    const row = (platform: string, release: string) => ({ client: "1.17.0", platform, contentVersion: CVER, release });
+    const okAndroid = validateCdnConfigWithReleases({ enabled: false, entries: [row("android", "v2")] });
+    check(okAndroid.ok, "save: an Android row may use a release with an Android folder");
+    const noWin = validateCdnConfigWithReleases({ enabled: false, entries: [row("standalonewindows64", "v2")] });
+    check(!noWin.ok && /standalonewindows64/.test((noWin as any).error), "save: a Windows row naming that release is refused, naming the platform");
+    check(validateCdnConfigWithReleases({ enabled: false, entries: [row("standalonelinux64", "v2")] }).ok, "save: Linux row accepted (StandaloneLinux64 folder)");
+    check(!validateCdnConfigWithReleases({ enabled: false, entries: [row("android", "missing")] }).ok, "save: unknown release refused");
+    check(validateCdnConfigWithReleases({ enabled: false, entries: [row("android", "test-1")] }).ok, "save: a legacy release still covers its manifest platforms");
 } finally {
     rmSync(root, { recursive: true, force: true });
 }
