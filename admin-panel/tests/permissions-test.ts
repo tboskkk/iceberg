@@ -24,6 +24,8 @@ const MOD: Record<string, [Role, boolean]> = {
   "player.ban.permanent": ["admin", true], "player.unban": ["moderator", true], "ban.lift.any": ["admin", false],
   "reports.view": ["moderator", false], "reports.resolve": ["moderator", true], "notes.view": ["moderator", false],
   "notes.edit": ["moderator", false], "filter.view": ["admin", false], "filter.edit": ["admin", true], "templates.edit": ["admin", false],
+  // Chat logs (sub-project 2b).
+  "chat.view": ["moderator", false], "chat.retention": ["owner", true],
 };
 check(Object.keys(ACTIONS).sort().join() === [...CORE, ...Object.keys(MOD)].sort().join(), `exactly the core + moderation actions (${Object.keys(ACTIONS).sort().join()})`);
 for (const [action, [minRole, reason]] of Object.entries(MOD)) {
@@ -34,6 +36,8 @@ for (const [action, [minRole, reason]] of Object.entries(MOD)) {
 }
 check(can("moderator", ["player.ban.permanent"], "player.ban.permanent") === true, "an extra can grant permanent bans to a moderator");
 check(ACTIONS["player.ban"]!.destructive && ACTIONS["player.ban.permanent"]!.destructive && ACTIONS["filter.edit"]!.destructive, "bans and filter edits are destructive");
+
+check(!can("admin", ["chat.retention"], "chat.retention") && !can("moderator", ["chat.retention"], "chat.retention") && ACTIONS["chat.retention"]!.destructive, "extras can't grant chat.retention; it is destructive");
 
 check(actorRank("moderator") === 1 && actorRank("admin") === 2 && actorRank("owner") === 3, "actor ranks");
 check(targetRank("player") === 0 && targetRank("moderator") === 1 && targetRank("admin") === 2 && targetRank("weird") === 0 && targetRank("toString") === 0, "target ranks, unknown = player");

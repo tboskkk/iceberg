@@ -44,6 +44,10 @@ export const ACTIONS: Record<string, ActionDef> = Object.freeze(Object.assign(Ob
   def("filter.view", "admin"),
   def("filter.edit", "admin", true, true),
   def("templates.edit", "admin"),
+  // Chat logs (sub-project 2b). Reading is audited by the panel; the
+  // retention window is owner-only because shortening it deletes evidence.
+  def("chat.view", "moderator"),
+  def("chat.retention", "owner", true, true),
 ])));
 
 // Panel role → players.role in the game. The game has no owner role.

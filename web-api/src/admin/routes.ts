@@ -9,6 +9,7 @@ import type { Actor } from "../../../admin-panel/shared/signing.ts";
 import { playerRoutes } from "./routes-players.ts";
 import { moderationRoutes } from "./routes-moderation.ts";
 import { reportRoutes } from "./routes-reports.ts";
+import { chatRoutes } from "./routes-chat.ts";
 
 const GAME_ROLES = new Set(["player", "moderator", "admin"]);
 
@@ -20,6 +21,8 @@ export interface WebApiDeps {
   isStaffAdmin(username: string): boolean;
   /** The server's own services/moderation.ts (same module instance). */
   mod: typeof import("../services/moderation.ts");
+  /** The server's own services/chatLog.ts (same module instance). */
+  chat: typeof import("../services/chatLog.ts");
   cdn: CdnStore;
 }
 
@@ -76,7 +79,7 @@ const roleRoutes: RouteTable = {
 
 export function startAdminListener(secret: string, port: number, deps: WebApiDeps): http.Server {
   const bound: Record<string, Route> = {};
-  const routes: RouteTable = { ...roleRoutes, ...playerRoutes, ...moderationRoutes, ...reportRoutes };
+  const routes: RouteTable = { ...roleRoutes, ...playerRoutes, ...moderationRoutes, ...reportRoutes, ...chatRoutes };
   for (const [path, r] of Object.entries(routes)) bound[path] = { method: r.method, action: r.action, run: (body, actor) => r.run(body, deps, actor) };
   Object.assign(bound, cdnRoutes(deps.cdn));
   return startSignedListener("web-api", secret, port, bound);
