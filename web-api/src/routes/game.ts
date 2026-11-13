@@ -312,9 +312,11 @@ router.get('/game/v1/rooms', (req, res) => {
     
     console.log(`[GET ROOMS] language=${language}, worlds=${worlds}, rooms=${rooms}, limit=${limit}`);
     
-    // Parse world and room filters
-    const worldFilter = worlds ? worlds.split(',').map(w => w.trim()).filter(isWorldName) : AVAILABLE_WORLDS;
-    const roomFilter = rooms ? rooms.split(',').map(r => r.trim()).filter(isRoomName) : AVAILABLE_ROOMS;
+    // Parse world and room filters. They're client text: repeats collapse and
+    // each list is capped (200 worlds, as the population lists; 50 rooms, the
+    // client has 12), so one request can't ask for millions of rooms.
+    const worldFilter = worlds ? [...new Set(worlds.split(',').map(w => w.trim()).filter(isWorldName))].slice(0, 200) : AVAILABLE_WORLDS;
+    const roomFilter = rooms ? [...new Set(rooms.split(',').map(r => r.trim()).filter(isRoomName))].slice(0, 50) : AVAILABLE_ROOMS;
     const resultLimit = limit ? parseInt(limit) : 0;
     const clientVersion = clientVersionOf(req);
     const contentIdentifier = buildContentIdentifier(clientVersion);
@@ -323,6 +325,7 @@ router.get('/game/v1/rooms', (req, res) => {
     // lands in the first world (in AVAILABLE_WORLDS order) with space, and an
     // empty list is the client's "no rooms" error.
     const cap = roomCap();
+    const occupancy = db.getPublicRoomOccupancy(clientVersion);
 
     // Build RoomIdentifier list
     const roomIdentifiers = [];
@@ -334,7 +337,7 @@ router.get('/game/v1/rooms', (req, res) => {
             if (resultLimit > 0 && roomIdentifiers.length >= resultLimit) {
                 break;
             }
-            if (db.countRoomOccupants(world, room, '', clientVersion) >= cap) continue;
+            if ((occupancy.get(`${world}\n${room}`) ?? 0) >= cap) continue;
 
             roomIdentifiers.push({
                 world: world,

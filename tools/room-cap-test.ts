@@ -152,4 +152,47 @@ async function outcome(r: Response): Promise<string> {
   }
 }
 
+// ---- Squatting and oversized room lists (security review fixes) ----
+{
+  const api = await startWebApi({ env: { ROOM_CAP: "3", ALLOW_SWID_AUTH: "1" } });
+  try {
+    // A player is in one room at a time: joining another room drops their
+    // unconfirmed joins elsewhere, so accounts that join every room and never
+    // connect can't hold a place in each of them.
+    const squatters = [await player(api), await player(api), await player(api)];
+    for (const q of squatters) await joinRoom(api, q, "Iceberg");
+    const late = await player(api);
+    check(await outcome(await joinRoom(api, late, "Iceberg")) === "full", "three unconfirmed joins fill Iceberg/Town");
+    for (const q of squatters) await joinRoom(api, q, "Alpine");
+    check(await outcome(await joinRoom(api, late, "Iceberg")) === "200", "joining another room frees a player's unconfirmed place");
+    const pending = sql(api, "SELECT COUNT(*) n FROM player_sessions WHERE swid = ? AND confirmed = 0", squatters[0])[0].n;
+    check(pending === 1, `a player keeps one unconfirmed join at most (${pending})`);
+
+    // A confirmed join is a live connection: it stays until that connection closes.
+    const live = await player(api);
+    await joinRoom(api, live, "Blizzard");
+    sql(api, "UPDATE player_sessions SET confirmed = 1 WHERE swid = ?", live);
+    await joinRoom(api, live, "Glacier");
+    const blizzard = sql(api, "SELECT COUNT(*) n FROM player_sessions WHERE swid = ? AND world = 'Blizzard'", live)[0].n;
+    check(blizzard === 1, "a confirmed session is not dropped by a new join");
+
+    // The worlds/rooms filters are client text: repeats collapse and the
+    // lists are capped, so one request can't ask for millions of rooms.
+    const viewer = await player(api);
+    const t0 = performance.now();
+    // 1,500 repeats keeps the URL under the 16 KB header limit (past it the
+    // server answers 431 before the route runs).
+    const r = await fetch(`${api.base}/game/v1/rooms?language=en&worlds=${"Summit,".repeat(1500)}Summit&rooms=Beach,Beach,Beach`, { headers: basic(viewer) });
+    const list = (await r.json()) as any[];
+    check(list.length === 1 && list[0].world === "Summit", `repeated filters give one result (${list.length})`);
+    const manyRooms = Array.from({ length: 300 }, (_, i) => `Room${i}`).join(",");
+    const capped = (await (await fetch(`${api.base}/game/v1/rooms?language=en&worlds=Summit&rooms=${manyRooms}`, { headers: basic(viewer) })).json()) as any[];
+    check(capped.length <= 50, `the rooms filter is capped (${capped.length} results for 300 names)`);
+    check(performance.now() - t0 < 2000, `oversized filters answer quickly (${(performance.now() - t0).toFixed(0)} ms)`);
+  } finally {
+    logs.push(api.logs());
+    await api.stop();
+  }
+}
+
 finish(logs.join("\n"));

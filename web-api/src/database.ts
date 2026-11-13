@@ -1101,6 +1101,11 @@ function registerPlayerSession(swid, sessionId, roomName, world = null, instance
     }
     
     console.log(`[DB] registerPlayerSession: Registering session ${sessionId} for ${swid} (${player.username}) in room ${roomName}`);
+    // A player is in one room at a time. Their earlier joins that never
+    // connected are dropped, so an account can't hold an unconfirmed place in
+    // every room against the room cap (countRoomOccupants). A confirmed join
+    // is a live connection and stays until the game server reports it closed.
+    db.prepare('DELETE FROM player_sessions WHERE swid = ? AND confirmed = 0 AND session_id != ?').run(swid, sessionId);
     db.prepare(`
         INSERT OR REPLACE INTO player_sessions (session_id, swid, username, room_name, world, instance_id, client_version, last_activity, created_at, confirmed)
         VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
@@ -1296,6 +1301,21 @@ function countRoomOccupants(world, roomName, instanceId, clientVersion, excludeS
     `).get(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, world, roomName, instanceId || '',
         config.content.clientVersion, clientVersion, excludeSwid ?? '');
     return row?.count ?? 0;
+}
+
+/**
+ * countRoomOccupants for every public room at once (instance ''), keyed
+ * `${world}\n${room}`, for one client version. One query for a whole room
+ * list, so the list's length doesn't set the number of queries.
+ */
+function getPublicRoomOccupancy(clientVersion) {
+    const rows = db.prepare(`
+        SELECT world, room_name AS room, COUNT(DISTINCT swid) AS count FROM player_sessions
+        WHERE ${ONLINE_SQL} AND world IS NOT NULL AND room_name IS NOT NULL
+          AND COALESCE(instance_id, '') = '' AND COALESCE(client_version, ?) = ?
+        GROUP BY world, room_name
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
+    return new Map(rows.map((row) => [`${row.world}\n${row.room}`, row.count]));
 }
 
 /**
@@ -2987,6 +3007,7 @@ export {
     getActiveSessionsByRoom,
     getActiveSessionsByWorldAndRoom,
     countRoomOccupants,
+    getPublicRoomOccupancy,
     playerIdentityExists,
     getAllPlayers,
     
