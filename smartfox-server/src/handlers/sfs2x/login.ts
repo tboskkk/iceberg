@@ -1,20 +1,33 @@
 import net from "node:net";
 import { SFSObjectWriter, SFSArrayWriter, encodePacket, type SFSObjectData } from "../../sfs-wire.ts";
 import { getUtfString, getSFSObject, extractRawJsonValue, fitsBytes, isOutfitJson, MAX_NAME_BYTES } from "../../wire-helpers.ts";
-import { JOIN_DELAY_MS, ALLOW_UNSIGNED_LOGIN } from "../../config.ts";
+import { JOIN_DELAY_MS, ALLOW_UNSIGNED_LOGIN, ROOM_CAP, ROOM_CAP_HEADROOM } from "../../config.ts";
 import { checkJoinSignature } from "../../join-signature.ts";
 import { sendWorldObjectsSnapshot } from "../../world-objects.ts";
 import { sendConsumableItemsSnapshot } from "../consumables.ts";
 import { sendRoomItemsSnapshot } from "../../party-games/room-items.ts";
 import { ensureRoomLobbies } from "../../party-games/lobby.ts";
 import { ensureRoomPlaygrounds } from "../../island-targets/playground.ts";
-import { getByRoomExcluding } from "../../session-registry.ts";
+import { getByRoomExcluding, roomOccupancy } from "../../session-registry.ts";
 import { buildUserVariablesArray } from "../../user-variables.ts";
 import { restoreTransientData } from "../../transient-data.ts";
 import { buildProximityUserEntry, sendExistingOccupantsToJoiner, announceJoinerWhenPlaced } from "../proximity.ts";
 import type { HandlerContext } from "../context.ts";
 import { logSafe } from "../../log-safe.ts";
 import { reportSessionStarted } from "../../webapi-client.ts";
+
+// Login response: id, un, pi, rs, zn, rl, p. Real SFS2X sends an empty room
+// list here.
+function loginResponse(userId: number, userName: string, zoneName: string) {
+  return encodePacket(0, 1, new SFSObjectWriter()
+    .putInt("id", userId)
+    .putUtfString("un", userName)
+    .putShort("pi", 0)
+    .putShort("rs", 0)
+    .putUtfString("zn", zoneName)
+    .putSFSArray("rl", new SFSArrayWriter())
+    .putSFSObject("p", new SFSObjectWriter()));
+}
 
 // RequestType.Login = 1. Params: {zn, un, pw, p: {joinRoomData: <JSON text>}}.
 // joinRoomData decides the room and the player's appearance. It's the web
@@ -78,6 +91,21 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
     const outfit = extractRawJsonValue(joinRoomDataStr, "outfit");
     if (isOutfitJson(outfit)) session.outfitJson = outfit;
   }
+
+  // Room ceiling (config.ts ROOM_CAP + ROOM_CAP_HEADROOM). The login itself
+  // succeeds, then the join fails with SFS error 20 ("Room {0} is full"),
+  // which the client turns into ROOM_FULL: it closes its connection and
+  // retries the room in another world. session.roomName stays the default,
+  // so this player is never in the room; the close reports the web API
+  // session ended. The caller doesn't register a refused login.
+  if (roomOccupancy(roomName) >= ROOM_CAP + ROOM_CAP_HEADROOM) {
+    ctx.send(loginResponse(session.userId, session.userName, zoneName));
+    ctx.send(encodePacket(0, 4, new SFSObjectWriter().putShort("ec", 20).putUtfStringArray("ep", [roomName])));
+    console.log(`[${new Date().toISOString()}] ${ctx.peer} - room full: refused ${logSafe(session.userName)} into ${logSafe(roomName)} (${roomOccupancy(roomName)} in it, ceiling ${ROOM_CAP + ROOM_CAP_HEADROOM})`);
+    setTimeout(() => socket.destroy(), 2000);
+    return false;
+  }
+
   session.roomName = roomName;
   // The client also sends p.transientData, but that copy is unsigned; the
   // server restores its own.
@@ -101,7 +129,7 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
       .putBool(false) // isHidden
       .putBool(false) // isPasswordProtected
       .putShort(userCount)
-      .putShort(100) // maxUsers
+      .putShort(ROOM_CAP) // maxUsers
       .putSFSArray(new SFSArrayWriter()) // variables
       .onlyFor("sfs3", (w) => w.putBool(false)) // isAudioStreamingAllowed
       .putShort(0) // spectatorCount
@@ -111,17 +139,7 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
       .putFloatArray([900, 900, 900]); // HigherMapLimit
   }
 
-  // Login response: id, un, pi, rs, zn, rl, p. Real SFS2X sends an empty
-  // room list here.
-  const loginResponseParams = new SFSObjectWriter()
-    .putInt("id", session.userId)
-    .putUtfString("un", session.userName)
-    .putShort("pi", 0)
-    .putShort("rs", 0)
-    .putUtfString("zn", zoneName)
-    .putSFSArray("rl", new SFSArrayWriter())
-    .putSFSObject("p", new SFSObjectWriter());
-  ctx.send(encodePacket(0, 1, loginResponseParams));
+  ctx.send(loginResponse(session.userId, session.userName, zoneName));
   console.log(`[${new Date().toISOString()}] ${ctx.peer} <- login response (id=${session.userId}, zn=${logSafe(zoneName)}, un=${logSafe(session.userName)})`);
   // The join is now a live connection (reported again when it closes). A
   // signed login's session id is the web API's own; an unsigned one's is

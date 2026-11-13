@@ -23,7 +23,7 @@
 //
 // Decoded types: NULL, BOOL, BYTE, SHORT, INT, LONG, FLOAT, DOUBLE,
 // UTF_STRING, TEXT, SHORT_STRING, SFS_OBJECT, SFS_ARRAY, FLOAT_ARRAY,
-// INT_ARRAY, VECTOR2, VECTOR3. Add others as needed.
+// INT_ARRAY, UTF_STRING_ARRAY, VECTOR2, VECTOR3. Add others as needed.
 
 export type Protocol = "sfs2x" | "sfs3";
 
@@ -39,6 +39,7 @@ export const enum SFSDataType {
   UTF_STRING = 8,
   INT_ARRAY = 12,
   FLOAT_ARRAY = 14,
+  UTF_STRING_ARRAY = 16,
   SFS_ARRAY = 17,
   SFS_OBJECT = 18,
   SHORT_STRING = 19, // SFS3 only
@@ -129,6 +130,7 @@ export type SFSValue =
   | { type: SFSDataType.UTF_STRING; value: string }
   | { type: SFSDataType.INT_ARRAY; value: number[] }
   | { type: SFSDataType.FLOAT_ARRAY; value: number[] }
+  | { type: SFSDataType.UTF_STRING_ARRAY; value: string[] }
   | { type: SFSDataType.SFS_ARRAY; value: SFSValue[] }
   | { type: SFSDataType.SFS_OBJECT; value: SFSObjectData }
   | { type: SFSDataType.VARIABLE_TYPE; value: VariableKind };
@@ -294,6 +296,21 @@ function decodeValue(buf: Buffer, offset: number, protocol: Protocol, depth: num
       }
       return { value: { type, value: values }, next: pos };
     }
+    // UTF_STRING_ARRAY: count(2,BE, signed) + count * [length(2,BE) + UTF-8]
+    // (the client's DefaultSFSDataSerializer).
+    case SFSDataType.UTF_STRING_ARRAY: {
+      const count = buf.readInt16BE(pos);
+      if (count < 0) throw new Error(`negative UTF_STRING_ARRAY size ${count}`);
+      pos += 2;
+      const values: string[] = [];
+      for (let i = 0; i < count; i++) {
+        const len = buf.readUInt16BE(pos);
+        pos += 2;
+        values.push(buf.toString("utf8", pos, pos + len));
+        pos += len;
+      }
+      return { value: { type, value: values }, next: pos };
+    }
     // SFS_ARRAY: count(2,BE) + count * [type(1) + value], no keys.
     case SFSDataType.SFS_ARRAY: {
       const count = buf.readUInt16BE(pos);
@@ -355,6 +372,21 @@ function encodeFloatArray(values: number[]): Buffer {
   b.writeUInt16BE(values.length, 1);
   values.forEach((v, i) => b.writeFloatBE(v, 3 + i * 4));
   return b;
+}
+
+// Layout: type(1) + count(2,BE) + count * [length(2,BE) + UTF-8], the same in
+// SFS2X and SFS3. The client reads a join error's params ("ep") this way.
+function encodeUtfStringArray(values: string[]): Buffer {
+  const header = Buffer.alloc(3);
+  header[0] = SFSDataType.UTF_STRING_ARRAY;
+  header.writeInt16BE(values.length, 1);
+  const parts = values.map((s) => {
+    const strBuf = Buffer.from(s, "utf8");
+    const len = Buffer.alloc(2);
+    len.writeUInt16BE(strBuf.length, 0);
+    return Buffer.concat([len, strBuf]);
+  });
+  return Buffer.concat([header, ...parts]);
 }
 
 function encodeIntArray(values: number[]): Buffer {
@@ -420,6 +452,8 @@ export function encodeSFSValue(v: SFSValue, protocol: Protocol): Buffer {
       return encodeFloatArray(v.value);
     case SFSDataType.INT_ARRAY:
       return encodeIntArray(v.value);
+    case SFSDataType.UTF_STRING_ARRAY:
+      return encodeUtfStringArray(v.value);
     case SFSDataType.SFS_ARRAY: {
       const parts = v.value.map((item) => encodeSFSValue(item, protocol));
       return Buffer.concat([encodeContainerHeader(SFSDataType.SFS_ARRAY, v.value.length), ...parts]);
@@ -475,6 +509,10 @@ export class SFSObjectWriter {
 
   putIntArray(key: string, values: number[]): this {
     return this.put(key, () => encodeIntArray(values));
+  }
+
+  putUtfStringArray(key: string, values: string[]): this {
+    return this.put(key, () => encodeUtfStringArray(values));
   }
 
   putSFSObject(key: string, nested: SFSObjectWriter): this {

@@ -38,6 +38,18 @@ export const MAX_CONNECTIONS = Number(process.env.SFS_MAX_CONNECTIONS ?? 2000);
 // of their own; when it's full the busiest address's oldest gives way, so a flood of
 // connections that never log in can't keep real players out.
 export const MAX_PENDING_LOGINS = Number(process.env.SFS_MAX_PENDING_LOGINS ?? 200);
+// Room population. The web API refuses joins past ROOM_CAP (its own copy of
+// the variable); this server refuses a login past ROOM_CAP +
+// ROOM_CAP_HEADROOM with SFS join error 20, a backstop for anything the web
+// API's count misses. A crowded room costs a send to every occupant per move,
+// so this keeps any one room from stalling the server.
+const intEnv = (name: string, fallback: number, min: number): number => {
+  const raw = process.env[name];
+  const n = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : NaN;
+  return Number.isSafeInteger(n) && n >= min ? n : fallback;
+};
+export const ROOM_CAP = intEnv("ROOM_CAP", 100, 1);
+export const ROOM_CAP_HEADROOM = intEnv("ROOM_CAP_HEADROOM", 20, 0);
 export const MAX_CONNECTS_PER_IP_PER_MIN = Number(process.env.SFS_MAX_CONNECTS_PER_IP_PER_MIN ?? 60);
 // Reverse proxies in front of the WebSocket ports (e.g. 1 for Caddy or
 // nginx). For WebSocket connections from loopback, the per-address limits

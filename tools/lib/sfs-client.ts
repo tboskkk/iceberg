@@ -52,6 +52,10 @@ export class GameClient {
   updates: { u: number; vars: Record<string, unknown>; at: number }[] = [];
   /** Proximity (a=30) player adds, with the position each avatar is placed at. */
   added: { id: number; pos: number[] | undefined }[] = [];
+  /** Proximity (a=30) user-left ids ("m"). */
+  removed: number[] = [];
+  /** Every JoinRoom (c=0, a=4) reply's params: the join push, or a join error ("ec"/"ep"). */
+  joinReplies: SFSObjectData[] = [];
   /** Sent as X-CP-Client-Version on web API calls when set, as the real client does. */
   clientVersion?: string;
   /** The world (the client's "server") to join; players in different worlds never share a room. */
@@ -132,6 +136,8 @@ export class GameClient {
       const c = env.c?.value as number, a = env.a?.value as number;
       const p = (env.p?.type === SFSDataType.SFS_OBJECT ? env.p.value : {}) as SFSObjectData;
       if (c === 0 && a === 1 && p.id) this.myId = p.id.value as number;
+      if (c === 0 && a === 4) this.joinReplies.push(p);
+      if (c === 0 && a === 30 && p.m?.type === SFSDataType.INT_ARRAY) this.removed.push(...(p.m.value as number[]));
       if (c === 1 && a === 13) this.ext.push({ cmd: p.c?.value as string, p: (p.p?.value ?? {}) as SFSObjectData });
       if (c === 0 && a === 30 && p.p?.type === SFSDataType.SFS_ARRAY) {
         for (const u of p.p.value as SFSValue[]) {
