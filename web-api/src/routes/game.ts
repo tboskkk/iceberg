@@ -23,6 +23,23 @@ import lots from "../../data/lots.json";
 import { logSafe } from "../utils/logSafe.ts";
 import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts";
 import { roomCap, populationScaleFor } from "../utils/roomCap.ts";
+import { effectiveRole } from "../utils/staffRoles.ts";
+
+/** Moderators and admins get into a full room (to moderate a crowd). */
+function isCapExempt(swid) {
+    const row = db.getPlayerIdentityAndRole(swid);
+    if (!row) return false;
+    const role = effectiveRole(row.username, row.role);
+    return role === 'moderator' || role === 'admin';
+}
+
+/**
+ * ErrorResponse code 1000 is CP_ROOM_FULL. For a room the client retries the
+ * same room without a world (GET /game/v1/rooms picks one with space); for
+ * an igloo it shows its igloo-full prompt. Not 401: the client treats that
+ * as an expired token.
+ */
+const roomFull = (res) => res.status(409).json({ code: 1000 });
 
 // ========== CONSTANTS ==========
 
@@ -359,6 +376,14 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     const playerIdentity = db.getPlayerBySwid(swid);
     const displayName = playerIdentity?.displayName || username;
 
+    // The count and registerPlayerSession below run without an await in
+    // between (bun:sqlite is synchronous), so two joins can't both take the
+    // room's last place.
+    if (!isCapExempt(swid) && db.countRoomOccupants(world, room, '', clientVersion, swid) >= roomCap()) {
+        console.log(`[JOIN ROOM] ${displayName} refused: ${room} in ${world} is full (client ${clientVersion})`);
+        return roomFull(res);
+    }
+
     console.log(`[JOIN ROOM] ${displayName} (swid=${swid}) joining ${room} in ${world} (client ${clientVersion})`);
 
     // Save session for SFS2X file-based integration
@@ -442,12 +467,21 @@ router.post('/game/v1/igloos/language/:language/players', (req, res) => {
     
     // Use "Igloo" as the world name for igloos
     let iglooWorld = 'Igloo';
-    
+
+    // A full igloo refuses visitors (the client shows its igloo-full
+    // prompt); the owner and staff always get in. No await between this
+    // count and registerPlayerSession.
+    const clientVersion = clientVersionOf(req);
+    if (iglooOwnerId !== swid && !isCapExempt(swid)
+        && db.countRoomOccupants('Igloo', iglooZoneName, iglooOwnerId, clientVersion, swid) >= roomCap()) {
+        console.log(`[JOIN IGLOO] ${displayName} refused: igloo of ${logSafe(iglooOwnerId)} is full`);
+        return roomFull(res);
+    }
+
     // Save session for SFS2X file-based integration
     saveSessionForUser(username, sessionId, iglooZoneName);
-    
+
     // Register session in database
-    const clientVersion = clientVersionOf(req);
     db.registerPlayerSession(swid, sessionId, iglooZoneName, 'Igloo', iglooOwnerId, clientVersion);
 
     // Load player data

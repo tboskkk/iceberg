@@ -1282,6 +1282,23 @@ function getActiveSessionsByWorldAndRoom(clientVersion) {
 }
 
 /**
+ * Players online in one game-server room: a world, room and instance (an
+ * igloo's owner; '' for public rooms) for one client version. Counts players,
+ * not join rows, so a player who joined twice takes one place; excludeSwid
+ * leaves out the player asking, so re-joining a room you're in never counts
+ * yourself against the cap (utils/roomCap.ts).
+ */
+function countRoomOccupants(world, roomName, instanceId, clientVersion, excludeSwid = null) {
+    const row = db.prepare(`
+        SELECT COUNT(DISTINCT swid) AS count FROM player_sessions
+        WHERE ${ONLINE_SQL} AND world = ? AND room_name = ? AND COALESCE(instance_id, '') = ?
+          AND COALESCE(client_version, ?) = ? AND swid != ?
+    `).get(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, world, roomName, instanceId || '',
+        config.content.clientVersion, clientVersion, excludeSwid ?? '');
+    return row?.count ?? 0;
+}
+
+/**
  * Check if a player identity exists
  */
 function playerIdentityExists(swid) {
@@ -2969,6 +2986,7 @@ export {
     getRoomPopulationAcrossWorlds,
     getActiveSessionsByRoom,
     getActiveSessionsByWorldAndRoom,
+    countRoomOccupants,
     playerIdentityExists,
     getAllPlayers,
     

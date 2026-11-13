@@ -3,9 +3,11 @@
 // room-full retry routed to the first world with space. Each section runs
 // its own throwaway web API, so one section's full rooms never leak into
 // the next.
+import { Database } from "bun:sqlite";
 import { startWebApi, makeChecker, type WebApi } from "./lib/harness.ts";
 import { createPlayer } from "./lib/mix-client.ts";
 import { roomCap, populationScaleFor } from "../web-api/src/utils/roomCap.ts";
+import lots from "../web-api/data/lots.json";
 
 const { check, finish } = makeChecker();
 const logs: string[] = [];
@@ -22,6 +24,23 @@ function joinRoom(api: WebApi, swid: string, world = "Iceberg", room = "Town", h
   return fetch(`${api.base}/game/v1/worlds/${world}/language/en/rooms/${room}/players`, {
     method: "POST", headers: { ...basic(swid), ...headers }, body: "{}",
   });
+}
+function joinIgloo(api: WebApi, swid: string, lot: string, owner: string) {
+  return fetch(`${api.base}/game/v1/igloos/language/en/players`, {
+    method: "POST", headers: basic(swid), body: JSON.stringify({ name: lot, instanceId: owner }),
+  });
+}
+/** Runs SQL on the test web API's database. */
+function sql(api: WebApi, query: string, ...params: any[]): any[] {
+  const d = new Database(api.dbPath);
+  try { return d.query(query).all(...params) as any[]; } finally { d.close(); }
+}
+const usernameOf = (api: WebApi, swid: string) => sql(api, "SELECT username FROM player_identity WHERE swid = ?", swid)[0].username as string;
+/** Status of a join, plus whether its body is exactly CP_ROOM_FULL. */
+async function outcome(r: Response): Promise<string> {
+  if (r.status !== 409) { await r.body?.cancel(); return String(r.status); }
+  const body = await r.json().catch(() => null);
+  return JSON.stringify(body) === JSON.stringify({ code: 1000 }) ? "full" : `409 ${JSON.stringify(body)}`;
 }
 
 // ---- Task 1: the cap setting and the population bars ----
@@ -44,6 +63,61 @@ function joinRoom(api: WebApi, swid: string, world = "Iceberg", room = "Town", h
     const pops: any = await (await fetch(`${api.base}/game/v1/roomPopulation/Iceberg`, { headers: basic(swids[0]!) })).json();
     const town = pops.roomPopulations.find((p: any) => p.identifier.zoneId.name === "Town");
     check(town?.populationScaled === 5, `3 players in Town at ROOM_CAP=3 shows FIVE (${town?.populationScaled})`);
+  } finally {
+    logs.push(api.logs());
+    await api.stop();
+  }
+}
+
+// ---- Task 2: the gate on room and igloo joins ----
+{
+  const env = { ROOM_CAP: "3", ALLOW_SWID_AUTH: "1" };
+  const api = await startWebApi({ env });
+  try {
+    const [A, B, C, D] = [await player(api), await player(api), await player(api), await player(api)];
+    const abc = [await outcome(await joinRoom(api, A)), await outcome(await joinRoom(api, B)), await outcome(await joinRoom(api, C))];
+    check(abc.join() === "200,200,200", `three players fill Iceberg/Town at cap 3 (${abc})`);
+    check(await outcome(await joinRoom(api, D)) === "full", "the 4th join is refused with 409 {code:1000}");
+    check(sql(api, "SELECT COUNT(*) n FROM player_sessions WHERE swid = ?", D)[0].n === 0, "the refused join registered no session");
+    check(await outcome(await joinRoom(api, A)) === "200", "a player already in the room can join it again");
+    const dAgain = [await outcome(await joinRoom(api, D)), await outcome(await joinRoom(api, D))];
+    check(dAgain.join() === "full,full", `retries stay refused (${dAgain})`);
+
+    // One player joining twice takes one place, not two. (Review Focus 2)
+    const [E, F, G, H] = [await player(api), await player(api), await player(api), await player(api)];
+    await joinRoom(api, E, "Alpine"); await joinRoom(api, E, "Alpine");
+    const efgh = [await outcome(await joinRoom(api, F, "Alpine")), await outcome(await joinRoom(api, G, "Alpine")), await outcome(await joinRoom(api, H, "Alpine"))];
+    check(efgh.join() === "200,200,full", `a double join counts once: F, G in, H refused (${efgh})`);
+
+    // Staff get past the cap.
+    sql(api, "UPDATE players SET role = 'moderator' WHERE username = ?", usernameOf(api, D));
+    check(await outcome(await joinRoom(api, D)) === "200", "a moderator joins the full room");
+    const S = await player(api);
+    await api.restart({ ...env, STAFF_ADMINS: usernameOf(api, S) });
+    check(await outcome(await joinRoom(api, S)) === "200", "a STAFF_ADMINS admin joins the full room");
+
+    // Joins that never connected stop counting after 60 s.
+    const W = await player(api);
+    check(await outcome(await joinRoom(api, W)) === "full", "Iceberg/Town is full before the old joins age out");
+    sql(api, "UPDATE player_sessions SET confirmed = 0, created_at = datetime('now', '-61 seconds') WHERE swid IN (?, ?, ?)", A, B, C);
+    check(await outcome(await joinRoom(api, W)) === "200", "unconfirmed joins over 60 s old free their places");
+
+    // Rooms are per client version. (Review Focus 4)
+    const X = await player(api);
+    check(await outcome(await joinRoom(api, X)) === "full", "Iceberg/Town is full again for the default version");
+    check(await outcome(await joinRoom(api, X, "Iceberg", "Town", { "X-CP-Client-Version": "1.14.0" })) === "200", "another client version's Town has room");
+
+    // Igloos: capped per owner; the owner always gets in. (Review Focus 3)
+    const lot = Object.keys(lots)[0]!;
+    const [O, P] = [await player(api), await player(api)];
+    for (const owner of [O, P]) sql(api, "INSERT OR REPLACE INTO igloo_data (username, visibility) VALUES (?, 2)", usernameOf(api, owner));
+    const visitors = [await player(api), await player(api), await player(api), await player(api)];
+    const igl = [];
+    for (const v of visitors) igl.push(await outcome(await joinIgloo(api, v, lot, O)));
+    check(igl.join() === "200,200,200,full", `O's igloo takes 3 visitors, refuses the 4th (${igl})`);
+    check(await outcome(await joinIgloo(api, O, lot, O)) === "200", "the owner gets into their own full igloo");
+    check(await outcome(await joinIgloo(api, D, lot, O)) === "200", "a moderator gets into a full igloo");
+    check(await outcome(await joinIgloo(api, visitors[3]!, lot, P)) === "200", "another owner's igloo of the same lot has room");
   } finally {
     logs.push(api.logs());
     await api.stop();
