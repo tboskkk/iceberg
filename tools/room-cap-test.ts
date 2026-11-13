@@ -124,4 +124,32 @@ async function outcome(r: Response): Promise<string> {
   }
 }
 
+// ---- Task 3: the room-full retry goes to the first world with space ----
+{
+  const api = await startWebApi({ env: { ROOM_CAP: "3", ALLOW_SWID_AUTH: "1" } });
+  try {
+    const viewer = await player(api);
+    const rooms = async (query: string) => {
+      const r = await fetch(`${api.base}/game/v1/rooms?language=en&${query}`, { headers: basic(viewer) });
+      return ((await r.json()) as any[]).map((x) => `${x.world}/${x.zoneId.name}`);
+    };
+    const fill = async (world: string, n: number) => { for (let i = 0; i < n; i++) await joinRoom(api, await player(api), world); };
+
+    await fill("Iceberg", 3);
+    const next = await rooms("rooms=Town&limit=1");
+    check(next.join() === "Alpine/Town", `with Iceberg's Town full, the retry gets Alpine (${next})`);
+    check(await outcome(await joinRoom(api, await player(api), next[0]!.split("/")[0])) === "200", "a join to the world it returned succeeds");
+    check((await rooms("worlds=Glacier&rooms=Town")).join() === "Glacier/Town", "an explicit world filter still returns a world with space");
+    check((await rooms("rooms=Beach&limit=1")).join() === "Iceberg/Beach", "other rooms are unaffected by Town being full");
+
+    await fill("Alpine", 2); await fill("Blizzard", 3); await fill("Glacier", 3); await fill("Summit", 3);
+    const none = await rooms("rooms=Town&limit=1");
+    check(none.length === 0, `with Town full in every world the list is empty (${none})`);
+    check((await rooms("worlds=Glacier&rooms=Town")).length === 0, "a full world in the filter is left out");
+  } finally {
+    logs.push(api.logs());
+    await api.stop();
+  }
+}
+
 finish(logs.join("\n"));

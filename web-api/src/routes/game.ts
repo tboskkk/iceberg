@@ -316,7 +316,13 @@ router.get('/game/v1/rooms', (req, res) => {
     const worldFilter = worlds ? worlds.split(',').map(w => w.trim()).filter(isWorldName) : AVAILABLE_WORLDS;
     const roomFilter = rooms ? rooms.split(',').map(r => r.trim()).filter(isRoomName) : AVAILABLE_ROOMS;
     const resultLimit = limit ? parseInt(limit) : 0;
-    const contentIdentifier = buildContentIdentifier(clientVersionOf(req));
+    const clientVersion = clientVersionOf(req);
+    const contentIdentifier = buildContentIdentifier(clientVersion);
+    // A room-full join is retried through here without a world, and the
+    // client joins the first result, so full rooms are left out: the retry
+    // lands in the first world (in AVAILABLE_WORLDS order) with space, and an
+    // empty list is the client's "no rooms" error.
+    const cap = roomCap();
 
     // Build RoomIdentifier list
     const roomIdentifiers = [];
@@ -328,7 +334,8 @@ router.get('/game/v1/rooms', (req, res) => {
             if (resultLimit > 0 && roomIdentifiers.length >= resultLimit) {
                 break;
             }
-            
+            if (db.countRoomOccupants(world, room, '', clientVersion) >= cap) continue;
+
             roomIdentifiers.push({
                 world: world,
                 language: languageInt,
