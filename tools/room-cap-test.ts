@@ -165,8 +165,23 @@ async function outcome(r: Response): Promise<string> {
     check(await outcome(await joinRoom(api, late, "Iceberg")) === "full", "three unconfirmed joins fill Iceberg/Town");
     for (const q of squatters) await joinRoom(api, q, "Alpine");
     check(await outcome(await joinRoom(api, late, "Iceberg")) === "200", "joining another room frees a player's unconfirmed place");
-    const pending = sql(api, "SELECT COUNT(*) n FROM player_sessions WHERE swid = ? AND confirmed = 0", squatters[0])[0].n;
-    check(pending === 1, `a player keeps one unconfirmed join at most (${pending})`);
+    const pending = sql(api, "SELECT COUNT(*) n FROM player_sessions WHERE swid = ? AND confirmed = 0 AND created_at > datetime('now', '-60 seconds')", squatters[0])[0].n;
+    check(pending === 1, `only a player's latest unconfirmed join counts (${pending})`);
+
+    // An earlier join's signed token can still be used to connect. When it is,
+    // the game server confirms that join and it counts again, so a superseded
+    // join can't put a player in a room the cap doesn't see.
+    const hopper = await player(api);
+    const firstJoin = await (await joinRoom(api, hopper, "Summit", "Beach")).text();
+    const firstSession = Number(firstJoin.match(/"sessionId"\s*:\s*(\d+)/)![1]);
+    await joinRoom(api, hopper, "Glacier", "Beach");
+    await joinRoom(api, await player(api), "Summit", "Beach");
+    await joinRoom(api, await player(api), "Summit", "Beach");
+    const started = await (await fetch(`${api.base}/api/internal/session-started`, {
+      method: "POST", headers: api.internalHeaders(), body: JSON.stringify({ sessionId: firstSession }),
+    })).json() as any;
+    check(started.known === true, "connecting with a superseded join's token finds its session");
+    check(await outcome(await joinRoom(api, await player(api), "Summit", "Beach")) === "full", "and that player counts against the room again");
 
     // A confirmed join is a live connection: it stays until that connection closes.
     const live = await player(api);
@@ -182,7 +197,7 @@ async function outcome(r: Response): Promise<string> {
     const t0 = performance.now();
     // 1,500 repeats keeps the URL under the 16 KB header limit (past it the
     // server answers 431 before the route runs).
-    const r = await fetch(`${api.base}/game/v1/rooms?language=en&worlds=${"Summit,".repeat(1500)}Summit&rooms=Beach,Beach,Beach`, { headers: basic(viewer) });
+    const r = await fetch(`${api.base}/game/v1/rooms?language=en&worlds=${"Summit,".repeat(1500)}Summit&rooms=Diving,Diving,Diving`, { headers: basic(viewer) });
     const list = (await r.json()) as any[];
     check(list.length === 1 && list[0].world === "Summit", `repeated filters give one result (${list.length})`);
     const manyRooms = Array.from({ length: 300 }, (_, i) => `Room${i}`).join(",");

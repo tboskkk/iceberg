@@ -1102,10 +1102,13 @@ function registerPlayerSession(swid, sessionId, roomName, world = null, instance
     
     console.log(`[DB] registerPlayerSession: Registering session ${sessionId} for ${swid} (${player.username}) in room ${roomName}`);
     // A player is in one room at a time. Their earlier joins that never
-    // connected are dropped, so an account can't hold an unconfirmed place in
-    // every room against the room cap (countRoomOccupants). A confirmed join
-    // is a live connection and stays until the game server reports it closed.
-    db.prepare('DELETE FROM player_sessions WHERE swid = ? AND confirmed = 0 AND session_id != ?').run(swid, sessionId);
+    // connected stop counting (dated past SESSION_CONNECT_GRACE), so an
+    // account can't hold an unconfirmed place in every room against the room
+    // cap (countRoomOccupants). They're kept, not deleted: such a join's
+    // signed token still works, and if it's used the game server's
+    // session-started confirms the row and it counts again. A confirmed join
+    // is a live connection and is left alone.
+    db.prepare("UPDATE player_sessions SET created_at = datetime('now', '-1 day') WHERE swid = ? AND confirmed = 0 AND session_id != ?").run(swid, sessionId);
     db.prepare(`
         INSERT OR REPLACE INTO player_sessions (session_id, swid, username, room_name, world, instance_id, client_version, last_activity, created_at, confirmed)
         VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
