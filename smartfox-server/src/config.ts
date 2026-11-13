@@ -50,6 +50,9 @@ const intEnv = (name: string, fallback: number, min: number): number => {
 };
 export const ROOM_CAP = intEnv("ROOM_CAP", 100, 1);
 export const ROOM_CAP_HEADROOM = intEnv("ROOM_CAP_HEADROOM", 20, 0);
+// How often the live sessions are reported to the WebAPI (session-heartbeat.ts),
+// well inside its 12 h online window. 0 turns it off.
+export const SESSION_HEARTBEAT_MS = intEnv("SFS_SESSION_HEARTBEAT_MS", 600_000, 0);
 export const MAX_CONNECTS_PER_IP_PER_MIN = Number(process.env.SFS_MAX_CONNECTS_PER_IP_PER_MIN ?? 60);
 // Reverse proxies in front of the WebSocket ports (e.g. 1 for Caddy or
 // nginx). For WebSocket connections from loopback, the per-address limits

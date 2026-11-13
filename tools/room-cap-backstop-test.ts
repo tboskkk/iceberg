@@ -11,6 +11,8 @@ import crypto from "node:crypto";
 import { Database } from "bun:sqlite";
 import { startWebApi, makeChecker } from "./lib/harness.ts";
 import { startGameServer, GameClient, sleep } from "./lib/sfs-client.ts";
+import { createPlayer } from "./lib/mix-client.ts";
+const createPlayerForJoin = (api: { base: string; dbPath: string }, swid: string) => createPlayer(api.base, api.dbPath, swid, swid.replace(/\W/g, ""));
 import { SFSObjectWriter, encodePacket, tryReadHeader, decodeSFSObject, SFSDataType } from "../smartfox-server/src/sfs-wire.ts";
 
 const { check, finish } = makeChecker();
@@ -39,9 +41,7 @@ try {
   const [c1, c2, c3, c4] = clients as [GameClient, GameClient, GameClient, GameClient];
   check([c1, c2, c3].every((c) => c.joinReplies[0] && !c.joinReplies[0].ec), "the first three logins join the room");
   check(c4.joinReplies[0]?.ec?.value === 20, `the 4th login gets join error 20 (${JSON.stringify(c4.joinReplies[0]?.ec)})`);
-  const roomName = JSON.parse(await (await fetch(`${api.base}/game/v1/worlds/Alpine/language/en/rooms/Town/players`, {
-    method: "POST", headers: { Authorization: "Basic " + btoa("{CEIL-1}:x"), "Content-Type": "application/json" }, body: "{}",
-  })).text()).data.room;
+  const roomName = (c1.joinReplies[0]?.r?.value as any[])?.[1]?.value; // the room array's name
   check(JSON.stringify(c4.joinReplies[0]?.ep?.value) === JSON.stringify([roomName]), `ep carries the room name (${JSON.stringify(c4.joinReplies[0]?.ep?.value)})`);
   const maxUsers = (c1.joinReplies[0]?.r?.value as any[])?.[7]?.value;
   check(maxUsers === 3, `the room advertises maxUsers = ROOM_CAP (${maxUsers})`);
@@ -60,6 +60,28 @@ try {
   // Nobody in the room ever saw the refused player. (Review Focus 5)
   check([c1, c2, c3].every((c) => !c.added.some((a) => a.id === c4.myId)), "no occupant was shown the refused avatar");
   check([c1, c2, c3].every((c) => !c.removed.includes(c4.myId)), "no occupant got a user-left for it");
+
+  // The refusal is reported to the web API, which then treats the room as
+  // full, so the client's world-less retry can't be sent back into it (the
+  // web API's own count here is far below its cap of 1000).
+  const asViewer = { Authorization: "Basic " + btoa("{CEIL-1}:x"), "Content-Type": "application/json" };
+  let listed: any[] = [{}];
+  for (let i = 0; i < 30 && listed.length > 0; i++) {
+    listed = (await (await fetch(`${api.base}/game/v1/rooms?language=en&worlds=Alpine&rooms=Town`, { headers: asViewer })).json()) as any[];
+    if (listed.length > 0) await sleep(100);
+  }
+  check(listed.length === 0, "after a ceiling refusal the room-full retry no longer gets that room");
+  await createPlayerForJoin(api, "{CEIL-6}");
+  const sixth = await fetch(`${api.base}/game/v1/worlds/Alpine/language/en/rooms/Town/players`, {
+    method: "POST", headers: { Authorization: "Basic " + btoa("{CEIL-6}:x"), "Content-Type": "application/json" }, body: "{}",
+  });
+  check(sixth.status === 409, `and a new join to it is refused by the web API too (${sixth.status})`);
+  const beach = (await (await fetch(`${api.base}/game/v1/rooms?language=en&worlds=Alpine&rooms=Beach`, { headers: asViewer })).json()) as any[];
+  check(beach.length === 1, "other rooms in that world are unaffected");
+  const noSecret = await fetch(`${api.base}/api/internal/room-full`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: "Alpine:en:Beach::1.13.0;live;x;NONE" }),
+  });
+  check(noSecret.status === 403, `room-full needs the internal secret (${noSecret.status})`);
 
   const c5 = new GameClient(api, gs.port, "{CEIL-5}", "Ceil5", "Beach");
   await c5.connect();

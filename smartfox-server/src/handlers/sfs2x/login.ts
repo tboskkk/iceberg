@@ -14,7 +14,7 @@ import { restoreTransientData } from "../../transient-data.ts";
 import { buildProximityUserEntry, sendExistingOccupantsToJoiner, announceJoinerWhenPlaced } from "../proximity.ts";
 import type { HandlerContext } from "../context.ts";
 import { logSafe } from "../../log-safe.ts";
-import { reportSessionStarted } from "../../webapi-client.ts";
+import { reportSessionStarted, reportRoomFull } from "../../webapi-client.ts";
 
 // Login response: id, un, pi, rs, zn, rl, p. Real SFS2X sends an empty room
 // list here.
@@ -102,6 +102,8 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
     ctx.send(loginResponse(session.userId, session.userName, zoneName));
     ctx.send(encodePacket(0, 4, new SFSObjectWriter().putShort("ec", 20).putUtfStringArray("ep", [roomName])));
     console.log(`[${new Date().toISOString()}] ${ctx.peer} - room full: refused ${logSafe(session.userName)} into ${logSafe(roomName)} (${roomOccupancy(roomName)} in it, ceiling ${ROOM_CAP + ROOM_CAP_HEADROOM})`);
+    // The web API's count must not send the client's retry back here.
+    void reportRoomFull(roomName);
     setTimeout(() => socket.destroy(), 2000);
     return false;
   }

@@ -5,7 +5,8 @@
  * Routes are organized into separate modules for maintainability.
  */
 
-import { logUrl } from "./utils/logSafe.ts";
+import { logUrl, logSafe } from "./utils/logSafe.ts";
+import { markRoomFull, parseRoomName } from "./utils/roomCap.ts";
 import express from "express";
 import * as db from "./database.ts";
 import config from "./config.ts";
@@ -223,6 +224,37 @@ app.post('/api/internal/session-ended', express.json(), (req, res) => {
     if (!Number.isSafeInteger(sessionId)) return res.status(400).json({ error: 'Missing or invalid sessionId' });
     db.deleteSession(sessionId);
     console.log(`[INTERNAL-API] Session ${sessionId} ended`);
+    res.json({ success: true });
+});
+
+/**
+ * POST /api/internal/sessions-alive
+ * The game server's periodic list of its live connections (joinRoomData
+ * sessionIds): their confirmed sessions are refreshed so they keep counting
+ * as online (room cap, friends) however long they last. Body: { sessionIds }.
+ */
+app.post('/api/internal/sessions-alive', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const ids = req.body?.sessionIds;
+    if (!Array.isArray(ids) || ids.length > 10_000 || !ids.every((id) => Number.isSafeInteger(id))) {
+        return res.status(400).json({ error: 'sessionIds must be up to 10,000 integers' });
+    }
+    res.json({ success: true, refreshed: db.touchConfirmedSessions(ids) });
+});
+
+/**
+ * POST /api/internal/room-full
+ * The game server refused a login into this room (its room ceiling), so the
+ * room counts as full here for a minute and the client's room-full retry is
+ * sent elsewhere instead of back into it. Body: { room } (the signed room
+ * name, world:language:room:instance:content).
+ */
+app.post('/api/internal/room-full', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const parsed = parseRoomName(req.body?.room);
+    if (!parsed) return res.status(400).json({ error: 'Missing or invalid room' });
+    markRoomFull(parsed.world, parsed.room, parsed.instanceId, parsed.clientVersion);
+    console.log(`[INTERNAL-API] Room ${logSafe(parsed.world)}/${logSafe(parsed.room)} marked full by the game server`);
     res.json({ success: true });
 });
 

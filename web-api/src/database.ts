@@ -1140,6 +1140,19 @@ function cleanupExpiredSessions() {
     db.prepare("DELETE FROM player_sessions WHERE last_activity < datetime('now', ?)").run(SESSION_ONLINE_WINDOW);
 }
 
+/**
+ * The game server's periodic list of its live connections: their confirmed
+ * sessions get a fresh last_activity, so a long session doesn't age out of
+ * SESSION_ONLINE_WINDOW while the player is still connected. A session the
+ * game server stops reporting still ages out. Returns rows refreshed.
+ */
+function touchConfirmedSessions(sessionIds) {
+    const stmt = db.prepare('UPDATE player_sessions SET last_activity = CURRENT_TIMESTAMP WHERE session_id = ? AND confirmed = 1');
+    let changed = 0;
+    db.transaction(() => { for (const id of sessionIds) changed += stmt.run(id).changes; })();
+    return changed;
+}
+
 /** The game server saw the login of this join: it is online until the connection closes. */
 function confirmSession(sessionId) {
     return db.prepare('UPDATE player_sessions SET confirmed = 1 WHERE session_id = ?').run(sessionId).changes > 0;
@@ -3001,6 +3014,7 @@ export {
     cleanupExpiredSessions,
     deleteSession,
     confirmSession,
+    touchConfirmedSessions,
     clearAllSessions,
     getSession,
     getActiveSessionBySwid,

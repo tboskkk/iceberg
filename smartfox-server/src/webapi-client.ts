@@ -230,6 +230,40 @@ export async function reportSessionStarted(sessionId: string): Promise<void> {
   }
 }
 
+// The sessions still connected here (session-heartbeat.ts), so the WebAPI
+// keeps them online however long they last.
+export async function reportSessionsAlive(sessionIds: number[]): Promise<void> {
+  if (sessionIds.length === 0) return;
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/sessions-alive`, {
+      method: "POST",
+      headers: internalHeaders(),
+      body: JSON.stringify({ sessionIds }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) console.log(`[${new Date().toISOString()}] webapi-client: sessions-alive failed with status ${res.status}`);
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: sessions-alive request failed: ${(err as Error).message}`);
+  }
+}
+
+// Tells the WebAPI this room refused a login (the ROOM_CAP + headroom
+// ceiling), so it treats the room as full for a minute and the client's
+// room-full retry isn't sent straight back into it.
+export async function reportRoomFull(roomName: string): Promise<void> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/room-full`, {
+      method: "POST",
+      headers: internalHeaders(),
+      body: JSON.stringify({ room: roomName }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) console.log(`[${new Date().toISOString()}] webapi-client: room-full failed with status ${res.status}`);
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: room-full request failed: ${(err as Error).message}`);
+  }
+}
+
 // At startup: connections from before this process are gone and their close
 // was never reported, so the WebAPI forgets all sessions. Retried, since the
 // WebAPI may still be starting (both restart together on a deploy).

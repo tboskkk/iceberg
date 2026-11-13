@@ -22,7 +22,7 @@ import { signJoin } from "../utils/joinSignature.ts";
 import lots from "../../data/lots.json";
 import { logSafe } from "../utils/logSafe.ts";
 import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts";
-import { roomCap, populationScaleFor } from "../utils/roomCap.ts";
+import { roomCap, populationScaleFor, isMarkedFull } from "../utils/roomCap.ts";
 import { effectiveRole } from "../utils/staffRoles.ts";
 
 /** Moderators and admins get into a full room (to moderate a crowd). */
@@ -337,7 +337,7 @@ router.get('/game/v1/rooms', (req, res) => {
             if (resultLimit > 0 && roomIdentifiers.length >= resultLimit) {
                 break;
             }
-            if ((occupancy.get(`${world}\n${room}`) ?? 0) >= cap) continue;
+            if ((occupancy.get(`${world}\n${room}`) ?? 0) >= cap || isMarkedFull(world, room, '', clientVersion)) continue;
 
             roomIdentifiers.push({
                 world: world,
@@ -389,7 +389,8 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     // The count and registerPlayerSession below run without an await in
     // between (bun:sqlite is synchronous), so two joins can't both take the
     // room's last place.
-    if (!isCapExempt(swid) && db.countRoomOccupants(world, room, '', clientVersion, swid) >= roomCap()) {
+    if (!isCapExempt(swid) && (isMarkedFull(world, room, '', clientVersion)
+        || db.countRoomOccupants(world, room, '', clientVersion, swid) >= roomCap())) {
         console.log(`[JOIN ROOM] ${displayName} refused: ${room} in ${world} is full (client ${clientVersion})`);
         return roomFull(res);
     }
@@ -483,7 +484,8 @@ router.post('/game/v1/igloos/language/:language/players', (req, res) => {
     // count and registerPlayerSession.
     const clientVersion = clientVersionOf(req);
     if (iglooOwnerId !== swid && !isCapExempt(swid)
-        && db.countRoomOccupants('Igloo', iglooZoneName, iglooOwnerId, clientVersion, swid) >= roomCap()) {
+        && (isMarkedFull('Igloo', iglooZoneName, iglooOwnerId, clientVersion)
+            || db.countRoomOccupants('Igloo', iglooZoneName, iglooOwnerId, clientVersion, swid) >= roomCap())) {
         console.log(`[JOIN IGLOO] ${displayName} refused: igloo of ${logSafe(iglooOwnerId)} is full`);
         return roomFull(res);
     }

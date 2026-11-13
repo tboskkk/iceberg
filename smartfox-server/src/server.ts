@@ -28,6 +28,7 @@ import { register, unregister } from "./session-registry.ts";
 import { resolveIdentity } from "./account.ts";
 import { startNotifyListener } from "./notify-listener.ts";
 import { kickBanned, startBanWatch } from "./ban-watch.ts";
+import { startSessionHeartbeat } from "./session-heartbeat.ts";
 import { closeOlderConnections } from "./single-session.ts";
 import { refreshAppearance } from "./appearance.ts";
 import { startPartyRefresh } from "./parties.ts";
@@ -386,5 +387,6 @@ export function startServer(): void {
   void resetSessions();
   startNotifyListener();
   startBanWatch();
+  startSessionHeartbeat();
   if (process.env.PARTY_REFRESH !== "off") startPartyRefresh();
 }

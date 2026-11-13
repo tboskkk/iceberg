@@ -59,7 +59,8 @@ bun run start:supervised
 | `SFS_MAX_CONNECTIONS` | `2000` | Logged-in players; further logins are closed. `0` turns it off. |
 | `SFS_MAX_PENDING_LOGINS` | `200` | Connections still logging in, kept apart from the cap above; when full, the oldest one from the address holding the most is closed, so a flood of connections that never log in can't keep players out. `0` turns it off. |
 | `ROOM_CAP` | `100` | Players one room holds (set the same value for the web API, which refuses joins past it). Also advertised to the client as the room's `maxUsers`. |
-| `ROOM_CAP_HEADROOM` | `20` | A login into a room already at `ROOM_CAP` plus this gets SFS join error 20, which the client turns into a retry in another world. A backstop behind the web API's own check; nobody, staff included, gets past it. |
+| `ROOM_CAP_HEADROOM` | `20` | A login into a room already at `ROOM_CAP` plus this gets SFS join error 20, which the client turns into a retry in another world. A backstop behind the web API's own check; nobody, staff included, gets past it. The refusal is reported to the web API, which then treats that room as full for a minute so the retry isn't sent back into it. |
+| `SFS_SESSION_HEARTBEAT_MS` | `600000` | How often the live sessions are reported to the web API, which keeps them counted as online (room cap, friends) however long they last; a session that stops being reported ages out after 12 h. `0` turns it off. |
 | `SFS_MAX_CONNECTS_PER_IP_PER_MIN` | `60` | New connections one address may open per minute. `0` turns it off. Like `SFS_MAX_CONNECTIONS_PER_IP`, set it to `0` behind a proxy unless `SFS_TRUST_PROXY` is set. |
 | `PARTY_GAME_TIME_SCALE` | `1` | Multiplies every party-game delay. Tests set it small to run whole matches in moments; leave it alone on a real server. |
 | `INVITATION_AUTOSTART_SECONDS` | `30` | An owner-start party-game invitation (Fish Bucket) starts by itself this long after enough guests joined, re-armed per join. |
