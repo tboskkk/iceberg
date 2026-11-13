@@ -342,7 +342,10 @@ router.post('/reward/v1/claimDailySpin', (req, res) => {
     }
     
     // Check if this is the first time spin
-    const isFirstTimeSpin = spinData.timeOfLastSpinInMilliseconds === 0;
+    // The first-time reward shares the respin's outcome id, so the client offers
+    // a respin after it and the day stays open (time stays 0) for that respin.
+    // A stored flag stops the first-time reward from repeating.
+    const isFirstTimeSpin = spinData.timeOfLastSpinInMilliseconds === 0 && !db.hasHadFirstSpin(username);
     // One spin per day, as the client's CheckLastSpinTime allows; a respin
     // outcome doesn't count as the day's spin (it leaves the time alone).
     if (!isFirstTimeSpin && db.currentTaskDay() <= db.currentTaskDay(spinData.timeOfLastSpinInMilliseconds)) {
@@ -351,16 +354,16 @@ router.post('/reward/v1/claimDailySpin', (req, res) => {
     
     let spinOutcomeId;
     let reward;
-    // Whether this spin won a respin. Tracked here rather than by comparing
-    // outcome ids: DailySpin.json gives the first-time spin the same id as the
-    // respin, so an id check left the first spin unrecorded and every later
-    // spin counted as "first" (unlimited 50-coin claims).
+    // Whether this spin leaves the day open for one more spin: a won respin,
+    // or the first-time spin (its outcome is the respin's, and the client
+    // re-enables the wheel for it).
     let wonRespin = false;
     
     if (isFirstTimeSpin && dailySpinConfig.FirstTimeSpinReward) {
         // First time spin - give the special first time reward
         spinOutcomeId = dailySpinConfig.FirstTimeSpinReward.SpinOutcomeId;
         reward = { ...dailySpinConfig.FirstTimeSpinReward.Reward };
+        wonRespin = spinOutcomeId === dailySpinConfig.RespinSpinOutcomeId;
         console.log(`[REWARD] ${username} first time spin, outcome: ${spinOutcomeId}`);
     } else {
         // Calculate weights for regular spin
@@ -490,6 +493,7 @@ router.post('/reward/v1/claimDailySpin', (req, res) => {
     }
     
     db.saveDailySpinData(username, spinData);
+    if (isFirstTimeSpin) db.markFirstSpinDone(username);
     
     console.log(`[REWARD] ${username} spin outcome: ${spinOutcomeId}, reward: ${JSON.stringify(reward)}`);
     

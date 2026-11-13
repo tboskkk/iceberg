@@ -195,16 +195,34 @@ try {
     check(ok.status === 200, `a spin on a new day works (${ok.status})`);
   }
 
-  // ---- 14b. a new player's first spin counts as the day's spin ----
-  // DailySpin.json gives the first-time spin and the respin the same outcome
-  // id; the first spin must still record the day, or every spin is "first".
+  // ---- 14b. the first-ever spin grants its respin, once ----
+  // DailySpin.json gives the first-time spin the respin's outcome id, and the
+  // client re-enables the wheel on that id, so the next claim must work. But
+  // the first-time reward must not repeat: spinning on must end in a refusal.
   {
     const p = await player(); await p.call("GET", "/player/v1/");
     const first = await p.call("POST", "/reward/v1/claimDailySpin");
+    const respin = await p.call("POST", "/reward/v1/claimDailySpin");
+    let last = respin, extra = 0;
+    while (last.status === 200 && last.json?.spinOutcomeId === 1 && extra < 20) { last = await p.call("POST", "/reward/v1/claimDailySpin"); extra++; }
     const before = p.coins();
-    const second = await p.call("POST", "/reward/v1/claimDailySpin");
-    check(first.status === 200 && second.status === 400 && p.coins() === before,
-      `after a first-ever spin, another the same day is refused (${first.status}, ${second.status}, ${before} -> ${p.coins()})`);
+    const after = await p.call("POST", "/reward/v1/claimDailySpin");
+    check(first.status === 200 && first.json?.spinOutcomeId === 1 && respin.status === 200 && after.status === 400 && p.coins() === before,
+      `the first spin's respin works, then the day is spent (${first.status}/${first.json?.spinOutcomeId}, ${respin.status}, ${extra} more respins, then ${after.status}, ${before} -> ${p.coins()})`);
+  }
+
+  // ---- 14c. an account that already spun doesn't get the first-time spin again ----
+  // Accounts from the coin-farm era kept time_of_last_spin 0 but have spin
+  // counters. A huge chest weight makes a regular spin land on the chest
+  // (outcome 0), where a wrongly repeated first-time spin would be outcome 1.
+  {
+    const p = await player(); await p.call("GET", "/player/v1/");
+    sql("INSERT OR REPLACE INTO daily_spin_data (username, current_chest_id, num_chests_received, num_punches, time_of_last_spin, num_spins_since_chest) VALUES (?, 0, 0, 3, 0, 1000000)", p.username);
+    sql("UPDATE daily_spin_data SET first_spin_done = 0 WHERE username = ?", p.username);
+    const spin = await p.call("POST", "/reward/v1/claimDailySpin");
+    const again = await p.call("POST", "/reward/v1/claimDailySpin");
+    check(spin.status === 200 && spin.json?.spinOutcomeId === 0 && again.status === 400,
+      `an account with spins but no first-spin flag gets a regular spin, then the day is spent (${spin.status}/${spin.json?.spinOutcomeId}, ${again.status})`);
   }
 
   // ---- 15. fishing pays for a prize from your own last cast, once ----

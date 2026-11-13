@@ -435,6 +435,14 @@ function initializeDatabase() {
     if (!playerCols.includes('role')) db.exec("ALTER TABLE players ADD COLUMN role TEXT DEFAULT 'player'");
     // Equipped snow tube, handed back as JoinRoomData.selectedTubeId.
     if (!playerCols.includes('equipped_tube')) db.exec("ALTER TABLE players ADD COLUMN equipped_tube INTEGER DEFAULT 0");
+    // Set by a player's first-ever daily spin, so the first-time reward (which
+    // shares the respin's outcome id and leaves the day open for that respin)
+    // can't repeat. Rows from before the column that have spun get it here.
+    const spinCols = db.prepare("SELECT name FROM pragma_table_info('daily_spin_data')").all().map(c => c.name);
+    if (!spinCols.includes('first_spin_done')) {
+        db.exec("ALTER TABLE daily_spin_data ADD COLUMN first_spin_done INTEGER DEFAULT 0");
+        db.exec("UPDATE daily_spin_data SET first_spin_done = 1 WHERE time_of_last_spin > 0 OR num_punches > 0 OR num_chests_received > 0 OR current_chest_id > 0 OR num_spins_since_chest > 0");
+    }
 
     // Referrals table - tracks who referred whom and pending rewards
     db.exec(`
@@ -2000,6 +2008,21 @@ function saveDailySpinData(username, spinData) {
     );
 }
 
+/**
+ * Whether the player has had the first-time daily spin. Kept out of
+ * getDailySpinData, which goes to the client as-is.
+ */
+function hasHadFirstSpin(username) {
+    const row = db.prepare('SELECT first_spin_done, time_of_last_spin, num_punches, num_chests_received, current_chest_id, num_spins_since_chest FROM daily_spin_data WHERE username = ?').get(username);
+    if (!row) return false;
+    return row.first_spin_done === 1 || row.time_of_last_spin > 0 || row.num_punches > 0 ||
+        row.num_chests_received > 0 || row.current_chest_id > 0 || row.num_spins_since_chest > 0;
+}
+
+function markFirstSpinDone(username) {
+    db.prepare('UPDATE daily_spin_data SET first_spin_done = 1 WHERE username = ?').run(username);
+}
+
 // ========== CATALOG SUBMISSION OPERATIONS ==========
 
 /**
@@ -3101,6 +3124,8 @@ export {
     
     // Daily spin
     getDailySpinData,
+    hasHadFirstSpin,
+    markFirstSpinDone,
     saveDailySpinData,
     
     // Catalog
