@@ -195,6 +195,18 @@ try {
     check(ok.status === 200, `a spin on a new day works (${ok.status})`);
   }
 
+  // ---- 14b. a new player's first spin counts as the day's spin ----
+  // DailySpin.json gives the first-time spin and the respin the same outcome
+  // id; the first spin must still record the day, or every spin is "first".
+  {
+    const p = await player(); await p.call("GET", "/player/v1/");
+    const first = await p.call("POST", "/reward/v1/claimDailySpin");
+    const before = p.coins();
+    const second = await p.call("POST", "/reward/v1/claimDailySpin");
+    check(first.status === 200 && second.status === 400 && p.coins() === before,
+      `after a first-ever spin, another the same day is refused (${first.status}, ${second.status}, ${before} -> ${p.coins()})`);
+  }
+
   // ---- 15. fishing pays for a prize from your own last cast, once ----
   {
     const p = await player(); await p.call("GET", "/player/v1/"); const before = p.coins();

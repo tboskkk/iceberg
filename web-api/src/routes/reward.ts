@@ -351,6 +351,11 @@ router.post('/reward/v1/claimDailySpin', (req, res) => {
     
     let spinOutcomeId;
     let reward;
+    // Whether this spin won a respin. Tracked here rather than by comparing
+    // outcome ids: DailySpin.json gives the first-time spin the same id as the
+    // respin, so an id check left the first spin unrecorded and every later
+    // spin counted as "first" (unlimited 50-coin claims).
+    let wonRespin = false;
     
     if (isFirstTimeSpin && dailySpinConfig.FirstTimeSpinReward) {
         // First time spin - give the special first time reward
@@ -380,6 +385,7 @@ router.post('/reward/v1/claimDailySpin', (req, res) => {
         } else if (roll < chestWeight + respinWeight) {
             // Won a respin (free spin)
             spinOutcomeId = dailySpinConfig.RespinSpinOutcomeId;
+            wonRespin = true;
             reward = dailySpinConfig.RespinReward ? { ...dailySpinConfig.RespinReward } : { coins: 50, iglooSlots: 0 };
             spinData.numSpinsSinceRespin = 0;
             spinData.numSpinsSinceReceivedChest = (spinData.numSpinsSinceReceivedChest || 0) + 1;
@@ -420,7 +426,7 @@ router.post('/reward/v1/claimDailySpin', (req, res) => {
     applyDailySpinReward(username, reward);
     
     // Update spin data
-    if (spinOutcomeId !== dailySpinConfig.RespinSpinOutcomeId) spinData.timeOfLastSpinInMilliseconds = Date.now();
+    if (!wonRespin) spinData.timeOfLastSpinInMilliseconds = Date.now();
     spinData.numPunchesOnCurrentChest = (spinData.numPunchesOnCurrentChest || 0) + 1;
     
     // Check for chest completion reward
