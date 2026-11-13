@@ -12,9 +12,32 @@ export interface RegisteredSession {
 }
 
 const byUserId = new Map<number, RegisteredSession>();
+// Room broadcasts look players up by room on every packet, so they're also
+// indexed by the room recorded at register (the login sets roomName before
+// registering and nothing changes it afterwards; unregister uses the
+// recorded name even if it did).
+const byRoom = new Map<string, Set<RegisteredSession>>();
+const roomOfUser = new Map<number, string>();
+
+function removeFromRoom(userId: number): void {
+  const room = roomOfUser.get(userId);
+  const entry = byUserId.get(userId);
+  if (room === undefined) return;
+  roomOfUser.delete(userId);
+  const set = byRoom.get(room);
+  if (!set || !entry) return;
+  set.delete(entry);
+  if (set.size === 0) byRoom.delete(room);
+}
 
 export function register(entry: RegisteredSession): void {
+  removeFromRoom(entry.session.userId);
   byUserId.set(entry.session.userId, entry);
+  const room = entry.session.roomName;
+  roomOfUser.set(entry.session.userId, room);
+  let set = byRoom.get(room);
+  if (!set) byRoom.set(room, (set = new Set()));
+  set.add(entry);
 }
 
 /** Whether this session is still connected and registered (not closed while a request was in flight). */
@@ -23,6 +46,7 @@ export function isRegistered(session: Session): boolean {
 }
 
 export function unregister(session: Session): void {
+  removeFromRoom(session.userId);
   byUserId.delete(session.userId);
 }
 
@@ -31,9 +55,20 @@ export function getAll(): RegisteredSession[] {
   return [...byUserId.values()];
 }
 
-// Everyone in a room - the basis for all room broadcasts.
+// Everyone in a room, in registration order - the basis for all room broadcasts.
 export function getByRoom(roomName: string): RegisteredSession[] {
-  return [...byUserId.values()].filter((entry) => entry.session.roomName === roomName);
+  const set = byRoom.get(roomName);
+  return set ? [...set] : [];
+}
+
+/** How many players are in a room (the login's room-cap ceiling reads this). */
+export function roomOccupancy(roomName: string): number {
+  return byRoom.get(roomName)?.size ?? 0;
+}
+
+/** Rooms with at least one player in the index (for tests). */
+export function indexedRoomCount(): number {
+  return byRoom.size;
 }
 
 // Everyone in a room except one user (usually the sender).
