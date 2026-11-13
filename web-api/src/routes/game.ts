@@ -22,6 +22,7 @@ import { signJoin } from "../utils/joinSignature.ts";
 import lots from "../../data/lots.json";
 import { logSafe } from "../utils/logSafe.ts";
 import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts";
+import { roomCap, populationScaleFor } from "../utils/roomCap.ts";
 
 // ========== CONSTANTS ==========
 
@@ -76,18 +77,6 @@ const LANGUAGE_MAP = {
     'es_LA': 4
 };
 
-/**
- * Population scale thresholds
- */
-const POPULATION_THRESHOLDS = {
-    ZERO: 0,
-    ONE: 1,
-    TWO: 5,
-    THREE: 10,
-    FOUR: 20,
-    FIVE: 30
-};
-
 // ========== HELPER FUNCTIONS ==========
 
 /**
@@ -125,17 +114,13 @@ function getLanguageInt(languageStr) {
  * RoomPopulationScale as a number, 0 (ZERO) to 5 (FIVE). It has to be a
  * number: the client reads the JSON with LitJson, which turns a number
  * into the enum but refuses the name ("ZERO"), and Disney's own server
- * answers with numbers.
+ * answers with numbers. FIVE is "full" (ROOM_CAP): the client's server
+ * list won't switch into a world showing it (utils/roomCap.ts).
  * @param {number} count - Players in the room
  * @returns {number} 0 to 5
  */
 export function getPopulationScale(count) {
-    if (count >= POPULATION_THRESHOLDS.FIVE) return 5;
-    if (count >= POPULATION_THRESHOLDS.FOUR) return 4;
-    if (count >= POPULATION_THRESHOLDS.THREE) return 3;
-    if (count >= POPULATION_THRESHOLDS.TWO) return 2;
-    if (count >= POPULATION_THRESHOLDS.ONE) return 1;
-    return 0;
+    return populationScaleFor(count, roomCap());
 }
 
 /**

@@ -8,7 +8,9 @@ import { startWebApi, makeChecker } from "./lib/harness.ts";
 import { createPlayer } from "./lib/mix-client.ts";
 
 const { check, finish } = makeChecker();
-const api = await startWebApi({ env: { ALLOW_SWID_AUTH: "1" } });
+// ROOM_CAP=30 gives the population steps 1/5/10/20/30 these checks were
+// written against (the bars scale with the cap; see room-cap-test.ts).
+const api = await startWebApi({ env: { ALLOW_SWID_AUTH: "1", ROOM_CAP: "30" } });
 const BASE = api.base;
 const headers = (swid: string) => ({ Authorization: "Basic " + btoa(`${swid}:x`), "Content-Type": "application/json" });
 const get = async (swid: string, path: string) => (await fetch(`${BASE}${path}`, { headers: headers(swid) })).json() as Promise<any>;
