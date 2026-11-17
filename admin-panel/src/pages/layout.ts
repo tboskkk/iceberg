@@ -23,6 +23,7 @@ export const MORE_LINKS: { href: string; label: string; action: string }[] = [
   { href: "/templates", label: "Reason templates", action: "templates.edit" },
   { href: "/staff", label: "Staff", action: "staff.view" },
   { href: "/cdn", label: "CDN", action: "cdn.view" },
+  { href: "/dailies", label: "Dailies", action: "dailies.view" },
   { href: "/audit", label: "Audit log", action: "audit.view" },
   { href: "/me", label: "Me", action: "dashboard.view" },
 ];
