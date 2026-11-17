@@ -92,6 +92,30 @@ try {
   setToday([...LIST.slice(0, 5), "Nope"]);
   prd = await join();
   check(JSON.stringify(prd?.dailyTaskIds) === JSON.stringify(LIST.slice(0, 5)), "an unknown id in the schedule is left out");
+
+  // ---- TaskCompletion on a day with a community task ----
+  // The client counts every complete task on its list toward it, community
+  // ones included (TaskCompletionWatcher.recount), so the server must too.
+  setToday(LIST);
+  putComplete("AnchorPartyBlaster");
+  putComplete("AprilRoom");
+  { const d = db(); d.run("INSERT INTO daily_tasks (username, task_id, counter, day, claimed) VALUES (?, 'AllTrampolines', 14, ?, 0) ON CONFLICT(username, task_id) DO UPDATE SET counter = 14, day = excluded.day", [username, today]);
+    d.run("INSERT INTO community_tasks (task_id, counter, day) VALUES ('WorldHeart10000', 10000, ?) ON CONFLICT(task_id) DO UPDATE SET counter = 10000, day = excluded.day", [today]); d.close(); }
+  // Complete now: ClothingCatalogSubmission, AnchorPartyBlaster, AprilRoom, AllTrampolines and WorldHeart10000 (community).
+  const tc = await increment("TaskCompletion_5");
+  check(tc.counter === 5 && tc.completed === true, `TaskCompletion_5 counts the community task too (${JSON.stringify(tc)})`);
+  prd = await join();
+  const tcp = (prd?.dailyTaskProgress ?? []).find((p: any) => p.taskId === "TaskCompletion_5");
+  check(tcp?.counter === 5, `joinRoomData shows TaskCompletion_5 at 5 (${JSON.stringify(tcp)})`);
+  before = coins();
+  r = await claim("TaskCompletion_5");
+  check(r.reward?.coins === 50 && coins() === before + 50, `TaskCompletion_5 pays its 50 coins (${JSON.stringify(r)})`);
+
+  // Complete tasks that aren't on the list don't count toward it.
+  setToday(["ClothingCatalogSubmission", "TaskCompletion_4"]);
+  await increment("TaskCompletion_4");
+  const tc4 = await increment("TaskCompletion_4"); // two events, but only one listed task is complete
+  check(tc4.counter === 1, `only listed tasks count toward TaskCompletion (${JSON.stringify(tc4)})`);
 } finally {
   await api.stop();
 }

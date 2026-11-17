@@ -24,6 +24,7 @@ import { logSafe } from "../utils/logSafe.ts";
 import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts";
 import { roomCap, populationScaleFor, isMarkedFull } from "../utils/roomCap.ts";
 import { activeTaskIds } from "../services/dailySchedule.ts";
+import { todaysProgress } from "./task.ts";
 
 // joinRoomData.playerRoomData field with today's daily task ids, in order.
 // Clients that know it load exactly these; older ones ignore it. The name
@@ -247,7 +248,7 @@ function buildJoinRoomData(swid, username, displayName, sessionId, roomIdentifie
         playerRoomData: {
             assets: playerProgress.assets,
             consumableInventory: playerProgress.consumableInventory || { inventoryMap: {} },
-            dailyTaskProgress: (playerProgress.dailyTaskProgress || []).filter(p => dailyTaskIds.includes(p.taskId)),
+            dailyTaskProgress: todaysProgress(username, playerProgress.dailyTaskProgress || []),
             [DAILY_TASK_IDS_FIELD]: dailyTaskIds,
             member: true,
             outfit: { 
