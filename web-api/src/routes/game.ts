@@ -219,7 +219,7 @@ function buildCompleteQuestCollection(username, existingQuests, mascotXP) {
  * Build JoinRoomData structure for room join response
  */
 function buildJoinRoomData(swid, username, displayName, sessionId, roomIdentifier, playerProgress, extraOptions = {}) {
-    const profile = playerProgress.profile || { colour: 3235500, daysOld: 1 };
+    const profile = playerProgress.profile || { colour: db.DEFAULT_COLOUR, daysOld: 1 };
 
     // Resolve outfit parts (IDs to Objects)
     const equippedIds = playerProgress.outfit?.parts || [];

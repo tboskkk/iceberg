@@ -25,11 +25,10 @@ export function outfitParts(username: string): OutfitPart[] {
         }));
 }
 
-export const DEFAULT_COLOUR = 3235500;
 
 export function appearanceOf(username: string): { colour: number; tubeId: number; parts: OutfitPart[] } {
     return {
-        colour: db.getPlayerProfile(username).colour ?? DEFAULT_COLOUR,
+        colour: db.getPlayerProfile(username).colour ?? db.DEFAULT_COLOUR,
         tubeId: db.getEquippedTube(username),
         parts: outfitParts(username),
     };

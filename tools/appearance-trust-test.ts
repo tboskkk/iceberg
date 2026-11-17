@@ -93,7 +93,7 @@ try {
   const equipmentId = made?.equipmentId ?? made?.data?.equipmentId;
   check(Number.isInteger(equipmentId), `(the account made a clothing item: ${JSON.stringify(made).slice(0, 80)})`);
   const saved = await web(forger, "POST", "/player/v1/outfit", { parts: [equipmentId] });
-  const profile = await web(forger, "POST", "/player/v1/profile", { colour: 255 });
+  const profile = await web(forger, "POST", "/player/v1/profile", { colour: 12 });
   const tubeId = (tubes as { ids: number[] }).ids.find((id) => id !== 0)!;
   const equipped = await web(forger, "PUT", `/tube/v1/equip/${tubeId}`);
   watcher.clear();
@@ -102,7 +102,7 @@ try {
   forger.send(0, 12, stringVar("outfit", JSON.stringify(saved)));
   await sleep(600);
   const real = watcher.varsOf(forger.myId);
-  check(real.some((v) => v.colour === 255), `a saved colour change is relayed (${JSON.stringify(real.map((v) => v.colour))})`);
+  check(real.some((v) => v.colour === 12), `a saved colour change is relayed (${JSON.stringify(real.map((v) => v.colour))})`);
   check(real.some((v) => v.tube === tubeId), `a saved tube change is relayed (${JSON.stringify(real.map((v) => v.tube))})`);
   const outfit = real.map((v) => v.outfit).find((o) => typeof o === "string") as string | undefined;
   check(!!outfit && JSON.parse(outfit).parts.length === 1 && JSON.parse(outfit).parts[0].equipmentId === equipmentId, `a saved outfit change is relayed (${outfit})`);

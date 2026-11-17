@@ -108,7 +108,7 @@ const config = {
     // Default player values
     defaults: {
         startingCoins: 1000,
-        profileColour: 3235500,
+        profileColour: 0, // a colour id (0-47); see DEFAULT_COLOUR in database.ts
         daysOld: 1,
         defaultDurable: 15
     },

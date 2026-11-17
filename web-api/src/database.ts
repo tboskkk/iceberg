@@ -15,6 +15,18 @@ import config from "./config.ts";
 
 // Database file path. ICEBERG_DB_PATH lets tools (tools/mod.ts --db) open
 // another database through this module.
+// Penguin colour ids: the client's avatar colour list (AvatarColors.json) has
+// ids 0-47, and it paints an id it doesn't know in a random colour.
+export const DEFAULT_COLOUR = 0;
+export const MAX_COLOUR_ID = 47;
+export function isColourId(value: unknown): value is number {
+    return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_COLOUR_ID;
+}
+/** A saved colour the client can show; rows saved before ids were checked (old default 3235500) read as the default. */
+function savedColour(value: unknown): number {
+    return isColourId(value) ? value : DEFAULT_COLOUR;
+}
+
 const DB_PATH = process.env.ICEBERG_DB_PATH || path.join(import.meta.dir, "cpi_data.db");
 
 // Initialize database connection
@@ -56,7 +68,7 @@ function initializeDatabase() {
     db.exec(`
         CREATE TABLE IF NOT EXISTS players (
             username TEXT PRIMARY KEY,
-            profile_colour INTEGER DEFAULT 3235500,
+            profile_colour INTEGER DEFAULT 0,
             profile_days_old INTEGER DEFAULT 1,
             claimed_welcome_kit INTEGER DEFAULT 0,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -824,7 +836,7 @@ function getOrCreatePlayer(username) {
     // Create new player with defaults
     const stmt = db.prepare(`
         INSERT INTO players (username, profile_colour, profile_days_old, claimed_welcome_kit)
-        VALUES (?, 3235500, 1, 0)
+        VALUES (?, 0, 1, 0)
     `);
     stmt.run(username);
 
@@ -866,7 +878,7 @@ function setClaimedWelcomeKit(username, claimed) {
 function getPlayerProfile(username) {
     const player = getOrCreatePlayer(username);
     return {
-        colour: player.profile_colour,
+        colour: savedColour(player.profile_colour),
         daysOld: player.profile_days_old
     };
 }
@@ -2952,7 +2964,7 @@ function getFullPlayerData(username) {
         breadcrumbs: getBreadcrumbs(username),
         outfit: { parts: getOutfit(username) },
         profile: {
-            colour: player.profile_colour,
+            colour: savedColour(player.profile_colour),
             daysOld: player.profile_days_old
         },
         mascotXP: getMascotXP(username),
