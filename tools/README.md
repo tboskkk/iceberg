@@ -158,3 +158,14 @@ folder per Unity build target, each with `catalog_<version>.bin|json`, its `.has
 `.bundle` files) or `/cdn.disney.io/<release-id>/ClientBundles/...` (the older
 manifest-bundle layout). Anything else under `/cdn.disney.io` is an empty 404,
 because the client caches any body it is given.
+
+## Load & abuse harness (`loadtest/`)
+
+`loadtest/` is an operational tool (not a `*-test.ts`): it generates hostile
+traffic against a running server to find its breaking points before launch —
+connection/packet floods, slowloris, oversized frames, a WebAPI hash-CPU flood,
+a realistic concurrent-player capacity ramp, and an `xff-probe` that checks
+whether per-IP limits can be bypassed past the proxy. See
+[`loadtest/README.md`](loadtest/README.md). Its own tests:
+`bun tools/loadtest-metrics-test.ts` (pure logic) and
+`bun tools/loadtest-smoke-test.ts` (every scenario against a throwaway server).

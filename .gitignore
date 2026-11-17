@@ -30,3 +30,7 @@ web-api/data/mix/cpipe/AssetBundles/
 
 # Working specs and plans (kept locally, not published)
 docs/superpowers/
+
+# Load-harness account pools (real credentials) and result dumps
+tools/loadtest/accounts.json
+tools/loadtest/*.result.json
