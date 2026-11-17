@@ -18,6 +18,7 @@ try {
   const mod: any = await import(`${process.cwd()}/src/services/moderation.ts`);
   const chat: any = await import(`${process.cwd()}/src/services/chatLog.ts`);
   const cdn: any =await import(`${process.cwd()}/src/services/cdnConfig.ts`);
+  const dailies: any = await import(`${process.cwd()}/src/services/dailySchedule.ts`);
   const db = new Database(process.env.ICEBERG_DB_PATH || `${process.cwd()}/src/cpi_data.db`);
   installRoleLock(db);
   if (!SECRET_OK) console.error("[ADMIN] disabled: ADMIN_PANEL_SECRET missing or short");
@@ -32,6 +33,7 @@ try {
       mod,
       chat,
       cdn: { get: cdn.getCdnConfig, set: cdn.setCdnConfig, validate: cdn.validateCdnConfigWithReleases, listReleases: cdn.listReleases, importStaged: cdn.importStagedRelease },
+      dailies: { get: dailies.getDailySchedule, setDay: dailies.setDailyDay, validate: dailies.validateDailySchedule, pool: dailies.taskPool },
     });
   }
 } catch (err) {
