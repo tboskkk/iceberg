@@ -2,6 +2,8 @@
  * Task Routes
  * 
  * Handles daily task (daily challenges) progress and reward claiming.
+ * Only the tasks on today's schedule (services/dailySchedule.ts) count and
+ * pay; the rest are ignored, whatever the client shows.
  * 
  * Endpoints:
  * - POST /task/v1         - Client-relayed progress, ignored (the game server
@@ -16,6 +18,7 @@ import * as smartfox from "../smartfoxNotifier.ts";
 import config from "../config.ts";
 import { addXpToInternal } from "../utils/xp.ts";
 import { signedResponse } from "../utils/response.ts";
+import { activeTaskIds } from "../services/dailySchedule.ts";
 import dailyTaskData from "../../../smartfox-server/data/daily-tasks.json" with { type: "json" };
 
 // Task definitions shared with the game server (generated from the game's
@@ -41,11 +44,13 @@ function currentCounter(username, taskId, def) {
  * Applies `times` counted events to a task (Task.Increment: +1 each, never
  * past CounterMax unless it's 0), for today. Called by the game server,
  * which decides what counts. Returns the new counter, whether it changed,
- * and whether this made the task complete; null for an unknown task.
+ * and whether this made the task complete; null for an unknown task, and
+ * nothing changes for a task that isn't on today's list.
  */
 export function incrementTask(username, taskId, times) {
     const def = DAILY_TASKS[taskId];
     if (!def) return null;
+    if (!activeTaskIds().includes(taskId)) return { counter: 0, changed: false, completed: false };
     const day = db.currentTaskDay();
     const before = currentCounter(username, taskId, def);
     let counter = before;
@@ -99,8 +104,12 @@ router.post('/task/v1/reward', (req, res) => {
     
     console.log(`[TASK] ${username} claiming reward for task: ${taskId}`);
     
-    // Pays the task's own reward, once, and only if the game server counted
-    // it complete today.
+    // Pays the task's own reward, once, and only if it's on today's list and
+    // the game server counted it complete today.
+    if (!activeTaskIds().includes(taskId)) {
+        console.log(`[TASK] ${username} claim for ${taskId} refused: not in today's list`);
+        return res.json({ reward: {} });
+    }
     const def = DAILY_TASKS[taskId];
     const counter = def ? currentCounter(username, taskId, def) : 0;
     if (!def || !isTaskComplete(def, counter)) {

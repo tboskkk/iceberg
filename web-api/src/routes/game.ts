@@ -23,6 +23,12 @@ import lots from "../../data/lots.json";
 import { logSafe } from "../utils/logSafe.ts";
 import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts";
 import { roomCap, populationScaleFor, isMarkedFull } from "../utils/roomCap.ts";
+import { activeTaskIds } from "../services/dailySchedule.ts";
+
+// joinRoomData.playerRoomData field with today's daily task ids, in order.
+// Clients that know it load exactly these; older ones ignore it. The name
+// isn't final yet (to agree with the client side).
+export const DAILY_TASK_IDS_FIELD = "dailyTaskIds";
 import { effectiveRole } from "../utils/staffRoles.ts";
 
 /** Moderators and admins get into a full room (to moderate a crowd). */
@@ -229,6 +235,7 @@ function buildJoinRoomData(swid, username, displayName, sessionId, roomIdentifie
     // Build complete quest collection including available quests
     const mascotXP = playerProgress.mascotXP || {};
     const quests = buildCompleteQuestCollection(username, playerProgress.quests || [], mascotXP);
+    const dailyTaskIds = activeTaskIds();
 
     return {
         swid: swid,
@@ -240,7 +247,8 @@ function buildJoinRoomData(swid, username, displayName, sessionId, roomIdentifie
         playerRoomData: {
             assets: playerProgress.assets,
             consumableInventory: playerProgress.consumableInventory || { inventoryMap: {} },
-            dailyTaskProgress: playerProgress.dailyTaskProgress || [],
+            dailyTaskProgress: (playerProgress.dailyTaskProgress || []).filter(p => dailyTaskIds.includes(p.taskId)),
+            [DAILY_TASK_IDS_FIELD]: dailyTaskIds,
             member: true,
             outfit: { 
                 parts: outfitEquipment,

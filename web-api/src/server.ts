@@ -15,6 +15,7 @@ import { rateLimit, clientAddress } from "./utils/rateLimit.ts";
 import * as routes from "./routes/index.ts";
 import { encryptionMiddleware } from "./routes/encryption.ts";
 import { incrementTask as incrementDailyTask } from "./routes/task.ts";
+import { activeTaskIds } from "./services/dailySchedule.ts";
 import { effectiveRole, isStaffAdmin, isStaffRole } from "./utils/staffRoles.ts";
 import { isInternalRequest } from "./utils/internalSecret.ts";
 import { isBanned, activeMute, activeMutes, setMute, liftMute } from "./services/moderation.ts";
@@ -297,6 +298,16 @@ app.post('/api/internal/task-increment', express.json(), (req, res) => {
     const result = incrementDailyTask(username, taskId, times);
     if (!result) return res.status(404).json({ error: 'Unknown task' });
     res.json(result);
+});
+
+/**
+ * GET /api/internal/daily-task-ids
+ * The game server reads today's daily task list, so it only counts those.
+ * Returns { day, ids }.
+ */
+app.get('/api/internal/daily-task-ids', (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    res.json({ day: db.currentTaskDay(), ids: activeTaskIds() });
 });
 
 /**
