@@ -301,6 +301,19 @@ app.post('/api/internal/task-increment', express.json(), (req, res) => {
 });
 
 /**
+ * POST /api/internal/room-collected
+ * The game server reads what a player has collected in a room, to send the
+ * whole set back with each pickup (the client replaces its set with it).
+ * Body: { username, room }. Returns { collected: { path: time } }.
+ */
+app.post('/api/internal/room-collected', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const { username, room } = req.body ?? {};
+    if (typeof username !== 'string' || typeof room !== 'string') return res.status(400).json({ error: 'Missing or invalid username or room' });
+    res.json({ collected: db.getRoomCollected(username, room) });
+});
+
+/**
  * GET /api/internal/daily-task-ids
  * The game server reads today's daily task list, so it only counts those.
  * Returns { day, ids }.

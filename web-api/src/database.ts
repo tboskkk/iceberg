@@ -1942,6 +1942,16 @@ function getRoomCollectedAt(username, room, path) {
     return row ? row.collected_at : null;
 }
 
+// Everything this player has collected in a room: { path: collected_at }.
+// The client hides each one until its respawn time (CollectibleController).
+function getRoomCollected(username, room) {
+    const out = {};
+    for (const row of db.prepare('SELECT path, collected_at FROM room_collectibles WHERE username = ? AND room = ?').all(username, room)) {
+        out[row.path] = row.collected_at;
+    }
+    return out;
+}
+
 function setRoomCollectedAt(username, room, path, at) {
     db.prepare(`
         INSERT INTO room_collectibles (username, room, path, collected_at) VALUES (?, ?, ?, ?)
@@ -3130,6 +3140,7 @@ export {
     // Claimed rewards
     claimDaily,
     getRoomCollectedAt,
+    getRoomCollected,
     setRoomCollectedAt,
     getClaimedRewards,
     addClaimedReward,

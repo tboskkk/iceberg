@@ -258,7 +258,8 @@ function buildJoinRoomData(swid, username, displayName, sessionId, roomIdentifie
             profile: profile,
             quests: quests
         },
-        earnedRewards: extraOptions.earnedRewards || {},
+        // What this player collected in the room, so the client hides it until it respawns.
+        earnedRewards: extraOptions.earnedRewards || db.getRoomCollected(username, roomIdentifier.split(':')[2] ?? ''),
         userName: displayName,
         membershipRights: { 
             swid: swid,
