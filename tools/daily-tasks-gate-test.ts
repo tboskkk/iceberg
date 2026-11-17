@@ -66,6 +66,7 @@ try {
   before = coins();
   r = await claim("AprilBuy");
   check(JSON.stringify(r.reward) === "{}" && coins() === before, "a complete task that isn't on today's list pays nothing (the exploit)");
+  for (let i = 0; i < 100 && !api.logs().includes("not in today's list"); i++) await Bun.sleep(20); // the log arrives asynchronously
   check(api.logs().includes("not in today's list"), "the refusal is logged");
 
   putComplete("AnchorPartyBlaster"); // threshold 1, so a counter of 1 is complete
