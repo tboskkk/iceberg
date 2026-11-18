@@ -20,6 +20,7 @@ export interface VersionView {
   releases: { id: string; platforms: string[]; live: boolean; liveSince?: string; importedAt: string }[];
   packs: { label: string; bytes: number }[];
   required: string[];
+  baseDeletable?: boolean;
 }
 
 export const STALE_COPY = "The CDN settings changed since you opened this page (another owner may have edited them). Go back to CDN and try again.";
@@ -47,7 +48,8 @@ export function versionsSection(ctx: RouteCtx, versions: VersionView[], rev: str
     const packs = v.online && v.packs.length ? (publish
       ? html`<form method="post" action="/cdn/required-packs">${hidden}<input type="hidden" name="clientVersion" value="${v.clientVersion}"><p>Required before play: ${v.packs.map((p) => html`<label><input type="checkbox" name="packs" value="${p.label}"${v.required.includes(p.label) ? html` checked` : html``}> ${p.label} (${mb(p.bytes)})</label> `)}</p><button>Save required packs</button></form>`
       : html`<p>Required before play: ${v.required.length ? v.required.join(", ") : "none"}</p>`) : html``;
-    return html`<h3>${v.clientVersion === "legacy" ? "Older manifest-bundle releases" : v.clientVersion}${v.online ? html` <span class="muted">Online</span>` : html``}</h3>${platforms}${withdraw}${releases}${packs}`;
+    const deleteBase = owner && v.baseDeletable ? html`<form method="post" action="/cdn/releases/delete">${hidden}<input type="hidden" name="id" value="client-${v.clientVersion}"><label><input type="checkbox" name="sure" value="1"> I'm sure</label> <button>Delete base content</button> <span class="muted">no rows or releases use it</span></form>` : html``;
+    return html`<h3>${v.clientVersion === "legacy" ? "Older manifest-bundle releases" : v.clientVersion}${v.online ? html` <span class="muted">Online</span>` : html``}</h3>${platforms}${withdraw}${releases}${packs}${deleteBase}`;
   };
   return html`<h2>Client versions</h2>${versions.map(group)}`;
 }

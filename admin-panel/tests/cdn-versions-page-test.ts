@@ -73,6 +73,20 @@ try {
   check(queryAudit(store, { action: "cdn.publish", result: "ok", limit: 10 }).some((a: any) => a.target === "cdn_version:1.17.2.1"), "required packs audited");
   check((await s.post("/cdn/required-packs", "mod@x.com", { clientVersion: "1.17.2.1", packs: [] })).status === 403, "a moderator can't set required packs");
 
+  // A base nothing uses (its rows removed) can be deleted by the owner from the version group.
+  const b2 = join(s.releasesDir, "..", "src-base2");
+  put(b2, `${L}/catalog_1.18.0.1.bin`, "C"); put(b2, `${L}/catalog_1.18.0.1.hash`, HASH); put(b2, `${L}/a.bundle`, "A");
+  put(b2, `${L}/content_state.bin`, "S"); put(b2, `${L}/packs.json`, JSON.stringify({ contentVersion: CV, packs: [] }));
+  check(importBaseDir(b2, "1.18.0.1").status === 200, "setup: second base");
+  page = await view("boss@x.com");
+  check(!page.includes('value="client-1.18.0.1"'), "no Delete base while its rows exist");
+  setCdnConfig({ ...getCdnConfig(), entries: getCdnConfig().entries.filter((e) => e.client !== "1.18.0.1") });
+  page = await view("boss@x.com");
+  check(page.includes('value="client-1.18.0.1"') && page.includes("Delete base content"), "an owner sees Delete base content once nothing uses it");
+  check(!(await view()).includes("Delete base content"), "an admin doesn't");
+  r = await text(await s.post("/cdn/releases/delete", "boss@x.com", { id: "client-1.18.0.1", sure: "1", rev: rev(page) }));
+  check(r.status === 200 && !r.body.includes("<h3>1.18.0.1"), "the base is deleted and its version group is gone");
+
   // The row editor: its release dropdown never offers a base, and a save keeps online rows online.
   page = await view("boss@x.com");
   check(!/<option value="client-/.test(page), "the row editor never offers base content as a release");

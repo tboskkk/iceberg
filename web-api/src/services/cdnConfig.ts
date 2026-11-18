@@ -305,6 +305,8 @@ export interface VersionView {
     releases: { id: string; platforms: string[]; live: boolean; liveSince?: string; importedAt: string }[];
     packs: { label: string; bytes: number }[];
     required: string[];
+    /** Base content exists and nothing uses it (no online rows, no release built on it): an owner may delete it. */
+    baseDeletable: boolean;
 }
 
 const versionParts = (v: string) => v.split(".").map(Number);
@@ -344,6 +346,7 @@ export function cdnOverview(): { config: CdnConfig; versions: VersionView[] } {
                 .map((r) => ({ id: r.id, platforms: r.platforms, live: named.has(r.id), ...(named.has(r.id) && live[r.id] ? { liveSince: live[r.id] } : {}), importedAt: r.importedAt })),
             packs: v === "legacy" ? [] : basePackLabels(v),
             required: v === "legacy" ? [] : getRequiredPacks(v),
+            baseDeletable: basePlatforms.length > 0 && !rows.some((e) => e.mode === "online") && !releases.some((r) => !!r.base && clientVersionEquals(r.base, v)),
         };
     });
     return { config, versions: out };
@@ -375,6 +378,10 @@ export function goLive(id: unknown, expectSetAt: unknown, actor: string): Answer
         return { ...e, release: rel.id };
     });
     if (n === 0) return { status: 400, json: { error: `no rows for ${rel.clientVersion} on the release's platforms` } };
+    // An online row needs fall-through to the base for every file the release doesn't carry.
+    if (rel.base !== rel.clientVersion && cfg.entries.some((e) => e.mode === "online" && clientVersionEquals(e.client, rel.clientVersion!) && releaseCoversPlatform(rel, e.platform))) {
+        return { status: 400, json: { error: `${rel.id} was imported before ${rel.clientVersion} had base content, so it doesn't fall back to it; build and upload it again` } };
+    }
     const r = saveRows(cfg, entries, actor);
     if (r.status === 200) setSetting(LIVE_SINCE_KEY, JSON.stringify({ ...readLiveSince(), [rel.id]: r.json.config.setAt }));
     return r.status === 200 ? { status: 200, json: { ...r.json, rows: n } } : r;

@@ -105,6 +105,16 @@ try {
   check(r.status === 200 && (await overview()).versions.find((x: any) => x.clientVersion === "1.17.2.1").required.join() === "pack:homescreen", "an admin sets required packs");
   check((await call("POST", "/cdn/required-packs", { clientVersion: "1.17.2.1", packs: ["pack:nope"] }, adm, "cdn.publish")).status === 400, "an unknown pack is 400");
 
+  // A release imported before its version had a base has no fall-through: it must not go live on online rows.
+  const e = join(root, "early");
+  put(e, `${L}/catalog_1.20.0.1.bin`, "C"); put(e, `${L}/catalog_1.20.0.1.hash`, HASH); put(e, `${L}/only-changed.bundle`, "X");
+  const eb = join(root, "early-base");
+  put(eb, `${L}/catalog_1.20.0.1.bin`, "C"); put(eb, `${L}/catalog_1.20.0.1.hash`, HASH); put(eb, `${L}/a.bundle`, "A");
+  put(eb, `${L}/content_state.bin`, "S"); put(eb, `${L}/packs.json`, JSON.stringify({ contentVersion: CV, packs: [] }));
+  check(importReleaseDir(e, "early-1").status === 200 && importBaseDir(eb, "1.20.0.1").status === 200, "setup: release first, then its version's base");
+  r = await call("POST", "/cdn/golive", { id: "early-1", expectSetAt: await rev() }, adm, "cdn.publish");
+  check(r.status === 400 && /base/.test(r.json?.error ?? ""), `a release without its base can't go live on online rows (${r.status} ${r.json?.error})`);
+
   // Tokens.
   for (const [m, p, body] of [["GET", "/cdn/tokens", undefined], ["POST", "/cdn/tokens/create", { label: "x" }], ["POST", "/cdn/tokens/revoke", { id: 1 }]] as const) {
     check((await call(m, p, body, adm, "cdn.edit")).status === 403, `an admin can't ${m} ${p}`);
