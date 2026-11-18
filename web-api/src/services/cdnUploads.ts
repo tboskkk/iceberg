@@ -4,7 +4,7 @@
 // strict importers the panel uses. Sessions live in <releasesDir>/.uploads
 // (same disk, so nothing is copied twice; listReleases skips dot folders)
 // and expire 24 h after they begin.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { importBaseDir, importReleaseDir, releasesDir } from "./cdnConfig.ts";
@@ -92,6 +92,13 @@ export function begin(body: unknown, tokenId: number): Answer {
         files.push({ path: f.path, size: f.size, sha256: f.sha256 });
     }
     if (total > c.session) return bad(`upload is over the cap of ${c.session} bytes`);
+
+    // The releases folder shares its disk with the game database: keep a margin free.
+    mkdirSync(releasesDir(), { recursive: true });
+    const fs = statfsSync(releasesDir());
+    const free = fs.bavail * fs.bsize;
+    const margin = envInt("CDN_UPLOAD_MIN_FREE_BYTES", 2 * 1024 ** 3);
+    if (free < total + margin) return { status: 507, json: { error: `not enough free disk on the server (${free} bytes free, this upload needs ${total} plus a ${margin}-byte margin)` } };
 
     expireSessions();
     const openCount = existsSync(sessionsDir()) ? readdirSync(sessionsDir()).filter((n) => readSession(n)).length : 0;

@@ -9,7 +9,7 @@ import { makeChecker } from "./lib/harness.ts";
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "cdn-tokens-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
-const { createToken, verifyToken, revokeToken, listTokens, logUpload, recentUploads } = await import("../web-api/src/services/cdnTokens.ts");
+const { createToken, verifyToken, revokeToken, listTokens, logUpload, recentUploads, pruneUploadLog } = await import("../web-api/src/services/cdnTokens.ts");
 
 try {
     const t = createToken("tyler-laptop", "boss@x.com");
@@ -44,6 +44,7 @@ try {
     check(log.length === 2 && log[0]!.action === "auth" && log[1]!.label === "shinon", "recent uploads, newest first");
     check(log[0]!.detail!.length <= 300 && !/[\u0000\n]/.test(log[0]!.detail!), "detail trimmed, control characters replaced");
     check(recentUploads(1).length === 1, "limit applies");
+    check(pruneUploadLog(Date.now() + 89 * 86_400_000) === 0 && pruneUploadLog(Date.now() + 91 * 86_400_000) === 2 && recentUploads().length === 0, "prune drops rows older than 90 days only");
 } catch (e) {
     check(false, `threw: ${(e as Error).stack}`);
 } finally {

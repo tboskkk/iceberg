@@ -816,6 +816,7 @@ function initializeDatabase() {
             detail TEXT,
             result TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS idx_cdn_upload_log_at ON cdn_upload_log(at);
     `);
 
     // Create indexes for performance

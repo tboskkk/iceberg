@@ -52,7 +52,11 @@ export function logUpload(e: UploadLogEntry): void {
     const now = new Date();
     db.query("INSERT INTO cdn_upload_log (at, token_id, label, address, action, detail, result) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .run(now.toISOString(), e.tokenId, e.label === null ? null : clean(e.label, 40), clean(String(e.address), 64), clean(e.action, 20), e.detail === undefined ? null : clean(e.detail, 300), e.result);
-    db.query("DELETE FROM cdn_upload_log WHERE at < ?").run(new Date(now.getTime() - LOG_DAYS * 86_400_000).toISOString());
+}
+
+/** Drops log rows older than 90 days (run hourly by routes/cdnUpload.ts, not on every write). */
+export function pruneUploadLog(now = Date.now()): number {
+    return db.query("DELETE FROM cdn_upload_log WHERE at < ?").run(new Date(now - LOG_DAYS * 86_400_000).toISOString()).changes;
 }
 
 export function recentUploads(limit = 50): { at: string; tokenId: number | null; label: string | null; address: string; action: string; detail: string | null; result: string }[] {
