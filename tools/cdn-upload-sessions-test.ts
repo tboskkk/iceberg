@@ -1,7 +1,7 @@
 // CDN upload sessions (no HTTP): begin declares the files, chunks append in
 // order, status reports what arrived, commit checks every hash and imports
 // through the strict importers, and the caps and expiry keep the disk safe.
-import { mkdtempSync, mkdirSync, appendFileSync, existsSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, appendFileSync, existsSync, readdirSync, statSync, statfsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { makeChecker } from "./lib/harness.ts";
@@ -94,7 +94,9 @@ try {
     send(s1, 1, rest);
     st = status(s1, 1);
     check(st.json.files.every((f: any) => f.received === f.size), "status: everything received");
+    const stagedIno = statSync(join(sessionsDir(), s1, "files", L, "a.bundle")).ino;
     c = await commit(s1, 1, "laptop");
+    check(statSync(join(process.env.CDN_RELEASES_DIR!, "client-1.17.2.1", "files", L, "a.bundle")).ino === stagedIno, "commit moves the staged file into place, no copy");
     check(c.status === 200 && loadRelease(process.env.CDN_RELEASES_DIR!, "client-1.17.2.1")?.kind === "base", `commit imports the base (${JSON.stringify(c.json).slice(0, 100)})`);
     check(getCdnConfig().entries.some((e) => e.client === "1.17.2.1" && e.mode === "online") && getCdnConfig().setBy === "upload:laptop", "rows created, set by upload:<label>");
     check(!sessions().includes(s1), "the session is removed after commit");
@@ -118,6 +120,16 @@ try {
     send(b.json.session, 1, rel);
     c = await commit(b.json.session, 1, "laptop");
     check(c.status === 200 && c.json.release.base === "1.17.2.1" && !getCdnConfig().entries.some((e) => e.release === "upd-1"), "a release lands ready on its base, no row names it");
+
+    // Free disk counts what open sessions still have to receive: two 1 GiB uploads with 1.5 GiB to spare → the second is 507.
+    expireSessions(Date.now() + 25 * 3600_000);
+    const fsInfo = statfsSync(process.env.CDN_RELEASES_DIR!);
+    process.env.CDN_UPLOAD_MIN_FREE_BYTES = String(fsInfo.bavail * fsInfo.bsize - 1.5 * GIB);
+    const gig = (id: string) => begin({ kind: "release", clientVersion: "1.17.2.1", id, files: [{ path: `${L}/big.bundle`, size: GIB, sha256: sha("x") }] }, 1);
+    check(gig("big-1").status === 200, "first 1 GiB upload fits");
+    check(gig("big-2").status === 507, "second doesn't, counting the first's outstanding bytes");
+    delete process.env.CDN_UPLOAD_MIN_FREE_BYTES;
+    expireSessions(Date.now() + 25 * 3600_000);
 
     // Two sessions racing for the same base platform.
     const win = { [`StandaloneWindows64/catalog_1.17.2.1.bin`]: "W", [`StandaloneWindows64/catalog_1.17.2.1.hash`]: HASH, [`StandaloneWindows64/content_state.bin`]: "S", [`StandaloneWindows64/packs.json`]: JSON.stringify({ contentVersion: CV, packs: [] }) };

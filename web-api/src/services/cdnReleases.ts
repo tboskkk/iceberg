@@ -70,7 +70,22 @@ function walk(dir: string): string[] {
 }
 
 /** Validates and copies the export tree into <releasesDir>/<id>. Throws, leaving nothing behind, if anything is wrong. */
-export function importRelease(srcDir: string, releasesDir: string, id: string): Release {
+/**
+ * For imports from a verified upload session (services/cdnUploads.ts):
+ * move: rename the files into place instead of copying them (same disk);
+ * known: their already-checked SHA-256 and size by <Platform>/<file>, so big
+ * files aren't read again on the main thread.
+ */
+export interface ImportOptions { move?: boolean; known?: Record<string, { sha256: string; size: number }> }
+
+function fileInfo(p: string, rel: string, opts: ImportOptions): { sha256: string; size: number } {
+    const k = opts.known && Object.prototype.hasOwnProperty.call(opts.known, rel) ? opts.known[rel] : undefined;
+    if (k) return { sha256: k.sha256, size: k.size };
+    const bytes = readFileSync(p);
+    return { sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"), size: bytes.length };
+}
+
+export function importRelease(srcDir: string, releasesDir: string, id: string, opts: ImportOptions = {}): Release {
     if (!isReleaseId(id)) throw new Error(`bad release id ${JSON.stringify(String(id).slice(0, 40))}`);
     if (id.startsWith(BASE_PREFIX)) throw new Error(`release ids starting with ${BASE_PREFIX} are reserved for base content`);
     const dest = join(releasesDir, id);
@@ -78,7 +93,7 @@ export function importRelease(srcDir: string, releasesDir: string, id: string): 
     if (!existsSync(srcDir) || !statSync(srcDir).isDirectory()) throw new Error("export folder not found");
 
     const all = walk(srcDir).map((p) => ({ p, rel: relative(srcDir, p).split(sep).join("/") }));
-    if (all.some((f) => /^[^/]+\/catalog_[^/]*$/.test(f.rel) || (ADDRESSABLES_PLATFORMS as readonly string[]).includes(f.rel.split("/")[0]!))) return importAddressables(all, releasesDir, id);
+    if (all.some((f) => /^[^/]+\/catalog_[^/]*$/.test(f.rel) || (ADDRESSABLES_PLATFORMS as readonly string[]).includes(f.rel.split("/")[0]!))) return importAddressables(all, releasesDir, id, opts);
     const dirFiles = all.filter((f) => /^[^/]+\/ClientManifestDirectory\.json$/.test(f.rel));
     if (dirFiles.length !== 1) throw new Error(`expected one <n>/ClientManifestDirectory.json in the export, found ${dirFiles.length}`);
 
@@ -112,7 +127,7 @@ export function importRelease(srcDir: string, releasesDir: string, id: string): 
 /** "catalog_1.17.0.bin" → "1.17.0". */
 export const catalogVersion = (catalog: string): string => catalog.replace(/^catalog_/, "").replace(/\.(bin|json)$/, "");
 
-function importAddressables(all: { p: string; rel: string }[], releasesDir: string, id: string): Release {
+function importAddressables(all: { p: string; rel: string }[], releasesDir: string, id: string, opts: ImportOptions): Release {
     const files: Release["files"] = {};
     const platforms: NonNullable<Release["platforms"]> = {};
     const sources = new Map<string, string>();
@@ -136,8 +151,7 @@ function importAddressables(all: { p: string; rel: string }[], releasesDir: stri
         if (!HASH32.test(hash)) throw new Error(`${plat}: .hash file isn't 32 lowercase hex characters`);
         for (const f of list) {
             if (f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
-            const bytes = readFileSync(f.p);
-            files[`${plat}/${f.name}`] = { sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"), size: bytes.length };
+            files[`${plat}/${f.name}`] = fileInfo(f.p, `${plat}/${f.name}`, opts);
             sources.set(`${plat}/${f.name}`, f.p);
         }
         platforms[plat] = { catalog: catalogs[0]!.name, hash };
@@ -145,10 +159,9 @@ function importAddressables(all: { p: string; rel: string }[], releasesDir: stri
     // One release serves one client version, and the version is in the catalog name.
     const versions = new Set(Object.values(platforms).map((p) => catalogVersion(p.catalog)));
     if (versions.size > 1) throw new Error(`platforms have different catalog versions: ${[...versions].join(", ")}`);
-    return writeRelease({ id, files, manifests: {}, platforms, clientVersion: [...versions][0]! }, sources, releasesDir);
+    return writeRelease({ id, files, manifests: {}, platforms, clientVersion: [...versions][0]! }, sources, releasesDir, opts);
 }
 
-const sha256 = (b: Uint8Array) => new Bun.CryptoHasher("sha256").update(b).digest("hex");
 
 function parsePacks(bytes: Uint8Array, where: string): PacksFile {
     if (bytes.length > MAX_PACKS_BYTES) throw new Error(`${where}: packs.json is too large`);
@@ -172,7 +185,7 @@ function parsePacks(bytes: Uint8Array, where: string): PacksFile {
  * client-<version>, or adds platforms to it; a platform it already has is
  * refused. Throws, changing nothing, if anything is wrong.
  */
-export function importBase(srcDir: string, releasesDir: string, clientVersion: string): { release: Release; added: string[] } {
+export function importBase(srcDir: string, releasesDir: string, clientVersion: string, opts: ImportOptions = {}): { release: Release; added: string[] } {
     if (typeof clientVersion !== "string" || !BASE_VERSION.test(clientVersion)) throw new Error(`base version must be 4 numbers without leading zeros (e.g. 1.17.2.1), got ${JSON.stringify(String(clientVersion).slice(0, 40))}`);
     const id = baseIdFor(clientVersion);
     if (!existsSync(srcDir) || !statSync(srcDir).isDirectory()) throw new Error("upload folder not found");
@@ -218,8 +231,7 @@ export function importBase(srcDir: string, releasesDir: string, clientVersion: s
         for (const f of list) {
             const isPrivate = f === state || f === packsFile;
             if (!isPrivate && f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
-            const bytes = readFileSync(f.p);
-            (isPrivate ? privateFiles : files)[`${plat}/${f.name}`] = { sha256: sha256(bytes), size: bytes.length };
+            (isPrivate ? privateFiles : files)[`${plat}/${f.name}`] = fileInfo(f.p, `${plat}/${f.name}`, opts);
         }
         platforms[plat] = { catalog: catalogs[0]!.name, hash };
     }
@@ -228,7 +240,7 @@ export function importBase(srcDir: string, releasesDir: string, clientVersion: s
     const added = [...byPlatform.keys()].sort();
     const sources = new Map<string, string>();
     for (const [plat, list] of byPlatform) for (const f of list) sources.set(`${plat}/${f.name}`, f.p);
-    if (!existing) return { release: writeRelease({ id, kind: "base", clientVersion, files, manifests: {}, platforms, privateFiles }, sources, releasesDir), added };
+    if (!existing) return { release: writeRelease({ id, kind: "base", clientVersion, files, manifests: {}, platforms, privateFiles }, sources, releasesDir, opts), added };
 
     // Adding platforms: copy them beside the base, move each folder in, then swap release.json.
     const merged: Release = {
@@ -244,7 +256,7 @@ export function importBase(srcDir: string, releasesDir: string, clientVersion: s
         for (const [rel, src] of sources) {
             const to = join(tmp, rel);
             mkdirSync(join(to, ".."), { recursive: true });
-            copyFileSync(src, to);
+            if (opts.move) renameSync(src, to); else copyFileSync(src, to);
         }
         mkdirSync(join(releasesDir, id, "files"), { recursive: true });
         for (const plat of added) {
@@ -279,7 +291,7 @@ export function privateFilePath(releasesDir: string, id: string, path: string): 
     return join(releasesDir, id, "files", path);
 }
 
-function writeRelease(release: Release, sources: Map<string, string>, releasesDir: string): Release {
+function writeRelease(release: Release, sources: Map<string, string>, releasesDir: string, opts: ImportOptions = {}): Release {
     const dest = join(releasesDir, release.id);
     const tmp = join(releasesDir, `.tmp-${release.id}-${process.pid}`);
     try {
@@ -287,7 +299,7 @@ function writeRelease(release: Release, sources: Map<string, string>, releasesDi
         for (const [rel, src] of sources) {
             const to = join(tmp, "files", rel);
             mkdirSync(join(to, ".."), { recursive: true });
-            copyFileSync(src, to);
+            if (opts.move) renameSync(src, to); else copyFileSync(src, to);
         }
         writeFileSync(join(tmp, "release.json"), JSON.stringify(release));
         renameSync(tmp, dest);

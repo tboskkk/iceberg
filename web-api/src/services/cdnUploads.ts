@@ -30,6 +30,13 @@ const caps = () => ({
 
 export const sessionsDir = (): string => join(releasesDir(), ".uploads");
 
+const minFree = () => envInt("CDN_UPLOAD_MIN_FREE_BYTES", 2 * 1024 ** 3);
+function freeBytes(): number {
+    mkdirSync(releasesDir(), { recursive: true });
+    const fs = statfsSync(releasesDir());
+    return fs.bavail * fs.bsize;
+}
+
 export interface DeclaredFile { path: string; size: number; sha256: string }
 interface Session { tokenId: number; kind: "base" | "release"; clientVersion: string; id?: string; files: DeclaredFile[]; createdAt: string; expiresAt: string }
 type Answer = { status: number; json: any };
@@ -93,16 +100,15 @@ export function begin(body: unknown, tokenId: number): Answer {
     }
     if (total > c.session) return bad(`upload is over the cap of ${c.session} bytes`);
 
-    // The releases folder shares its disk with the game database: keep a margin free.
-    mkdirSync(releasesDir(), { recursive: true });
-    const fs = statfsSync(releasesDir());
-    const free = fs.bavail * fs.bsize;
-    const margin = envInt("CDN_UPLOAD_MIN_FREE_BYTES", 2 * 1024 ** 3);
-    if (free < total + margin) return { status: 507, json: { error: `not enough free disk on the server (${free} bytes free, this upload needs ${total} plus a ${margin}-byte margin)` } };
-
     expireSessions();
-    const openCount = existsSync(sessionsDir()) ? readdirSync(sessionsDir()).filter((n) => readSession(n)).length : 0;
-    if (openCount >= c.sessions) return { status: 429, json: { error: `${openCount} uploads are already open; finish one or wait for it to expire` } };
+    const open = existsSync(sessionsDir()) ? readdirSync(sessionsDir()).map((n) => [n, readSession(n)] as const).filter(([, s]) => s) : [];
+    if (open.length >= c.sessions) return { status: 429, json: { error: `${open.length} uploads are already open; finish one or wait for it to expire` } };
+
+    // The releases folder shares its disk with the game database: this upload
+    // and what open uploads still have to send must leave a margin free.
+    const outstanding = open.reduce((n, [name, s]) => n + s!.files.reduce((m, f) => m + Math.max(0, f.size - received(name, f.path)), 0), 0);
+    const free = freeBytes();
+    if (free < total + outstanding + minFree()) return { status: 507, json: { error: `not enough free disk on the server (${free} bytes free; this upload needs ${total}, open uploads ${outstanding} more, plus a ${minFree()}-byte margin)` } };
 
     const session = randomBytes(16).toString("hex");
     const now = Date.now();
@@ -134,6 +140,8 @@ export function chunkTarget(session: string, tokenId: number, path: string, star
     if (total !== f.size) return { ok: false, status: 400, error: `total must be the declared size ${f.size}` };
     if (end - start + 1 > MAX_CHUNK) return { ok: false, status: 413, error: `chunks are at most ${MAX_CHUNK} bytes` };
     if (end >= total) return { ok: false, status: 400, error: "range ends past the file" };
+    // Something else may have filled the disk since begin: never write into the margin.
+    if (freeBytes() < end - start + 1 + minFree()) return { ok: false, status: 507, error: "not enough free disk on the server" };
     const have = received(session, path);
     if (start !== have) return { ok: false, status: 409, error: `expected a chunk starting at ${have}` };
     const file = filePath(session, path);
@@ -160,7 +168,9 @@ export async function commit(session: string, tokenId: number, label: string): P
             if (await fileSha256(filePath(session, f.path)) !== f.sha256) return { status: 400, json: { error: `${f.path}: SHA-256 doesn't match` } };
         }
         const dir = join(sessionsDir(), session, "files");
-        return s.kind === "base" ? importBaseDir(dir, s.clientVersion, `upload:${label}`) : importReleaseDir(dir, s.id!, s.clientVersion);
+        // Every file was just verified: move them into place and reuse their hashes (no copy, no second read).
+        const opts = { move: true, known: Object.fromEntries(s.files.map((f) => [f.path, { sha256: f.sha256, size: f.size }])) };
+        return s.kind === "base" ? importBaseDir(dir, s.clientVersion, `upload:${label}`, opts) : importReleaseDir(dir, s.id!, s.clientVersion, opts);
     } finally {
         committing.delete(session);
         rmSync(join(sessionsDir(), session), { recursive: true, force: true });

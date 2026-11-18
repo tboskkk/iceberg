@@ -4,7 +4,7 @@ import { getSetting, setSetting } from "../database.ts";
 import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buildCdnFiles, clientVersionEquals, CDN_PLATFORMS, isReleaseId, parseCdnConfig, releaseCoversPlatform, validateCdnConfig, type CdnConfig, type CdnEntry, type CdnPlatform, type ReleaseLoader } from "./cdnManifest.ts";
-import { BASE_PREFIX, BASE_VERSION, baseIdFor, catalogVersion, importBase, importRelease, importReleaseZip, loadRelease, readPacks, type Release } from "./cdnReleases.ts";
+import { BASE_PREFIX, BASE_VERSION, baseIdFor, catalogVersion, importBase, importRelease, importReleaseZip, loadRelease, readPacks, type ImportOptions, type Release } from "./cdnReleases.ts";
 
 /** Where imported content releases live (services/cdnReleases.ts). */
 export const releasesDir = (): string => process.env.CDN_RELEASES_DIR || resolve(import.meta.dir, "../../data/cdn-releases");
@@ -36,14 +36,14 @@ const rowsOfVersion = (cfg: CdnConfig, v: string) => cfg.entries.filter((e) => c
  * has none. Existing rows are never edited. Refused (409) when the version
  * already has a row that isn't online: an Offline build owns that version.
  */
-export function importBaseDir(srcDir: string, clientVersion: string, setBy = "upload"): Answer {
+export function importBaseDir(srcDir: string, clientVersion: string, setBy = "upload", opts: ImportOptions = {}): Answer {
     if (typeof clientVersion !== "string" || !BASE_VERSION.test(clientVersion)) return { status: 400, json: { error: "base version must be 4 numbers without leading zeros (e.g. 1.17.2.1)" } };
     const before = getCdnConfig();
     if (rowsOfVersion(before, clientVersion).some((e) => e.mode !== "online")) return { status: 409, json: { error: `${clientVersion} has Offline/embedded rows; an Online build needs its own version` } };
     let imported: ReturnType<typeof importBase>;
     try {
         mkdirSync(releasesDir(), { recursive: true });
-        imported = importBase(srcDir, releasesDir(), clientVersion);
+        imported = importBase(srcDir, releasesDir(), clientVersion, opts);
     } catch (e) {
         const msg = (e as Error).message.slice(0, 300);
         return { status: /already has/.test(msg) ? 409 : 400, json: { error: msg } };
@@ -98,13 +98,13 @@ function applyBaseRules(rel: Release, clientVersion?: string): Answer {
 }
 
 /** Imports a release folder (cdnReleases.importRelease) and applies the base rules. */
-export function importReleaseDir(srcDir: string, id: string, clientVersion?: string): Answer {
+export function importReleaseDir(srcDir: string, id: string, clientVersion?: string, opts: ImportOptions = {}): Answer {
     if (!isReleaseId(id) || id.startsWith(BASE_PREFIX)) return { status: 400, json: { error: `bad release id (letters, digits, . _ -, up to 40, not starting with ${BASE_PREFIX})` } };
     if (existsSync(join(releasesDir(), id))) return { status: 409, json: { error: `release ${id} already exists` } };
     let rel: Release;
     try {
         mkdirSync(releasesDir(), { recursive: true });
-        rel = importRelease(srcDir, releasesDir(), id);
+        rel = importRelease(srcDir, releasesDir(), id, opts);
     } catch (e) {
         const msg = (e as Error).message.slice(0, 300);
         return { status: /already exists/.test(msg) ? 409 : 400, json: { error: msg } };
