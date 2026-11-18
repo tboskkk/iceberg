@@ -18,6 +18,7 @@ import type { Store } from "../store.ts";
 import { html, type SafeHtml } from "../web.ts";
 import { page, errorPage } from "./layout.ts";
 import { cdnVersionRoutes, STALE_COPY, versionsSection, type VersionView } from "./cdn-versions.ts";
+import { cdnTokenRoutes, tokensSection, type TokenRow, type UploadRow } from "./cdn-tokens.ts";
 
 const PLATFORMS = ["standalonewindows64", "standaloneosx", "standalonelinux64", "android", "ios", "webgl"];
 const WARNING = "Builds not on this list get the forced-upgrade screen. Turning the CDN off fixes it on their next boot.";
@@ -26,6 +27,7 @@ const RELEASE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
 interface Entry { client: string; platform: string; contentVersion: string; release?: string; mode?: "online" }
 interface Config { enabled: boolean; entries: Entry[]; setBy?: string; setAt?: string }
 interface Release { id: string; kind?: "base" | "release"; bundles: number; platforms: string[]; catalog?: string; importedAt: string }
+interface Loaded { config: Config; releases: Release[]; versions: VersionView[]; tokens: { tokens: TokenRow[]; uploads: UploadRow[] } | null }
 /** What a row without a release uses: its version's base content (Online) or the embedded content (Offline). */
 const noRelease = (e: { mode?: string }) => (e.mode === "online" ? "Base content" : "Offline/embedded");
 export interface UploadSettings { dir: string; maxBytes: number }
@@ -35,12 +37,17 @@ const label = (e: Entry) => `${e.client} ${e.platform} ${e.contentVersion.slice(
 const mb = (n: number) => `${Math.round(n / 1024 / 1024)} MB`;
 
 export function cdnRoutes(clients: Clients, store: Store, uploads: UploadSettings): Record<string, RouteDef> {
-  const load = async (ctx: RouteCtx): Promise<{ ok: true; config: Config; releases: Release[]; versions: VersionView[] } | { ok: false; res: Response }> => {
+  const load = async (ctx: RouteCtx): Promise<({ ok: true } & Loaded) | { ok: false; res: Response }> => {
     const r = await clients.callWebApi(ctx.actor, "cdn.view", "GET", "/cdn/overview");
     if (r.ok && r.status === 200 && r.json?.config && Array.isArray(r.json.versions)) {
       const rel = await clients.callWebApi(ctx.actor, "cdn.view", "GET", "/cdn/releases");
       const releases: Release[] = rel.ok && rel.status === 200 && Array.isArray(rel.json?.releases) ? rel.json.releases : [];
-      return { ok: true, config: r.json.config, releases, versions: r.json.versions };
+      let tokens: Loaded["tokens"] = null;
+      if (can(ctx.staff.role, ctx.staff.extras, "cdn.edit")) {
+        const t = await clients.callWebApi(ctx.actor, "cdn.edit", "GET", "/cdn/tokens");
+        tokens = t.ok && t.status === 200 && Array.isArray(t.json?.tokens) ? { tokens: t.json.tokens, uploads: Array.isArray(t.json.uploads) ? t.json.uploads : [] } : { tokens: [], uploads: [] };
+      }
+      return { ok: true, config: r.json.config, releases, versions: r.json.versions, tokens };
     }
     const why = r.ok ? `HTTP ${r.status}` : r.detail;
     return { ok: false, res: htmlResponse(page({ title: "CDN", staff: ctx.staff, csrf: ctx.csrf, body: html`<p class="error">Couldn't load the CDN settings: ${why}</p>` }), 502) };
@@ -56,7 +63,8 @@ export function cdnRoutes(clients: Clients, store: Store, uploads: UploadSetting
     return html`<h2>Releases</h2><p class="muted">Content players download instead of embedded content. A build uses one only if its row names it.</p>${table}${form}`;
   }
 
-  function listing(ctx: RouteCtx, c: Config, releases: Release[], versions: VersionView[], banner?: SafeHtml): SafeHtml {
+  function listing(ctx: RouteCtx, l: Loaded, banner?: SafeHtml): SafeHtml {
+    const { config: c, releases, versions } = l;
     const edit = can(ctx.staff.role, ctx.staff.extras, "cdn.edit");
     const status = html`<p>The CDN is <b>${c.enabled ? "on" : "off"}</b> (${c.setAt ? html`set by ${c.setBy ?? "?"} at ${c.setAt}` : html`never set`}).</p><p class="warn">${WARNING}</p>`;
     const versionsHtml = versionsSection(ctx, versions, c.setAt ?? "none");
@@ -83,18 +91,19 @@ export function cdnRoutes(clients: Clients, store: Store, uploads: UploadSetting
 <p><label><input type="checkbox" name="enabled" value="1"${c.enabled ? html` checked` : html``}> CDN on</label></p>
 <table><thead><tr><th>Client</th><th>Platform</th><th>Content version</th><th>Content</th><th></th></tr></thead><tbody>${rows}</tbody></table>
 <p><label>Import rows (JSON printed by tools/cdn-seed-versions.ts)<br><textarea name="import" rows="4" cols="80"></textarea></label></p>
-<button>Review…</button></form>${releasesSection(ctx, releases, true)}`,
+<button>Review…</button></form>${releasesSection(ctx, releases, true)}${l.tokens ? tokensSection(ctx, l.tokens.tokens, l.tokens.uploads) : html``}`,
     });
   }
 
   const staleCopy = STALE_COPY;
-  const show = async (ctx: RouteCtx, banner: SafeHtml) => { const l = await load(ctx); return l.ok ? listing(ctx, l.config, l.releases, l.versions, banner) : l.res; };
+  const show = async (ctx: RouteCtx, banner: SafeHtml) => { const l = await load(ctx); return l.ok ? listing(ctx, l, banner) : l.res; };
 
   return {
     ...cdnVersionRoutes(clients, store, show),
+    ...cdnTokenRoutes(clients, store),
     "GET /cdn": {
       action: "cdn.view", method: "GET",
-      async run(ctx) { const l = await load(ctx); return l.ok ? listing(ctx, l.config, l.releases, l.versions) : l.res; },
+      async run(ctx) { const l = await load(ctx); return l.ok ? listing(ctx, l) : l.res; },
     },
     "POST /cdn/releases/upload": {
       action: "cdn.edit", method: "POST",
@@ -125,7 +134,7 @@ export function cdnRoutes(clients: Clients, store: Store, uploads: UploadSetting
           });
           const l = await load(ctx);
           if (!l.ok) return l.res;
-          return listing(ctx, l.config, l.releases, l.versions, html`<p class="muted">Imported release <b>${rel.id}</b>: ${rel.bundles} bundle(s) for ${rel.platforms.join(", ")}. Give a build this release below to use it.</p>`);
+          return listing(ctx, l, html`<p class="muted">Imported release <b>${rel.id}</b>: ${rel.bundles} bundle(s) for ${rel.platforms.join(", ")}. Give a build this release below to use it.</p>`);
         } catch (err) {
           return fail(500, "Couldn't stage the upload. It has been logged.", (err as Error).message);
         } finally {
@@ -201,7 +210,7 @@ ${after.entries.map((e) => html`<input type="hidden" name="client" value="${e.cl
           reason: null, result: "ok", detail: null,
         });
         const fresh = await load(ctx);
-        return listing(ctx, after, fresh.ok ? fresh.releases : l.releases, fresh.ok ? fresh.versions : l.versions, html`<p class="muted">Saved. Clients pick this up on their next boot.</p>`);
+        return listing(ctx, { ...(fresh.ok ? fresh : l), config: after }, html`<p class="muted">Saved. Clients pick this up on their next boot.</p>`);
       },
     },
   };
