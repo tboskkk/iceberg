@@ -139,6 +139,23 @@ box, review, and confirm:
 bun tools/cdn-seed-versions.ts <client repo> [--platforms=standalonewindows64,standaloneosx]
 ```
 
+## CDN uploads (upload tokens)
+
+`cdn-upload.ts` uploads to a web API's `/cdn-upload/` API with an upload
+token from the panel's CDN page (in the environment, never an argument):
+
+```sh
+ICEBERG_UPLOAD_TOKEN=icb_... bun tools/cdn-upload.ts https://<server> base 1.17.2.1 <folder>
+ICEBERG_UPLOAD_TOKEN=icb_... bun tools/cdn-upload.ts https://<server> release 1.17.2.1 <release-id> <folder>
+```
+
+`<folder>` holds one folder per Unity platform (`StandaloneLinux64`, ...). Base
+content for an Online client version (4-part version) adds `content_state.bin`
+and `packs.json` (`{"contentVersion": "<40 hex>", "packs": [{"label": "pack:<area>", "bytes": n}]}`)
+to each platform folder; importing it creates that version's directory rows.
+A release lands ready; an admin puts it live on the CDN page. An interrupted
+upload resumes when run again (`<folder>/.iceberg-upload-session`).
+
 ## CDN content releases
 
 A content release is a set of Addressables bundles that players download

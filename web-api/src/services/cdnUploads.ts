@@ -21,7 +21,8 @@ const envInt = (name: string, dflt: number) => {
     return Number.isSafeInteger(v) && v > 0 ? v : dflt;
 };
 const caps = () => ({
-    session: envInt("CDN_UPLOAD_MAX_BYTES", 8 * 1024 ** 3),
+    // Not CDN_UPLOAD_MAX_BYTES: that is the panel's zip-upload cap.
+    session: envInt("CDN_UPLOAD_SESSION_MAX_BYTES", 8 * 1024 ** 3),
     file: envInt("CDN_UPLOAD_MAX_FILE_BYTES", 2 * 1024 ** 3),
     files: envInt("CDN_UPLOAD_MAX_FILES", 5000),
     sessions: envInt("CDN_UPLOAD_MAX_SESSIONS", 4),

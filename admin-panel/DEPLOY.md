@@ -149,6 +149,49 @@ the export folder to the box and run
 `CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases bun tools/cdn-import-release.ts <release folder> <release-id>`
 as `iceberg`.
 
+## CDN uploads from the release tools (upload tokens)
+
+The Unity release tools and `tools/cdn-upload.ts` upload base content and
+releases straight to the web API under `/cdn-upload/`, in chunks of at most
+50 MiB, authenticated by an upload token the owner creates on the CDN page
+(shown once; only its hash is kept; revocable). They skip the panel and
+Cloudflare, so there is no 100 MB limit. Sessions are staged in
+`$CDN_RELEASES_DIR/.uploads` (already writable, same disk as the releases)
+and expire after 24 h.
+
+nginx: in the :443 server block that proxies the web API, allow 50 MiB
+bodies and stream them instead of buffering them to disk first:
+
+```nginx
+location /cdn-upload/ {
+    client_max_body_size 51m;
+    proxy_request_buffering off;
+    proxy_pass http://127.0.0.1:<web API port>;   # same proxy settings as location /
+}
+```
+
+Then `sudo nginx -t && sudo systemctl reload nginx`. The IP allowlist
+snippet still applies to this location: anyone uploading from another
+address needs their address allowed, or the location exempted from the
+allowlist (it is token-protected). That is a deliberate decision, not a
+default.
+
+Web API settings (all optional, in `/etc/iceberg/web-api.env`):
+
+| Variable | Default | |
+|---|---|---|
+| `CDN_UPLOAD_SESSION_MAX_BYTES` | 8 GiB | total declared size of one upload |
+| `CDN_UPLOAD_MAX_FILE_BYTES` | 2 GiB | one file |
+| `CDN_UPLOAD_MAX_FILES` | 5000 | files in one upload |
+| `CDN_UPLOAD_MAX_SESSIONS` | 4 | open uploads at once, all tokens |
+| `CDN_UPLOAD_PER_TOKEN_PER_MIN` | 3000 | requests per token per minute |
+| `CDN_UPLOAD_AUTH_FAILS_PER_MIN` | 20 | bad tokens per address per minute before 429 |
+
+Every token use is written to `cdn_upload_log` and shown under Upload
+tokens on the CDN page; token creation and revocation are in the panel
+audit log. A token can't go live, delete, or edit existing rows; a new
+base does add rows (marked online) for its own, new client version.
+
 ## Backups
 
 The panel's database belongs to `iceberg-admin`, so the game's backup job
