@@ -795,6 +795,29 @@ function initializeDatabase() {
         )
     `);
 
+    // CDN upload tokens (services/cdnTokens.ts): only the SHA-256 is kept.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS cdn_upload_tokens (
+            id INTEGER PRIMARY KEY,
+            label TEXT NOT NULL,
+            hash TEXT NOT NULL UNIQUE,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            revoked_at TEXT,
+            last_used_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS cdn_upload_log (
+            id INTEGER PRIMARY KEY,
+            at TEXT NOT NULL,
+            token_id INTEGER,
+            label TEXT,
+            address TEXT,
+            action TEXT NOT NULL,
+            detail TEXT,
+            result TEXT NOT NULL
+        );
+    `);
+
     // Create indexes for performance
     db.exec(`
         CREATE INDEX IF NOT EXISTS idx_mix_reports_status ON mix_reports(status);
