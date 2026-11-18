@@ -26,6 +26,8 @@ export const ACTIONS: Record<string, ActionDef> = Object.freeze(Object.assign(Ob
   // The island client's CDN list: a bad list strands builds, so edits are owner-only.
   def("cdn.view", "admin"),
   def("cdn.edit", "owner", true),
+  // Go live / withdraw a content release and pick required packs: reversible, so admins may.
+  def("cdn.publish", "admin"),
   // Which daily challenges run on which day (one schedule for everyone).
   def("dailies.view", "admin"),
   def("dailies.edit", "owner", true),

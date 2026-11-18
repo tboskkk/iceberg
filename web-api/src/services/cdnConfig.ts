@@ -286,3 +286,143 @@ export function setCdnConfig(cfg: CdnConfig): void {
 export function getPublishedDirectory(h2: string): string | null {
     return readHistory().find((p) => p.h2 === h2)?.directory ?? null;
 }
+
+// ---- Panel actions on releases (admin listener, routes-cdn.ts) ----
+
+export const LIVE_SINCE_KEY = "cdn_live_since";
+
+function readLiveSince(): Record<string, string> {
+    try {
+        const v = JSON.parse(getSetting(LIVE_SINCE_KEY) ?? "{}");
+        return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch { return {}; }
+}
+
+export interface VersionView {
+    clientVersion: string;
+    online: boolean;
+    platforms: { platform: string; row: boolean; base: boolean; release?: string; liveSince?: string }[];
+    releases: { id: string; platforms: string[]; live: boolean; liveSince?: string; importedAt: string }[];
+    packs: { label: string; bytes: number }[];
+    required: string[];
+}
+
+const versionParts = (v: string) => v.split(".").map(Number);
+function newerFirst(a: string, b: string): number {
+    if (a === "legacy" || b === "legacy") return a === b ? 0 : a === "legacy" ? 1 : -1;
+    const x = versionParts(a), y = versionParts(b);
+    for (let i = 0; i < 4; i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (y[i] ?? -1) - (x[i] ?? -1);
+    return 0;
+}
+
+/** Everything the panel CDN page shows, grouped by client version (newest first). */
+export function cdnOverview(): { config: CdnConfig; versions: VersionView[] } {
+    const config = getCdnConfig();
+    const live = readLiveSince();
+    const releases = listReleases();
+    const versions: string[] = [];
+    const add = (v: string) => { if (!versions.some((x) => x === v || (x !== "legacy" && v !== "legacy" && clientVersionEquals(x, v)))) versions.push(v); };
+    for (const e of config.entries) add(e.client);
+    for (const r of releases) add(r.clientVersion ?? "legacy");
+    versions.sort(newerFirst);
+    const named = new Set(config.entries.map((e) => e.release).filter(Boolean));
+    const out = versions.map((v): VersionView => {
+        const rows = v === "legacy" ? [] : rowsOfVersion(config, v);
+        const base = v === "legacy" ? null : loadRelease(releasesDir(), baseIdFor(v));
+        const basePlatforms = base?.kind === "base" ? Object.keys(base.platforms ?? {}).map((p) => p.toLowerCase()) : [];
+        const platformNames = [...new Set([...rows.map((e) => e.platform as string), ...basePlatforms])].sort();
+        return {
+            clientVersion: v,
+            online: rows.some((e) => e.mode === "online") || basePlatforms.length > 0,
+            platforms: platformNames.map((platform) => {
+                const row = rows.find((e) => e.platform === platform);
+                const p: VersionView["platforms"][number] = { platform, row: !!row, base: basePlatforms.includes(platform) };
+                if (row?.release) { p.release = row.release; if (live[row.release]) p.liveSince = live[row.release]; }
+                return p;
+            }),
+            releases: releases.filter((r) => r.kind === "release" && (v === "legacy" ? !r.clientVersion : !!r.clientVersion && clientVersionEquals(r.clientVersion, v)))
+                .map((r) => ({ id: r.id, platforms: r.platforms, live: named.has(r.id), ...(named.has(r.id) && live[r.id] ? { liveSince: live[r.id] } : {}), importedAt: r.importedAt })),
+            packs: v === "legacy" ? [] : basePackLabels(v),
+            required: v === "legacy" ? [] : getRequiredPacks(v),
+        };
+    });
+    return { config, versions: out };
+}
+
+const stale = (cfg: CdnConfig, expectSetAt: unknown) => (expectSetAt ?? null) !== (cfg.setAt ?? null);
+const STALE: Answer = { status: 409, json: { error: "stale" } };
+
+function saveRows(cfg: CdnConfig, entries: CdnEntry[], actor: string): Answer {
+    const v = validateCdnConfigWithReleases({ enabled: cfg.enabled, entries });
+    if (!v.ok) return { status: 400, json: { error: v.error } };
+    const config: CdnConfig = { ...v.config, setBy: actor, setAt: new Date().toISOString() };
+    setCdnConfig(config);
+    return { status: 200, json: { config } };
+}
+
+/** Puts a ready release on every row of its client version whose platform it covers. */
+export function goLive(id: unknown, expectSetAt: unknown, actor: string): Answer {
+    const cfg = getCdnConfig();
+    if (stale(cfg, expectSetAt)) return STALE;
+    const rel = isReleaseId(id) ? loadRelease(releasesDir(), id) : null;
+    if (!rel) return { status: 400, json: { error: "unknown release" } };
+    if (rel.kind === "base") return { status: 400, json: { error: "base content is used by rows with no release; it can't go live" } };
+    if (!rel.clientVersion) return { status: 400, json: { error: "an older (manifest bundle) release is set per row in the row editor" } };
+    let n = 0;
+    const entries = cfg.entries.map((e) => {
+        if (!clientVersionEquals(e.client, rel.clientVersion!) || !releaseCoversPlatform(rel, e.platform)) return e;
+        n++;
+        return { ...e, release: rel.id };
+    });
+    if (n === 0) return { status: 400, json: { error: `no rows for ${rel.clientVersion} on the release's platforms` } };
+    const r = saveRows(cfg, entries, actor);
+    if (r.status === 200) setSetting(LIVE_SINCE_KEY, JSON.stringify({ ...readLiveSince(), [rel.id]: r.json.config.setAt }));
+    return r.status === 200 ? { status: 200, json: { ...r.json, rows: n } } : r;
+}
+
+/** Takes every release off the rows of a client version: Online rows go back to base, Offline ones to embedded. */
+export function withdraw(clientVersion: unknown, expectSetAt: unknown, actor: string): Answer {
+    const cfg = getCdnConfig();
+    if (stale(cfg, expectSetAt)) return STALE;
+    if (typeof clientVersion !== "string") return { status: 400, json: { error: "clientVersion required" } };
+    const removed = new Set<string>();
+    const entries = cfg.entries.map((e) => {
+        if (!e.release || !clientVersionEquals(e.client, clientVersion)) return e;
+        removed.add(e.release);
+        const { release: _gone, ...rest } = e;
+        return rest;
+    });
+    if (removed.size === 0) return { status: 400, json: { error: `nothing is live on ${clientVersion.slice(0, 20)}` } };
+    const r = saveRows(cfg, entries, actor);
+    if (r.status === 200) {
+        const stillNamed = new Set(entries.map((e) => e.release).filter(Boolean));
+        const live = readLiveSince();
+        for (const id of removed) if (!stillNamed.has(id)) delete live[id];
+        setSetting(LIVE_SINCE_KEY, JSON.stringify(live));
+    }
+    return r;
+}
+
+/**
+ * Deletes a release no row uses, or a base nothing uses (no online row of
+ * its version, no release built on it). Renamed aside first, so a crash
+ * mid-delete can't leave a half release that still loads.
+ */
+export function deleteRelease(id: unknown): Answer {
+    if (!isReleaseId(id)) return { status: 400, json: { error: "bad release id" } };
+    const rel = loadRelease(releasesDir(), id);
+    if (!rel) return { status: 404, json: { error: "no such release" } };
+    const cfg = getCdnConfig();
+    if (cfg.entries.some((e) => e.release === id)) return { status: 409, json: { error: `${id} is live; withdraw it first` } };
+    if (rel.kind === "base") {
+        const v = rel.clientVersion!;
+        if (rowsOfVersion(cfg, v).some((e) => e.mode === "online")) return { status: 409, json: { error: `${v} has online rows that use this base` } };
+        if (listReleases().some((r) => r.base === v)) return { status: 409, json: { error: `releases are built on this base; delete them first` } };
+    }
+    const aside = join(releasesDir(), `.deleted-${id}-${process.pid}`);
+    renameSync(join(releasesDir(), id), aside);
+    rmSync(aside, { recursive: true, force: true });
+    const live = readLiveSince();
+    if (live[id]) { delete live[id]; setSetting(LIVE_SINCE_KEY, JSON.stringify(live)); }
+    return { status: 200, json: { deleted: id } };
+}

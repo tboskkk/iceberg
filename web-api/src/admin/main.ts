@@ -19,6 +19,7 @@ try {
   const chat: any = await import(`${process.cwd()}/src/services/chatLog.ts`);
   const cdn: any =await import(`${process.cwd()}/src/services/cdnConfig.ts`);
   const dailies: any = await import(`${process.cwd()}/src/services/dailySchedule.ts`);
+  const tokens: any = await import(`${process.cwd()}/src/services/cdnTokens.ts`);
   const db = new Database(process.env.ICEBERG_DB_PATH || `${process.cwd()}/src/cpi_data.db`);
   installRoleLock(db);
   if (!SECRET_OK) console.error("[ADMIN] disabled: ADMIN_PANEL_SECRET missing or short");
@@ -32,7 +33,9 @@ try {
       isStaffAdmin: staff.isStaffAdmin,
       mod,
       chat,
-      cdn: { get: cdn.getCdnConfig, set: cdn.setCdnConfig, validate: cdn.validateCdnConfigWithReleases, listReleases: cdn.listReleases, importStaged: cdn.importStagedRelease, mergeModes: cdn.mergeModes },
+      cdn: { get: cdn.getCdnConfig, set: cdn.setCdnConfig, validate: cdn.validateCdnConfigWithReleases, listReleases: cdn.listReleases, importStaged: cdn.importStagedRelease, mergeModes: cdn.mergeModes,
+        overview: cdn.cdnOverview, goLive: cdn.goLive, withdraw: cdn.withdraw, deleteRelease: cdn.deleteRelease, setRequiredPacks: cdn.setRequiredPacks,
+        tokens: { create: tokens.createToken, revoke: tokens.revokeToken, list: tokens.listTokens, uploads: tokens.recentUploads } },
       dailies: { get: dailies.getDailySchedule, setDay: dailies.setDailyDay, validate: dailies.validateDailySchedule, pool: dailies.taskPool },
     });
   }
