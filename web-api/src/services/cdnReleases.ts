@@ -31,11 +31,29 @@ export interface Release {
      * its catalog file and the 32 hex characters in its .hash file. Files are keyed <Platform>/<file>.
      */
     platforms?: Record<string, { catalog: string; hash: string }>;
+    /** "base": an Online client version's full remote content (id client-<version>). Absent: an ordinary release. */
+    kind?: "base" | "release";
+    /** The client version: a base's own, or an Addressables release's catalog version. */
+    clientVersion?: string;
+    /** For a release built on a base: the base's client version. Missing files fall back to it. */
+    base?: string;
+    /** Base only: files stored but never served publicly (<Platform>/content_state.bin, <Platform>/packs.json). */
+    privateFiles?: Record<string, { sha256: string; size: number }>;
 }
+
+/** packs.json in a base platform folder: the content version for its rows and the pack labels with sizes. */
+export interface PacksFile { contentVersion: string; packs: { label: string; bytes: number }[] }
+export const PACK_LABEL = /^pack:[a-z0-9][a-z0-9-]{0,39}$/;
+export const BASE_PREFIX = "client-";
+export const baseIdFor = (version: string): string => `${BASE_PREFIX}${version}`;
+/** Online client versions: exactly 4 numbers, no leading zeros. */
+export const BASE_VERSION = /^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){3}$/;
+const CONTENT_VERSION = /^[0-9a-f]{40}$/;
+const MAX_PACKS_BYTES = 1024 * 1024;
 
 /** Unity build targets a release may contain. iOS and WebGL are out of scope. */
 export const ADDRESSABLES_PLATFORMS = ["StandaloneLinux64", "StandaloneWindows64", "StandaloneOSX", "Android"] as const;
-const SAFE_NAME = /^[A-Za-z0-9_.-]+$/;
+export const SAFE_NAME = /^[A-Za-z0-9_.-]+$/;
 const CATALOG = /^(catalog_[A-Za-z0-9_.-]+)\.(bin|json)$/;
 const HASH32 = /^[0-9a-f]{32}$/;
 
@@ -54,6 +72,7 @@ function walk(dir: string): string[] {
 /** Validates and copies the export tree into <releasesDir>/<id>. Throws, leaving nothing behind, if anything is wrong. */
 export function importRelease(srcDir: string, releasesDir: string, id: string): Release {
     if (!isReleaseId(id)) throw new Error(`bad release id ${JSON.stringify(String(id).slice(0, 40))}`);
+    if (id.startsWith(BASE_PREFIX)) throw new Error(`release ids starting with ${BASE_PREFIX} are reserved for base content`);
     const dest = join(releasesDir, id);
     if (existsSync(dest)) throw new Error(`release ${id} already exists`);
     if (!existsSync(srcDir) || !statSync(srcDir).isDirectory()) throw new Error("export folder not found");
@@ -126,7 +145,138 @@ function importAddressables(all: { p: string; rel: string }[], releasesDir: stri
     // One release serves one client version, and the version is in the catalog name.
     const versions = new Set(Object.values(platforms).map((p) => catalogVersion(p.catalog)));
     if (versions.size > 1) throw new Error(`platforms have different catalog versions: ${[...versions].join(", ")}`);
-    return writeRelease({ id, files, manifests: {}, platforms }, sources, releasesDir);
+    return writeRelease({ id, files, manifests: {}, platforms, clientVersion: [...versions][0]! }, sources, releasesDir);
+}
+
+const sha256 = (b: Uint8Array) => new Bun.CryptoHasher("sha256").update(b).digest("hex");
+
+function parsePacks(bytes: Uint8Array, where: string): PacksFile {
+    if (bytes.length > MAX_PACKS_BYTES) throw new Error(`${where}: packs.json is too large`);
+    let v: any;
+    try { v = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new Error(`${where}: packs.json isn't valid JSON`); }
+    if (!v || typeof v !== "object" || typeof v.contentVersion !== "string" || !CONTENT_VERSION.test(v.contentVersion)) throw new Error(`${where}: packs.json contentVersion must be 40 lowercase hex characters`);
+    if (!Array.isArray(v.packs)) throw new Error(`${where}: packs.json has no packs list`);
+    const packs: PacksFile["packs"] = [];
+    for (const p of v.packs) {
+        if (!p || typeof p.label !== "string" || !PACK_LABEL.test(p.label)) throw new Error(`${where}: bad pack label ${JSON.stringify(String(p?.label).slice(0, 40))}`);
+        if (!Number.isSafeInteger(p.bytes) || p.bytes < 0) throw new Error(`${where}: bad size for ${p.label}`);
+        packs.push({ label: p.label, bytes: p.bytes });
+    }
+    return { contentVersion: v.contentVersion, packs };
+}
+
+/**
+ * Imports an Online client version's base content: srcDir holds one folder
+ * per Unity build target, each with catalog_<version>.bin|json and .hash,
+ * its .bundle files, content_state.bin and packs.json. Creates release
+ * client-<version>, or adds platforms to it; a platform it already has is
+ * refused. Throws, changing nothing, if anything is wrong.
+ */
+export function importBase(srcDir: string, releasesDir: string, clientVersion: string): { release: Release; added: string[] } {
+    if (typeof clientVersion !== "string" || !BASE_VERSION.test(clientVersion)) throw new Error(`base version must be 4 numbers without leading zeros (e.g. 1.17.2.1), got ${JSON.stringify(String(clientVersion).slice(0, 40))}`);
+    const id = baseIdFor(clientVersion);
+    if (!existsSync(srcDir) || !statSync(srcDir).isDirectory()) throw new Error("upload folder not found");
+    const existing = existsSync(join(releasesDir, id)) ? loadRelease(releasesDir, id) : null;
+    if (existsSync(join(releasesDir, id)) && (!existing || existing.kind !== "base")) throw new Error(`${id} exists but isn't readable base content`);
+
+    const byPlatform = new Map<string, { p: string; name: string }[]>();
+    for (const p of walk(srcDir)) {
+        const rel = relative(srcDir, p).split(sep).join("/");
+        const parts = rel.split("/");
+        const shown = JSON.stringify(rel.slice(0, 80));
+        if (parts.length !== 2) throw new Error(`unexpected file ${shown}: files go directly in a <Platform> folder`);
+        const [plat, name] = parts as [string, string];
+        if (!(ADDRESSABLES_PLATFORMS as readonly string[]).includes(plat)) throw new Error(`unsupported platform folder ${JSON.stringify(plat.slice(0, 40))}`);
+        if (!SAFE_NAME.test(name)) throw new Error(`unsafe file name ${shown}`);
+        byPlatform.set(plat, [...(byPlatform.get(plat) ?? []), { p, name }]);
+    }
+    if (byPlatform.size === 0) throw new Error("upload has no platform folders");
+
+    const files: Release["files"] = {};
+    const privateFiles: NonNullable<Release["privateFiles"]> = {};
+    const platforms: NonNullable<Release["platforms"]> = {};
+    const contentVersions = new Set<string>();
+    if (existing) for (const plat of Object.keys(existing.platforms ?? {})) {
+        const packs = readPacks(releasesDir, clientVersion, plat);
+        if (packs) contentVersions.add(packs.contentVersion);
+    }
+    for (const [plat, list] of byPlatform) {
+        if (existing?.platforms?.[plat]) throw new Error(`base ${id} already has ${plat}`);
+        const catalogs = list.filter((f) => CATALOG.test(f.name));
+        if (catalogs.length !== 1) throw new Error(`${plat}: expected exactly one catalog, found ${catalogs.length}`);
+        const stem = CATALOG.exec(catalogs[0]!.name)![1]!;
+        if (stem !== `catalog_${clientVersion}`) throw new Error(`${plat}: catalog ${catalogs[0]!.name} isn't for client ${clientVersion}`);
+        const hashFile = list.find((f) => f.name === `${stem}.hash`);
+        if (!hashFile) throw new Error(`${plat}: ${stem} has no .hash file`);
+        const hash = readFileSync(hashFile.p, "utf8").trim();
+        if (!HASH32.test(hash)) throw new Error(`${plat}: .hash file isn't 32 lowercase hex characters`);
+        const state = list.find((f) => f.name === "content_state.bin");
+        if (!state) throw new Error(`${plat}: missing content_state.bin`);
+        const packsFile = list.find((f) => f.name === "packs.json");
+        if (!packsFile) throw new Error(`${plat}: missing packs.json`);
+        contentVersions.add(parsePacks(readFileSync(packsFile.p), plat).contentVersion);
+        for (const f of list) {
+            const isPrivate = f === state || f === packsFile;
+            if (!isPrivate && f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
+            const bytes = readFileSync(f.p);
+            (isPrivate ? privateFiles : files)[`${plat}/${f.name}`] = { sha256: sha256(bytes), size: bytes.length };
+        }
+        platforms[plat] = { catalog: catalogs[0]!.name, hash };
+    }
+    if (contentVersions.size > 1) throw new Error("platforms have different packs.json contentVersion values");
+
+    const added = [...byPlatform.keys()].sort();
+    const sources = new Map<string, string>();
+    for (const [plat, list] of byPlatform) for (const f of list) sources.set(`${plat}/${f.name}`, f.p);
+    if (!existing) return { release: writeRelease({ id, kind: "base", clientVersion, files, manifests: {}, platforms, privateFiles }, sources, releasesDir), added };
+
+    // Adding platforms: copy them beside the base, move each folder in, then swap release.json.
+    const merged: Release = {
+        ...existing,
+        files: { ...existing.files, ...files },
+        platforms: { ...existing.platforms, ...platforms },
+        privateFiles: { ...existing.privateFiles, ...privateFiles },
+    };
+    const tmp = join(releasesDir, `.add-${id}-${process.pid}`);
+    const moved: string[] = [];
+    try {
+        rmSync(tmp, { recursive: true, force: true });
+        for (const [rel, src] of sources) {
+            const to = join(tmp, rel);
+            mkdirSync(join(to, ".."), { recursive: true });
+            copyFileSync(src, to);
+        }
+        mkdirSync(join(releasesDir, id, "files"), { recursive: true });
+        for (const plat of added) {
+            const dest = join(releasesDir, id, "files", plat);
+            rmSync(dest, { recursive: true, force: true }); // an unlisted leftover of a crash, never served
+            renameSync(join(tmp, plat), dest);
+            moved.push(dest);
+        }
+        const json = join(releasesDir, id, "release.json");
+        writeFileSync(`${json}.tmp`, JSON.stringify(merged));
+        renameSync(`${json}.tmp`, json);
+    } catch (e) {
+        for (const d of moved) rmSync(d, { recursive: true, force: true });
+        throw e;
+    } finally {
+        rmSync(tmp, { recursive: true, force: true });
+    }
+    return { release: merged, added };
+}
+
+/** A base's packs.json for one platform folder, or null. */
+export function readPacks(releasesDir: string, baseVersion: string, platform: string): PacksFile | null {
+    const p = privateFilePath(releasesDir, baseIdFor(baseVersion), `${platform}/packs.json`);
+    if (!p) return null;
+    try { return parsePacks(readFileSync(p), platform); } catch { return null; }
+}
+
+/** A base's private file (content state, packs.json), else null. Only for token-holder routes. */
+export function privateFilePath(releasesDir: string, id: string, path: string): string | null {
+    const r = loadRelease(releasesDir, id);
+    if (!r || r.kind !== "base" || !r.privateFiles || !Object.prototype.hasOwnProperty.call(r.privateFiles, path)) return null;
+    return join(releasesDir, id, "files", path);
 }
 
 function writeRelease(release: Release, sources: Map<string, string>, releasesDir: string): Release {
