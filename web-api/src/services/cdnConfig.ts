@@ -112,6 +112,69 @@ export function importReleaseDir(srcDir: string, id: string, clientVersion?: str
     return applyBaseRules(rel, clientVersion);
 }
 
+/**
+ * The stored file a public CDN path names: the release's own file, else (for
+ * a release built on a base) the base's. Only public files, never the base's
+ * private ones. Null for anything else.
+ */
+export function resolveReleaseFile(id: string, path: string): string | null {
+    const rel = loadRelease(releasesDir(), id);
+    if (!rel) return null;
+    if (Object.prototype.hasOwnProperty.call(rel.files, path)) return join(releasesDir(), id, "files", path);
+    if (rel.kind === "base" || !rel.base) return null;
+    const base = loadRelease(releasesDir(), baseIdFor(rel.base));
+    if (!base || base.kind !== "base" || !Object.prototype.hasOwnProperty.call(base.files, path)) return null;
+    return join(releasesDir(), base.id, "files", path);
+}
+
+export const REQUIRED_KEY = "cdn_required_packs";
+
+function readRequired(): Record<string, string[]> {
+    try {
+        const v = JSON.parse(getSetting(REQUIRED_KEY) ?? "{}");
+        return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch { return {}; }
+}
+
+/** The packs an Online client version must download before play (iceberg.json). */
+export function getRequiredPacks(clientVersion: string): string[] {
+    const v = readRequired()[clientVersion];
+    return Array.isArray(v) ? v.filter((s) => typeof s === "string") : [];
+}
+
+/** Every pack label in a version's base content, over all its platforms. */
+export function basePackLabels(clientVersion: string): { label: string; bytes: number }[] {
+    const base = loadRelease(releasesDir(), baseIdFor(clientVersion));
+    if (!base || base.kind !== "base") return [];
+    const out = new Map<string, number>();
+    for (const plat of Object.keys(base.platforms ?? {})) {
+        for (const p of readPacks(releasesDir(), clientVersion, plat)?.packs ?? []) out.set(p.label, Math.max(out.get(p.label) ?? 0, p.bytes));
+    }
+    return [...out].map(([label, bytes]) => ({ label, bytes })).sort((a, b) => (a.label < b.label ? -1 : 1));
+}
+
+export function setRequiredPacks(clientVersion: unknown, packs: unknown): { ok: true } | { ok: false; error: string } {
+    if (typeof clientVersion !== "string" || !BASE_VERSION.test(clientVersion)) return { ok: false, error: "bad client version" };
+    if (!Array.isArray(packs) || packs.length > 200 || packs.some((p) => typeof p !== "string")) return { ok: false, error: "packs must be a list of labels" };
+    const known = new Set(basePackLabels(clientVersion).map((p) => p.label));
+    if (known.size === 0 && packs.length) return { ok: false, error: `${clientVersion} has no base content` };
+    const unknown = packs.find((p) => !known.has(p));
+    if (unknown !== undefined) return { ok: false, error: `${JSON.stringify(String(unknown).slice(0, 50))} isn't a pack in ${clientVersion}'s base content` };
+    const all = readRequired();
+    const list = [...new Set(packs as string[])].sort();
+    if (list.length) all[clientVersion] = list; else delete all[clientVersion];
+    setSetting(REQUIRED_KEY, JSON.stringify(all));
+    return { ok: true };
+}
+
+/** iceberg.json's list for a release or base id; null for an unknown id. */
+export function requiredFor(id: string): string[] | null {
+    const rel = loadRelease(releasesDir(), id);
+    if (!rel) return null;
+    const version = rel.kind === "base" ? rel.clientVersion : rel.base;
+    return version ? getRequiredPacks(version) : [];
+}
+
 /** The panel's row editor can neither add nor drop the online flag: it is copied from the stored row. */
 export function mergeModes(next: CdnConfig, current: CdnConfig): CdnConfig {
     return {

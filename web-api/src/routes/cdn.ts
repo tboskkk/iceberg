@@ -12,7 +12,7 @@
  * parameters (access_token, cacheBust) are ignored.
  */
 import express from "express";
-import { getCdnConfig, getPublishedDirectory, releaseLoader, releasesDir } from "../services/cdnConfig.ts";
+import { getCdnConfig, getPublishedDirectory, releaseLoader, releasesDir, requiredFor, resolveReleaseFile } from "../services/cdnConfig.ts";
 import { releaseFilePath, isReleaseId } from "../services/cdnReleases.ts";
 import { buildCdnFiles, type CdnFiles } from "../services/cdnManifest.ts";
 
@@ -80,9 +80,18 @@ router.get("/cdn.disney.io/:id/ClientBundles/:platform/:file", (req, res) => {
     sendReleaseFile(res, isReleaseId(id) ? releaseFilePath(releasesDir(), id, `ClientBundles/${platform}/${file}`) : null);
 });
 
+// The packs an Online client must download before play, for a release or
+// base id (spec: iceberg.json). Never cached: operators change it any time.
+router.get("/cdn.disney.io/:id/iceberg.json", (req, res) => {
+    const required = isReleaseId(req.params.id) ? requiredFor(req.params.id) : null;
+    if (!required) return refuse(res);
+    send(res, JSON.stringify({ required }), "no-store");
+});
+
+// Addressables layout: the release's own file, else its base's (resolveReleaseFile).
 router.get("/cdn.disney.io/:id/:platform/:file", (req, res) => {
     const { id, platform, file } = req.params;
-    sendReleaseFile(res, isReleaseId(id) ? releaseFilePath(releasesDir(), id, `${platform}/${file}`) : null);
+    sendReleaseFile(res, isReleaseId(id) ? resolveReleaseFile(id, `${platform}/${file}`) : null);
 });
 
 // Anything else under the CDN root is an empty 404 too, not the app's JSON
