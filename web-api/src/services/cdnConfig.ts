@@ -127,6 +127,14 @@ export function resolveReleaseFile(id: string, path: string): string | null {
     return join(releasesDir(), base.id, "files", path);
 }
 
+/** Client versions with base content and their Unity platform folders, newest import first. */
+export function listBases(): { clientVersion: string; platforms: string[] }[] {
+    return listReleases().filter((r) => r.kind === "base").map((r) => {
+        const rel = loadRelease(releasesDir(), r.id)!;
+        return { clientVersion: rel.clientVersion!, platforms: Object.keys(rel.platforms ?? {}).sort() };
+    });
+}
+
 export const REQUIRED_KEY = "cdn_required_packs";
 
 function readRequired(): Record<string, string[]> {

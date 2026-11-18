@@ -42,6 +42,10 @@ app.use((req, res, next) => {
     next();
 });
 
+// CDN uploads (routes/cdnUpload.ts): upload-token auth, chunks streamed to
+// disk. Before every body parser, which would buffer or cap their bodies.
+app.use(routes.cdnUploadRoutes);
+
 // Capture raw body for encrypted requests (before JSON parsing)
 // The header alone selects this path (before any login), so the body is
 // bounded: the client's encrypted calls are small JSON documents.

@@ -30,6 +30,7 @@ import guestcontrollerRoutes from "./guestcontroller.ts";
 import mixRoutes from "./mix/index.ts";
 import cpipeRoutes from "./cpipe.ts";
 import cdnRoutes from "./cdn.ts";
+import cdnUploadRoutes from "./cdnUpload.ts";
 import diagnosticsRoutes from "./diagnostics.ts";
 
 export {
@@ -61,5 +62,6 @@ export {
     mixRoutes,
     cpipeRoutes,
     cdnRoutes,
+    cdnUploadRoutes,
     diagnosticsRoutes
 };
