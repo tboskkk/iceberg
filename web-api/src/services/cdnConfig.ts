@@ -1,10 +1,10 @@
 // The CDN's switch and version list, stored in the settings table.
 // Writers validate first (services/cdnManifest.ts validateCdnConfig).
 import { getSetting, setSetting } from "../database.ts";
-import { lstatSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { buildCdnFiles, clientVersionEquals, isReleaseId, parseCdnConfig, releaseCoversPlatform, validateCdnConfig, type CdnConfig, type ReleaseLoader } from "./cdnManifest.ts";
-import { catalogVersion, importReleaseZip, loadRelease, type Release } from "./cdnReleases.ts";
+import { buildCdnFiles, clientVersionEquals, CDN_PLATFORMS, isReleaseId, parseCdnConfig, releaseCoversPlatform, validateCdnConfig, type CdnConfig, type CdnEntry, type CdnPlatform, type ReleaseLoader } from "./cdnManifest.ts";
+import { BASE_PREFIX, BASE_VERSION, baseIdFor, catalogVersion, importBase, importRelease, importReleaseZip, loadRelease, readPacks, type Release } from "./cdnReleases.ts";
 
 /** Where imported content releases live (services/cdnReleases.ts). */
 export const releasesDir = (): string => process.env.CDN_RELEASES_DIR || resolve(import.meta.dir, "../../data/cdn-releases");
@@ -14,15 +14,113 @@ export const releaseLoader: ReleaseLoader = (id) => loadRelease(releasesDir(), i
 export const stagingDir = (): string => process.env.CDN_STAGING_DIR || "/var/lib/iceberg-uploads";
 
 /** platforms are row-platform names (lowercase); catalog is set for an Addressables release. */
-export interface ReleaseSummary { id: string; bundles: number; platforms: string[]; catalog?: string; importedAt: string }
+export interface ReleaseSummary { id: string; kind: "base" | "release"; bundles: number; platforms: string[]; catalog?: string; clientVersion?: string; base?: string; importedAt: string }
 
 function summarize(r: Release, importedAt: string): ReleaseSummary {
-    const s: ReleaseSummary = { id: r.id, bundles: Object.keys(r.files).length, platforms: Object.keys(r.manifests).sort(), importedAt };
+    const s: ReleaseSummary = { id: r.id, kind: r.kind ?? "release", bundles: Object.keys(r.files).length, platforms: Object.keys(r.manifests).sort(), importedAt };
     if (r.platforms) {
         s.platforms = Object.keys(r.platforms).map((p) => p.toLowerCase()).sort();
         s.catalog = [...new Set(Object.values(r.platforms).map((p) => p.catalog))].join(", ");
     }
+    if (r.clientVersion) s.clientVersion = r.clientVersion;
+    if (r.base) s.base = r.base;
     return s;
+}
+
+type Answer = { status: number; json: any };
+const rowsOfVersion = (cfg: CdnConfig, v: string) => cfg.entries.filter((e) => clientVersionEquals(e.client, v));
+
+/**
+ * Imports base content for an Online client version (cdnReleases.importBase)
+ * and creates a directory row, marked online, for each added platform that
+ * has none. Existing rows are never edited. Refused (409) when the version
+ * already has a row that isn't online: an Offline build owns that version.
+ */
+export function importBaseDir(srcDir: string, clientVersion: string, setBy = "upload"): Answer {
+    if (typeof clientVersion !== "string" || !BASE_VERSION.test(clientVersion)) return { status: 400, json: { error: "base version must be 4 numbers without leading zeros (e.g. 1.17.2.1)" } };
+    const before = getCdnConfig();
+    if (rowsOfVersion(before, clientVersion).some((e) => e.mode !== "online")) return { status: 409, json: { error: `${clientVersion} has Offline/embedded rows; an Online build needs its own version` } };
+    let imported: ReturnType<typeof importBase>;
+    try {
+        mkdirSync(releasesDir(), { recursive: true });
+        imported = importBase(srcDir, releasesDir(), clientVersion);
+    } catch (e) {
+        const msg = (e as Error).message.slice(0, 300);
+        return { status: /already has/.test(msg) ? 409 : 400, json: { error: msg } };
+    }
+    const cfg = getCdnConfig();
+    const entries: CdnEntry[] = [...cfg.entries];
+    const rowsCreated: string[] = [];
+    for (const plat of imported.added) {
+        const platform = plat.toLowerCase();
+        if (!(CDN_PLATFORMS as readonly string[]).includes(platform)) continue;
+        if (entries.some((e) => clientVersionEquals(e.client, clientVersion) && e.platform === platform)) continue;
+        const packs = readPacks(releasesDir(), clientVersion, plat);
+        if (!packs) continue;
+        entries.push({ client: clientVersion, platform: platform as CdnPlatform, contentVersion: packs.contentVersion, mode: "online" });
+        rowsCreated.push(platform);
+    }
+    const json: any = { base: summarize(imported.release, new Date().toISOString()), rowsCreated };
+    if (rowsCreated.length) {
+        const v = validateCdnConfig({ enabled: cfg.enabled, entries });
+        if (v.ok) setCdnConfig({ ...v.config, setBy, setAt: new Date().toISOString() });
+        else { json.rowsCreated = []; json.rowError = v.error; }
+    }
+    return { status: 200, json };
+}
+
+/**
+ * The base rules every imported release goes through: an Addressables
+ * release on a version with base content records that base; one on an
+ * Online version without base content is refused and removed; the declared
+ * version, when given, must be the catalog's.
+ */
+function applyBaseRules(rel: Release, clientVersion?: string): Answer {
+    const remove = () => rmSync(join(releasesDir(), rel.id), { recursive: true, force: true });
+    const version = rel.clientVersion;
+    if (clientVersion !== undefined && (!version || !clientVersionEquals(version, clientVersion))) {
+        remove();
+        return { status: 400, json: { error: `release catalog is for ${version ?? "no version"}, not ${String(clientVersion).slice(0, 40)}` } };
+    }
+    if (version) {
+        const base = loadRelease(releasesDir(), baseIdFor(version));
+        if (base?.kind === "base") {
+            rel = { ...rel, base: version };
+            const json = join(releasesDir(), rel.id, "release.json");
+            writeFileSync(`${json}.tmp`, JSON.stringify(rel));
+            renameSync(`${json}.tmp`, json);
+        } else if (rowsOfVersion(getCdnConfig(), version).some((e) => e.mode === "online")) {
+            remove();
+            return { status: 409, json: { error: `upload base content for ${version} first` } };
+        }
+    }
+    return { status: 200, json: { release: summarize(rel, new Date().toISOString()) } };
+}
+
+/** Imports a release folder (cdnReleases.importRelease) and applies the base rules. */
+export function importReleaseDir(srcDir: string, id: string, clientVersion?: string): Answer {
+    if (!isReleaseId(id) || id.startsWith(BASE_PREFIX)) return { status: 400, json: { error: `bad release id (letters, digits, . _ -, up to 40, not starting with ${BASE_PREFIX})` } };
+    if (existsSync(join(releasesDir(), id))) return { status: 409, json: { error: `release ${id} already exists` } };
+    let rel: Release;
+    try {
+        mkdirSync(releasesDir(), { recursive: true });
+        rel = importRelease(srcDir, releasesDir(), id);
+    } catch (e) {
+        const msg = (e as Error).message.slice(0, 300);
+        return { status: /already exists/.test(msg) ? 409 : 400, json: { error: msg } };
+    }
+    return applyBaseRules(rel, clientVersion);
+}
+
+/** The panel's row editor can neither add nor drop the online flag: it is copied from the stored row. */
+export function mergeModes(next: CdnConfig, current: CdnConfig): CdnConfig {
+    return {
+        ...next,
+        entries: next.entries.map(({ mode: _ignored, ...e }) => {
+            const was = current.entries.find((c) => c.platform === e.platform && clientVersionEquals(c.client, e.client));
+            return was?.mode === "online" ? { ...e, mode: "online" as const } : e;
+        }),
+    };
 }
 
 /** Imported releases, newest first. */
@@ -56,8 +154,7 @@ export function importStagedRelease(staged: unknown, id: unknown): { status: num
     try {
         if (!st.isFile()) return { status: 400, json: { error: "staged file isn't a regular file" } };
         mkdirSync(releasesDir(), { recursive: true });
-        const release = importReleaseZip(path, releasesDir(), id);
-        return { status: 200, json: { release: summarize(release, new Date().toISOString()) } };
+        return applyBaseRules(importReleaseZip(path, releasesDir(), id));
     } catch (e) {
         const msg = (e as Error).message.slice(0, 300);
         return { status: /already exists/.test(msg) ? 409 : 400, json: { error: msg } };
@@ -75,6 +172,7 @@ export function validateCdnConfigWithReleases(v: unknown): ReturnType<typeof val
         if (!e.release) continue;
         const rel = releaseLoader(e.release);
         if (!rel) return { ok: false, error: `entry ${i + 1}: release ${JSON.stringify(e.release)} not found` };
+        if (rel.kind === "base") return { ok: false, error: `entry ${i + 1}: ${JSON.stringify(e.release)} is base content, not a release (a row with no release uses its base)` };
         const cat = rel.platforms && Object.values(rel.platforms)[0]?.catalog;
         if (cat && !clientVersionEquals(catalogVersion(cat), e.client)) return { ok: false, error: `entry ${i + 1}: release ${JSON.stringify(e.release)} is for client ${catalogVersion(cat)}, not ${e.client}` };
         if (!releaseCoversPlatform(rel, e.platform)) return { ok: false, error: `entry ${i + 1}: release ${JSON.stringify(e.release)} has no content for ${e.platform}` };

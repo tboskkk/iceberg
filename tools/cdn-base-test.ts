@@ -84,6 +84,8 @@ try {
     try { importRelease(addr, releases, "client-foo"); } catch (e) { threw = String(e); }
     check(/reserved/.test(threw) && !existsSync(join(releases, "client-foo")), "release ids starting with client- are reserved for bases");
     check(importRelease(addr, releases, "plain-1").clientVersion === "1.17.0", "an Addressables release records its catalog version");
+} catch (e) {
+    check(false, `threw: ${(e as Error).stack}`);
 } finally {
     finish();
 }

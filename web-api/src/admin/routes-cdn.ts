@@ -15,6 +15,8 @@ export interface CdnStore {
   listReleases(): unknown[];
   /** Imports a zip the panel staged (by its own random name) as a release; deletes the staged file. */
   importStaged(staged: unknown, id: unknown): { status: number; json: unknown };
+  /** Copies each row's online flag from the stored config: a save can't add or drop it. */
+  mergeModes(next: CdnConfig, current: CdnConfig): CdnConfig;
 }
 
 const oneLine = (s: string, max: number) => s.slice(0, max).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, "?");
@@ -41,8 +43,9 @@ export function cdnRoutes(cdn: CdnStore): Record<string, Route> {
         if (expect !== (current.setAt ?? null)) return { status: 409, json: { error: "stale" } };
         const v = cdn.validate({ enabled: body.enabled, entries: body.entries });
         if (!v.ok) return bad(v.error);
-        if (body.dryRun === true) return { status: 200, json: { config: v.config } };
-        const config: CdnConfig = { ...v.config, setBy: actor.email, setAt: new Date().toISOString() };
+        const next = cdn.mergeModes(v.config, current);
+        if (body.dryRun === true) return { status: 200, json: { config: next } };
+        const config: CdnConfig = { ...next, setBy: actor.email, setAt: new Date().toISOString() };
         cdn.set(config);
         console.log(`[${new Date().toISOString()}] [CDN] config set enabled=${config.enabled} entries=${config.entries.length} by ${oneLine(actor.email, 64)}`);
         return { status: 200, json: { config } };

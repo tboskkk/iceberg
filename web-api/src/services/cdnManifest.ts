@@ -20,13 +20,17 @@ export type CdnPlatform = (typeof CDN_PLATFORMS)[number];
 export const MAX_CDN_ENTRIES = 200;
 
 /** An optional content release (services/cdnReleases.ts): the row's players download its bundles instead of using embedded content. */
-export interface CdnEntry { client: string; platform: CdnPlatform; contentVersion: string; release?: string }
+export interface CdnEntry {
+    client: string; platform: CdnPlatform; contentVersion: string; release?: string;
+    /** "online": created by a base content upload (an Online client version). Never in the directory body. */
+    mode?: "online";
+}
 
 const RELEASE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
 export const isReleaseId = (s: unknown): s is string => typeof s === "string" && RELEASE_ID.test(s);
 
 /** What buildCdnFiles needs to know about a release; see Release in cdnReleases.ts. */
-export interface ReleaseInfo { id: string; files: Record<string, { crc?: string; sha256?: string; size?: number }>; manifests: Record<string, string>; platforms?: Record<string, { catalog: string; hash: string }> }
+export interface ReleaseInfo { id: string; files: Record<string, { crc?: string; sha256?: string; size?: number }>; manifests: Record<string, string>; platforms?: Record<string, { catalog: string; hash: string }>; kind?: "base" | "release"; clientVersion?: string; base?: string }
 export type ReleaseLoader = (id: string) => ReleaseInfo | null;
 export interface CdnConfig { enabled: boolean; entries: CdnEntry[]; setBy?: string; setAt?: string }
 
@@ -83,6 +87,10 @@ export function validateCdnConfig(v: unknown): { ok: true; config: CdnConfig } |
         if (e.release !== undefined) {
             if (!isReleaseId(e.release)) return fail(`${at}: bad release ${q(e.release)}`);
             entry.release = e.release;
+        }
+        if (e.mode !== undefined) {
+            if (e.mode !== "online") return fail(`${at}: bad mode ${q(e.mode)}`);
+            entry.mode = "online";
         }
         entries.push(entry);
     }
