@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { logSafe } from "../utils/logSafe.ts";
 
-export interface CalendarEntry { id: number; name: string; start: string; end: string; calendar: boolean }
+export interface CalendarEntry { id: number; name: string; start: string; end: string; calendar: boolean; kind: "main" | "side" }
 export type PartyMode = "auto" | "party" | "none";
 export interface PartyOverride { mode: PartyMode; party?: string; setBy?: string; setAt?: string }
 
@@ -14,7 +14,7 @@ const log = (msg: string) => console.log(`[${new Date().toISOString()}] [PARTY] 
 
 export const keyOf = (e: CalendarEntry): string => `${e.id}|${e.name}`;
 
-function validMonthDay(s: unknown): s is string {
+export function validMonthDay(s: unknown): s is string {
     if (typeof s !== "string" || !/^\d\d-\d\d$/.test(s)) return false;
     const month = Number(s.slice(0, 2));
     const day = Number(s.slice(3));
@@ -38,12 +38,13 @@ export function parseCalendar(raw: unknown, logLine: (msg: string) => void): Cal
         else if (!validMonthDay(item.start)) reason = "bad start date";
         else if (!validMonthDay(item.end)) reason = "bad end date";
         else if (typeof item.calendar !== "boolean") reason = "bad calendar flag";
+        else if (item.kind !== undefined && item.kind !== "main" && item.kind !== "side") reason = "bad kind";
         else if (ids.has(item.id)) reason = "duplicate id";
         else if (names.has(item.name)) reason = "duplicate name";
         if (reason) { logLine(`dropped calendar entry ${label}: ${reason}`); continue; }
         ids.add(item.id);
         names.add(item.name);
-        out.push({ id: item.id, name: item.name, start: item.start, end: item.end, calendar: item.calendar });
+        out.push({ id: item.id, name: item.name, start: item.start, end: item.end, calendar: item.calendar, kind: item.kind === "side" ? "side" : "main" });
     }
     return out;
 }

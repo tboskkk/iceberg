@@ -37,7 +37,7 @@ export interface Release {
     clientVersion?: string;
     /** For a release built on a base: the base's client version. Missing files fall back to it. */
     base?: string;
-    /** Base only: files stored but never served publicly (<Platform>/content_state.bin, <Platform>/packs.json). */
+    /** Files stored but never served publicly: a base's <Platform>/content_state.bin, packs.json, parties.json; an update's packs.json, parties.json. */
     privateFiles?: Record<string, { sha256: string; size: number }>;
 }
 
@@ -50,6 +50,8 @@ export const baseIdFor = (version: string): string => `${BASE_PREFIX}${version}`
 export const BASE_VERSION = /^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){3}$/;
 const CONTENT_VERSION = /^[0-9a-f]{40}$/;
 const MAX_PACKS_BYTES = 1024 * 1024;
+const MAX_PARTIES_BYTES = 256 * 1024;
+const PRIVATE_META = new Set(["packs.json", "parties.json"]);
 
 /** Unity build targets a release may contain. iOS and WebGL are out of scope. */
 export const ADDRESSABLES_PLATFORMS = ["StandaloneLinux64", "StandaloneWindows64", "StandaloneOSX", "Android"] as const;
@@ -129,6 +131,7 @@ export const catalogVersion = (catalog: string): string => catalog.replace(/^cat
 
 function importAddressables(all: { p: string; rel: string }[], releasesDir: string, id: string, opts: ImportOptions): Release {
     const files: Release["files"] = {};
+    const privateFiles: NonNullable<Release["privateFiles"]> = {};
     const platforms: NonNullable<Release["platforms"]> = {};
     const sources = new Map<string, string>();
     const byPlatform = new Map<string, { p: string; name: string }[]>();
@@ -150,8 +153,11 @@ function importAddressables(all: { p: string; rel: string }[], releasesDir: stri
         const hash = readFileSync(hashFile.p, "utf8").trim();
         if (!HASH32.test(hash)) throw new Error(`${plat}: .hash file isn't 32 lowercase hex characters`);
         for (const f of list) {
-            if (f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
-            files[`${plat}/${f.name}`] = fileInfo(f.p, `${plat}/${f.name}`, opts);
+            const isMeta = PRIVATE_META.has(f.name);
+            if (!isMeta && f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
+            if (f.name === "packs.json") parsePacks(readFileSync(f.p), plat);
+            if (f.name === "parties.json") parseParties(readFileSync(f.p), plat);
+            (isMeta ? privateFiles : files)[`${plat}/${f.name}`] = fileInfo(f.p, `${plat}/${f.name}`, opts);
             sources.set(`${plat}/${f.name}`, f.p);
         }
         platforms[plat] = { catalog: catalogs[0]!.name, hash };
@@ -159,7 +165,7 @@ function importAddressables(all: { p: string; rel: string }[], releasesDir: stri
     // One release serves one client version, and the version is in the catalog name.
     const versions = new Set(Object.values(platforms).map((p) => catalogVersion(p.catalog)));
     if (versions.size > 1) throw new Error(`platforms have different catalog versions: ${[...versions].join(", ")}`);
-    return writeRelease({ id, files, manifests: {}, platforms, clientVersion: [...versions][0]! }, sources, releasesDir, opts);
+    return writeRelease({ id, files, manifests: {}, platforms, clientVersion: [...versions][0]!, ...(Object.keys(privateFiles).length ? { privateFiles } : {}) }, sources, releasesDir, opts);
 }
 
 
@@ -176,6 +182,18 @@ function parsePacks(bytes: Uint8Array, where: string): PacksFile {
         packs.push({ label: p.label, bytes: p.bytes });
     }
     return { contentVersion: v.contentVersion, packs };
+}
+
+/** parties.json in a platform folder (a base or an update): { version: 1, contentVersion, parties: [...] }. Entries are checked when the catalog is read. */
+export interface PartiesFile { version: 1; contentVersion: string; parties: unknown[] }
+export function parseParties(bytes: Uint8Array, where: string): PartiesFile {
+    if (bytes.length > MAX_PARTIES_BYTES) throw new Error(`${where}: parties.json is too large`);
+    let v: any;
+    try { v = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new Error(`${where}: parties.json isn't valid JSON`); }
+    if (!v || typeof v !== "object" || v.version !== 1) throw new Error(`${where}: parties.json version must be 1`);
+    if (typeof v.contentVersion !== "string" || !CONTENT_VERSION.test(v.contentVersion)) throw new Error(`${where}: parties.json contentVersion must be 40 lowercase hex characters`);
+    if (!Array.isArray(v.parties) || v.parties.length > 500) throw new Error(`${where}: parties.json has no parties list (or too many)`);
+    return { version: 1, contentVersion: v.contentVersion, parties: v.parties };
 }
 
 /**
@@ -228,14 +246,26 @@ export function importBase(srcDir: string, releasesDir: string, clientVersion: s
         const packsFile = list.find((f) => f.name === "packs.json");
         if (!packsFile) throw new Error(`${plat}: missing packs.json`);
         contentVersions.add(parsePacks(readFileSync(packsFile.p), plat).contentVersion);
+        const partiesFile = list.find((f) => f.name === "parties.json");
+        if (partiesFile) parseParties(readFileSync(partiesFile.p), plat);
         for (const f of list) {
-            const isPrivate = f === state || f === packsFile;
+            const isPrivate = f === state || f === packsFile || f === partiesFile;
             if (!isPrivate && f !== catalogs[0] && f !== hashFile && !f.name.endsWith(".bundle")) throw new Error(`${plat}: unexpected file ${JSON.stringify(f.name)}`);
             (isPrivate ? privateFiles : files)[`${plat}/${f.name}`] = fileInfo(f.p, `${plat}/${f.name}`, opts);
         }
         platforms[plat] = { catalog: catalogs[0]!.name, hash };
     }
     if (contentVersions.size > 1) throw new Error("platforms have different packs.json contentVersion values");
+    // parties.json is one list for the whole version: every platform carries the same bytes, or none does.
+    const partiesHashes = new Set<string>();
+    let platformsWithout = 0;
+    for (const plat of new Set([...byPlatform.keys(), ...Object.keys(existing?.platforms ?? {})])) {
+        const key = `${plat}/parties.json`;
+        const info = privateFiles[key] ?? existing?.privateFiles?.[key];
+        if (info) partiesHashes.add(info.sha256); else platformsWithout++;
+    }
+    if (partiesHashes.size > 1) throw new Error("platforms have different parties.json");
+    if (partiesHashes.size === 1 && platformsWithout > 0) throw new Error("some platforms have parties.json and others don't: platforms have different parties.json");
 
     const added = [...byPlatform.keys()].sort();
     const sources = new Map<string, string>();
@@ -279,15 +309,27 @@ export function importBase(srcDir: string, releasesDir: string, clientVersion: s
 
 /** A base's packs.json for one platform folder, or null. */
 export function readPacks(releasesDir: string, baseVersion: string, platform: string): PacksFile | null {
-    const p = privateFilePath(releasesDir, baseIdFor(baseVersion), `${platform}/packs.json`);
+    return readPacksOf(releasesDir, baseIdFor(baseVersion), platform);
+}
+
+/** The packs.json a release (base or update) holds for one platform folder, or null. */
+export function readPacksOf(releasesDir: string, id: string, platform: string): PacksFile | null {
+    const p = privateFilePath(releasesDir, id, `${platform}/packs.json`);
     if (!p) return null;
     try { return parsePacks(readFileSync(p), platform); } catch { return null; }
 }
 
-/** A base's private file (content state, packs.json), else null. Only for token-holder routes. */
+/** The parties.json a release (base or update) holds for one platform folder, or null. */
+export function readPartiesOf(releasesDir: string, id: string, platform: string): PartiesFile | null {
+    const p = privateFilePath(releasesDir, id, `${platform}/parties.json`);
+    if (!p) return null;
+    try { return parseParties(readFileSync(p), platform); } catch { return null; }
+}
+
+/** A release's private file (a base's content state, packs.json, parties.json; an update's packs.json, parties.json), else null. Only for token-holder routes. */
 export function privateFilePath(releasesDir: string, id: string, path: string): string | null {
     const r = loadRelease(releasesDir, id);
-    if (!r || r.kind !== "base" || !r.privateFiles || !Object.prototype.hasOwnProperty.call(r.privateFiles, path)) return null;
+    if (!r || !r.privateFiles || !Object.prototype.hasOwnProperty.call(r.privateFiles, path)) return null;
     return join(releasesDir, id, "files", path);
 }
 

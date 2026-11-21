@@ -8,6 +8,9 @@ const cal = calendar();
 const ids = (l: CalendarEntry[]) => l.map((e) => e.id).sort((a, b) => a - b);
 
 check(cal.length === 27, "shipped calendar has 27 entries");
+check(cal.filter((e) => e.kind === "side").map((e) => e.id).sort((a, b) => a - b).join() === "23,27,29,48,50,54,55" && cal.every((e) => e.kind === "main" || e.kind === "side"), "kind: side events 23,27,29,48,50,54,55, the rest main");
+check(parseCalendar([{ id: 1, name: "a", start: "01-01", end: "01-02", calendar: true }], () => {})[0]?.kind === "main", "kind defaults to main");
+check(parseCalendar([{ id: 1, name: "a", start: "01-01", end: "01-02", calendar: true, kind: "huge" }], () => {}).length === 0, "bad kind dropped");
 check(keyOf(cal.find((e) => e.id === 47)!) === "47|halloween2026", "key of id 47");
 
 const h = { id: 1, name: "x", start: "10-24", end: "11-02", calendar: true };
