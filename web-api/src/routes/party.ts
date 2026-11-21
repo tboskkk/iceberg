@@ -59,7 +59,8 @@ router.get("/cdn/party-schedule.json", (_req, res) => {
         .slice(0, MAX_DATES);
     res.set("Cache-Control", "public, max-age=60");
     res.json({
-        version: 2,
+        // Stays 1: clients before dated windows reject any other version. `dates` and `rev` are extra keys they ignore.
+        version: 1,
         rev: v.schedule.rev,
         mode: st.mode,
         party: st.party,

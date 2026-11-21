@@ -115,6 +115,13 @@ check(!r.text.includes("Run anyway"), "no Run anyway when the content is there")
 r = await call("GET /parties/party", owner, "/parties/party?id=10&pstart=2026-10-10&pend=2026-10-31");
 check(r.text.includes("Cutscene 2") && r.text.includes("Oct 17") && webCalls.filter((c) => c.path === "/parties/change").length === 0, "preview shows moved phase dates and saves nothing");
 
+// a phase pushed past the end keeps its stored day on the card and is flagged (no window exists for it)
+view = viewOf({ resolved: { ...viewOf().resolved, occurrences: [{ ...occ(10, "main", "2026-10-01", "2026-10-24"), phaseDays: { "13": 40 } }, ...viewOf().resolved.occurrences.slice(1)],
+  windows: viewOf().resolved.windows.filter((w: any) => w.dateId !== 13) } });
+r = await call("GET /parties/party", owner, "/parties/party?id=10");
+check(r.text.includes("Cutscene 3: day 40") && r.text.includes("won't run this time") && r.text.includes('name="day" min="1" max="366" value="40"'), "a phase past the end shows its stored day, flagged, and the box keeps it");
+view = viewOf();
+
 // --- changes
 const auditCount = () => queryAudit(store, { action: "parties.edit", result: "ok", limit: 50 }).length;
 let a0 = auditCount();

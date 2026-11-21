@@ -17,7 +17,7 @@ import { redirect } from "./shared.ts";
 
 interface Phase { id: number; name: string; label: string; defaultDay: number }
 interface Party { id: number; name: string; displayName: string; kind: "main" | "side"; phases: Phase[]; packs: string[]; defaultStart: string; defaultEnd: string; inRotation?: boolean }
-interface Occ { partyId: number; year: number; start: string; end: string; source: "default" | "moved" | "run"; skipped: boolean; kind: "main" | "side" }
+interface Occ { phaseDays?: Record<string, number>; partyId: number; year: number; start: string; end: string; source: "default" | "moved" | "run"; skipped: boolean; kind: "main" | "side" }
 interface Win { partyId: number; dateId: number; name: string; kind: "party" | "phase"; start: string; end: string }
 interface View {
   now: string;
@@ -135,10 +135,8 @@ ${v.orphans.length ? html`<h2>Not in the live release</h2><ul>${orphans}</ul>` :
     const runningNow = !!occ && !occ.skipped && occ.start <= today && today < occ.end;
     const missing = missingPacks(p, v);
     const def = v.schedule.defaults[String(id)] ?? { inRotation: p.inRotation !== false, start: p.defaultStart, end: p.defaultEnd };
-    const phaseDay = (ph: Phase, o: Occ): number | null => {
-      const w = v.resolved.windows.find((x) => x.kind === "phase" && x.partyId === id && x.dateId === ph.id && x.start >= `${o.start}T` && x.start < `${o.end}T`);
-      return w ? Math.round((Date.parse(w.start) - ms(o.start)) / DAY) + 1 : null;
-    };
+    // The stored day (yearly default merged with this year's edits), also for a phase that has no window because it lands past the end.
+    const phaseDay = (ph: Phase, o: Occ): number | null => o.phaseDays?.[String(ph.id)] ?? null;
     const pstart = q.get("pstart") ?? "", pend = q.get("pend") ?? "";
     const previewing = validIso(pstart) && validIso(pend) && ms(pend) >= ms(pstart);
     const shown = previewing && occ ? { ...occ, start: pstart, end: plusDay(pend, 1) } : occ;

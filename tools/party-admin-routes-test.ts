@@ -90,7 +90,7 @@ try {
 
   // public v2 before any change
   let j = await pub();
-  check(j.version === 2 && j.mode === "auto" && j.party === null && typeof j.rev === "number" && Array.isArray(j.dates) && Array.isArray(j.calendar) && typeof j.serverTime === "number", "public schedule v2 keeps the v1 keys and adds rev + dates");
+  check(j.version === 1 && j.mode === "auto" && j.party === null && typeof j.rev === "number" && Array.isArray(j.dates) && Array.isArray(j.calendar) && typeof j.serverTime === "number", "public schedule stays version 1 (old clients keep working) and adds rev + dates");
   check(Object.keys(j.calendar[0]).sort().join() === "calendar,end,id,name,start", "calendar entries keep their v1 fields");
 
   r = await change({ op: "skip", partyId: 54, year: 2026 }, 0);

@@ -7,7 +7,7 @@ export interface PartyDefault { inRotation: boolean; start: string; end: string;
 export type PartyDefaults = Record<string, PartyDefault>;
 /** A "move" edit without start/end only changes phaseDays (dates stay the default). */
 export interface PartyEdit { partyId: number; year: number; action: "move" | "skip" | "run"; start?: string; end?: string; phaseDays?: Record<string, number>; setBy: string; setAt: string }
-export interface Occurrence { partyId: number; year: number; start: string; end: string; source: "default" | "moved" | "run"; skipped: boolean; kind: "main" | "side" }
+export interface Occurrence { phaseDays?: Record<string, number>; partyId: number; year: number; start: string; end: string; source: "default" | "moved" | "run"; skipped: boolean; kind: "main" | "side" }
 export interface Window { dateId: number; name: string; partyId: number; kind: "party" | "phase"; start: string; end: string }
 export interface Resolved { occurrences: Occurrence[]; windows: Window[]; warnings: string[] }
 
@@ -97,7 +97,7 @@ export function resolveSchedule(catalog: CatalogParty[], defaults: PartyDefaults
         }
     }
     return {
-        occurrences: occurrences.map(({ phaseDays: _p, ...o }) => o),
+        occurrences,
         windows,
         warnings,
     };

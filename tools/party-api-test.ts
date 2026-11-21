@@ -14,7 +14,7 @@ try {
   let j: any = await r.json();
   check(r.status === 200, "public schedule: 200 without auth");
   check((r.headers.get("cache-control") ?? "").includes("max-age=60"), "cache-control max-age=60");
-  check(j.version === 2 && j.mode === "auto" && j.party === null, "version 2, auto, no party");
+  check(j.version === 1 && j.mode === "auto" && j.party === null, "version stays 1 (clients before dated windows reject anything else), auto, no party");
   check(typeof j.rev === "number" && Array.isArray(j.dates), "v2 adds rev and dates");
   check(j.dates.every((w: any) => w.kind === "party" && w.dateId === w.partyId), "calendar fallback: dates hold party windows only");
   check(Array.isArray(j.calendar) && j.calendar.length === 27, "27 calendar entries");
