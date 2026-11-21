@@ -286,6 +286,7 @@ returns early).
 | Wire | Dir | Payload |
 |---|---|---|
 | `server.alert` | IN | `message` (utf_string, at most 500 characters): shown as a popup. Sent by `:admin-alert` and the restart countdown. |
+| `party.refetch` | IN | No payload (`PARTY_REFETCH`). Sent to every signed-in client when the panel changes the party schedule. The client fetches `cdn/party-schedule.json` again at once instead of waiting for its 15-minute timer (the public route is cached for 60 s). |
 | `server.restarting` | IN | `message` = a localization key, `GlobalUI.ErrorMessages.ServerRestarting`: the "server restarting" popup. Sent when a `:admin-swre-restart` countdown starts. |
 
 ### Party games

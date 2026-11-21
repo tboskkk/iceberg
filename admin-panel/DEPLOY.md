@@ -332,3 +332,24 @@ backups if that matters.
 Rollback: restart the previous web API and panel; the `chat_log` table can
 stay (nothing reads it). To drop the stored chat now, run
 `DELETE FROM chat_log;` against the game database with the web API stopped.
+
+## Deploying the Parties page
+
+Nothing new to set up: no new setting, table or env var. The schedule lives in
+the game database (`party_schedule` setting) and the first read carries the old
+`party_override` over.
+
+1. **Web API**: normal iceberg deploy, then restart the web API (new
+   `/cdn/party-schedule.json` v2, schedule store and catalog).
+2. **Admin modules and panel**: `bash admin-panel/deploy-admin.sh --dry-run`,
+   then for real; restart `iceberg-admin` and the web API again for its admin
+   module. The game server (`/parties/refresh`, `party.refetch`) needs its
+   restart too; until then a change reaches players within 15 minutes.
+3. **Client**: ship a release whose build carries `parties.json` (the Unity Ship
+   step writes it). Until the live release has one, the page shows "Party list
+   comes from the old calendar" and runs without phases or content checks.
+4. **Live check**: open Parties as an admin (read only), as an owner run a
+   side event now and end it, and confirm the audit log shows both.
+
+Rollback: restart the previous web API, panel and game server. The
+`party_schedule` setting can stay; the old code ignores it.
