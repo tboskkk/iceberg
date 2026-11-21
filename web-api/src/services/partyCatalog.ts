@@ -34,7 +34,8 @@ export function parseCatalog(raw: unknown, packLabels: Set<string>, logLine: (m:
 
 function problem(item: any, packLabels: Set<string>, ids: Set<number>, names: Set<string>): string {
     if (!item || typeof item !== "object") return "not an object";
-    const posInt = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+    // Date asset ids start at 0 (Holiday is date_0_holidayevent).
+    const posInt = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
     if (!posInt(item.id)) return "bad id";
     if (typeof item.name !== "string" || !NAME.test(item.name)) return "bad name";
     if (typeof item.displayName !== "string" || !item.displayName.trim() || item.displayName.length > 60) return "bad display name";

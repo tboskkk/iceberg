@@ -5,7 +5,7 @@ import { getSetting, setSetting } from "../database.ts";
 import { logSafe } from "../utils/logSafe.ts";
 import { liveCatalog, type LiveCatalog } from "./partyCatalog.ts";
 import { getOverride } from "./partyOverride.ts";
-import { validMonthDay, resolveParty, type CalendarEntry } from "./parties.ts";
+import { validMonthDay } from "./parties.ts";
 import { defaultRange, mainOverlaps, resolveSchedule, type CatalogParty, type PartyDefault, type PartyDefaults, type PartyEdit, type Resolved } from "./partySchedule.ts";
 
 const KEY = "party_schedule";
@@ -63,13 +63,20 @@ function defaultLengthDays(d: PartyDefault): number {
     return Math.round((dayMs(r.end) - dayMs(r.start)) / DAY);
 }
 
+/** A party by "<id>|<name>", name or id, any case. */
+export function findParty(parties: CatalogParty[], text: unknown): CatalogParty | undefined {
+    if (typeof text !== "string" || !text) return undefined;
+    const t = text.toLowerCase();
+    return parties.find((p) => `${p.id}|${p.name}` === t || p.name === t || String(p.id) === t);
+}
+
 /** First read: carry the old party_override over once. */
 function migrate(now: Date): StoredSchedule {
     const s: StoredSchedule = { rev: 0, defaults: {}, edits: [], allOff: false };
     const ov = getOverride();
     if (ov.mode === "none") s.allOff = true;
     else if (ov.mode === "party" && ov.party) {
-        const p = liveCatalog().parties.find((c) => resolveParty([{ id: c.id, name: c.name, start: "", end: "", calendar: true, kind: c.kind } as CalendarEntry], ov.party!));
+        const p = findParty(liveCatalog().parties, ov.party);
         if (p) {
             const today = todayOf(now);
             const d = defaultOf(s, p);
@@ -245,4 +252,9 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
     save(next);
     log(`${logSafe(actor, 60)}: ${logSafe(what, 120)}${opts.runAnyway && guardParty && missingPacks(guardParty, cat).length ? " (run anyway)" : ""} (rev ${next.rev})`);
     return { ok: true, schedule: next, resolved: view(next, next.allOff) };
+}
+
+/** What the panel shows: the stored schedule with its resolution, the live catalog and orphaned party ids. */
+export function currentView(now: Date = new Date()): { schedule: StoredSchedule; resolved: Resolved; catalog: LiveCatalog; orphans: number[] } {
+    return { schedule: getSchedule(now), ...currentResolved(now) };
 }

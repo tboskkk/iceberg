@@ -401,7 +401,7 @@ export async function fetchParty(): Promise<PartyState | null> {
 
 export type PartyOverrideResult =
   | { ok: true; state: PartyState }
-  | { ok: false; reason: "unknown-party" | "bad-mode" | "error"; valid?: string[] };
+  | { ok: false; reason: "unknown-party" | "bad-mode" | "refused" | "error"; valid?: string[]; message?: string };
 
 export async function setPartyOverride(body: { mode: string; party?: string; setBy: string }): Promise<PartyOverrideResult> {
   try {
@@ -420,6 +420,8 @@ export async function setPartyOverride(body: { mode: string; party?: string; set
       return { ok: false, reason: "unknown-party", valid: Array.isArray(json.valid) ? json.valid.filter((v): v is string => typeof v === "string") : undefined };
     }
     if (res.status === 400 && json?.error === "bad mode") return { ok: false, reason: "bad-mode" };
+    // The schedule refused it (e.g. two main parties would overlap): say why.
+    if (res.status === 422 && typeof json?.error === "string") return { ok: false, reason: "refused", message: json.error.slice(0, 200) };
     return { ok: false, reason: "error" };
   } catch {
     return { ok: false, reason: "error" };

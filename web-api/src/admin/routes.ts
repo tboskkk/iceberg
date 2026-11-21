@@ -5,6 +5,7 @@ import type { Database } from "bun:sqlite";
 import { startSignedListener, badRequest as bad, type Reply, type Route } from "../../../admin-panel/shared/listener.ts";
 import { cdnRoutes, type CdnStore } from "./routes-cdn.ts";
 import { dailiesRoutes, type DailiesStore } from "./routes-dailies.ts";
+import { partiesRoutes, type PartiesStore } from "./routes-parties.ts";
 import { lockedSetRole, unlockRole, type GameRole } from "./role-lock.ts";
 import type { Actor } from "../../../admin-panel/shared/signing.ts";
 import { playerRoutes } from "./routes-players.ts";
@@ -26,6 +27,7 @@ export interface WebApiDeps {
   chat: typeof import("../services/chatLog.ts");
   cdn: CdnStore;
   dailies: DailiesStore;
+  parties: PartiesStore;
 }
 
 export type Handler = (body: any, deps: WebApiDeps, actor: Actor) => Reply;
@@ -83,6 +85,6 @@ export function startAdminListener(secret: string, port: number, deps: WebApiDep
   const bound: Record<string, Route> = {};
   const routes: RouteTable = { ...roleRoutes, ...playerRoutes, ...moderationRoutes, ...reportRoutes, ...chatRoutes };
   for (const [path, r] of Object.entries(routes)) bound[path] = { method: r.method, action: r.action, run: (body, actor) => r.run(body, deps, actor) };
-  Object.assign(bound, cdnRoutes(deps.cdn), dailiesRoutes(deps.dailies));
+  Object.assign(bound, cdnRoutes(deps.cdn), dailiesRoutes(deps.dailies), partiesRoutes(deps.parties));
   return startSignedListener("web-api", secret, port, bound);
 }

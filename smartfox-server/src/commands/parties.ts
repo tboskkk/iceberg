@@ -36,6 +36,8 @@ export const commands: CommandDef[] = [
         reply(ctx, `Party set. ${describe(result.state)}`);
       } else if (result.reason === "unknown-party") {
         replyError(ctx, `Unknown party "${logSafe(arg, 40)}". Parties: ${(result.valid ?? []).join(", ")}`);
+      } else if (result.reason === "refused") {
+        replyError(ctx, result.message ?? "The schedule refused that change");
       } else {
         replyError(ctx, "Couldn't reach the web API");
       }

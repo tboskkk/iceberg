@@ -21,20 +21,21 @@ try {
   check(admin.bubbles[0] === `Parties: auto; active: ${autoActive}`, `no args shows the state (${admin.bubbles[0]})`);
 
   await SAY(admin, ":admin-party CarWorld");
-  check(admin.bubbles[0] === "Party set. Parties: party (55|carworld); active: carworld", `set by name, any case (${admin.bubbles[0]})`);
-  await SAY(admin, ":admin-party 47");
-  check(admin.bubbles[0] === "Party set. Parties: party (47|halloween2026); active: halloween2026", `set by id (${admin.bubbles[0]})`);
+  check(admin.bubbles[0]?.startsWith("Party set. Parties: party (55|carworld); active: ") === true && admin.bubbles[0].includes("carworld"), `set by name, any case (${admin.bubbles[0]})`);
+  // A side event, so the run can't clash with whatever main party the calendar has today.
+  await SAY(admin, ":admin-party 54");
+  check(admin.bubbles[0]?.startsWith("Party set. Parties: party (54|minifireworks); active: ") === true && admin.bubbles[0].includes("minifireworks"), `set by id (${admin.bubbles[0]})`);
   await SAY(admin, ":admin-party 55|carworld");
-  await SAY(admin, ":admin-party 47|halloween2026");
-  check(admin.bubbles[0] === "Party set. Parties: party (47|halloween2026); active: halloween2026", `set by key (${admin.bubbles[0]})`);
+  await SAY(admin, ":admin-party 54|minifireworks");
+  check(admin.bubbles[0]?.startsWith("Party set. Parties: party (54|minifireworks); active: ") === true, `set by key (${admin.bubbles[0]})`);
   await SAY(admin, ":admin-party");
-  check(admin.bubbles[0] === "Parties: party (47|halloween2026); active: halloween2026", "state without args after a change");
+  check(admin.bubbles[0]?.startsWith("Parties: party (54|minifireworks); active: ") === true && admin.bubbles[0].includes("minifireworks"), "state without args after a change");
 
   await SAY(admin, ":admin-party nope");
   check(admin.errors[0]?.startsWith('Unknown party "nope". Parties:') === true && admin.errors[0].includes("carworld"), `unknown party lists the names (${admin.errors[0]?.slice(0, 80)})`);
   await SAY(admin, ":admin-party carworld extra");
   check(admin.errors[0] === "Usage: :admin-party [<party>|auto|none]", `extra words give the usage (${admin.errors[0]})`);
-  check((await state()).party === "47|halloween2026", "refused commands changed nothing");
+  check((await state()).party === "54|minifireworks", "refused commands changed nothing");
 
   await SAY(admin, ":admin-party NONE");
   check(admin.bubbles[0] === "Party set. Parties: none; active: none", `none, any case (${admin.bubbles[0]})`);

@@ -14,7 +14,9 @@ try {
   let j: any = await r.json();
   check(r.status === 200, "public schedule: 200 without auth");
   check((r.headers.get("cache-control") ?? "").includes("max-age=60"), "cache-control max-age=60");
-  check(j.version === 1 && j.mode === "auto" && j.party === null, "version 1, auto, no party");
+  check(j.version === 2 && j.mode === "auto" && j.party === null, "version 2, auto, no party");
+  check(typeof j.rev === "number" && Array.isArray(j.dates), "v2 adds rev and dates");
+  check(j.dates.every((w: any) => w.kind === "party" && w.dateId === w.partyId), "calendar fallback: dates hold party windows only");
   check(Array.isArray(j.calendar) && j.calendar.length === 27, "27 calendar entries");
   check(Math.abs(j.serverTime - Date.now()) < 5000, "serverTime is now");
   check(Object.keys(j.calendar[0]).sort().join() === "calendar,end,id,name,start", "entry fields");
@@ -49,17 +51,17 @@ try {
   check(j.mode === "auto" && j.party === null, "auto");
 
   await api.stop();
+  // A party_override written before party_schedule existed is carried over once; an unknown party is dropped with a log line.
   const db = new Database(api.dbPath);
+  db.run("DELETE FROM settings WHERE key = 'party_schedule'");
   db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('party_override', ?)", [JSON.stringify({ mode: "party", party: "99|gone" })]);
   db.close();
   await api.restart();
   j = await (await get("/api/internal/party", internal())).json();
-  check(j.active.length === 0, "removed party: nothing active");
+  check(j.mode === "auto" && !j.active.includes("99|gone"), "removed party: nothing forced");
   j = await (await get("/cdn/party-schedule.json")).json();
-  check(j.mode === "party" && j.party === "99|gone", "removed party: public JSON keeps the stored key");
-  await get("/api/internal/party", internal()); await get("/api/internal/party", internal());
-  const warned = api.logs().split("\n").filter((l) => l.includes("[PARTY] override names unknown party 99|gone"));
-  check(warned.length === 1, `removed party: logged once (${warned.length})`);
+  check(j.mode === "auto" && j.party === null, "removed party: public JSON is auto");
+  check(api.logs().includes("couldn't migrate the party override 99|gone"), "removed party: migration logs it");
 
   check((await get("/__mapping_cpremix_prod.json")).status === 404, "CDN mapping file stays a 404");
 } finally {

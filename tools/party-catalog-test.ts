@@ -57,6 +57,9 @@ try {
         const expected = label === "not an object" || label === "bad name" || label === "unknown pack label" || label === "phase defaultDay < 1" || label === "bad kind" || label === "bad date" ? 0 : 1;
         check(out.length === expected && logs.length === 1, `drops: ${label} (kept ${out.length}, logged ${logs.length})`);
     }
+    check(parseCatalog([party({ id: 0, name: "holidayevent", phases: [] })], labels, log).length === 1, "id 0 is valid (Holiday is date_0_holidayevent)");
+    logs.length = 0;
+    check(parseCatalog([party({ id: -1 })], labels, log).length === 0 && logs.length === 1, "negative id dropped");
     check(parseCatalog("nope", labels, log).length === 0, "not a list gives an empty catalog");
 
     // catalogFromCalendar
