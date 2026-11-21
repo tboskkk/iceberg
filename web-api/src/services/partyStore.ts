@@ -184,8 +184,10 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
                 if (!validIso(change.start) || !validIso(change.end)) return fail(400, "Dates must look like 2026-10-24.");
                 if (dayMs(change.end) <= dayMs(change.start)) return fail(400, "The end must be after the start.");
                 if (dayMs(change.end) - dayMs(change.start) > 400 * DAY) return fail(400, "A party can't run longer than 400 days.");
-                const prev = next.edits.find((e) => e.partyId === p.id && e.year === change.year && e.action === "move");
-                next.edits = others((e) => e.year === change.year && (e.action === "move" || e.action === "skip"));
+                // A "run now" for that year would outrank the move, so the move replaces it (keeping its phase days).
+                const prev = next.edits.find((e) => e.partyId === p.id && e.year === change.year && e.action === "move")
+                    ?? next.edits.find((e) => e.partyId === p.id && e.year === change.year && e.action === "run");
+                next.edits = others((e) => e.year === change.year && (e.action === "move" || e.action === "skip" || e.action === "run"));
                 next.edits.push({ partyId: p.id, year: change.year, action: "move", start: change.start, end: change.end, ...(prev?.phaseDays ? { phaseDays: prev.phaseDays } : {}), ...stamp });
                 guardParty = p; what = `move ${label} to ${change.start} - ${change.end}`;
                 break;

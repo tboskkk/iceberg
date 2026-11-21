@@ -144,6 +144,11 @@ try {
   const me = m.edits.find((e: any) => e.action === "run");
   check(!m.allOff && me?.partyId === 20 && me.start === "2026-06-01" && me.end === "2026-07-07" && me.setBy === "root", `migration: mode party -> run edit from today, default length (${JSON.stringify(me)})`);
   check(getSchedule().edits.length === m.edits.length, "migration happens once");
+
+  // a move after "run now" must take effect (the run edit would otherwise outrank it)
+  r = act({ op: "move", partyId: 20, year: 2026, start: "2026-06-10", end: "2026-06-21" });
+  const occ20 = currentResolved(NOW).resolved.occurrences.find((o: any) => o.partyId === 20 && o.year === 2026);
+  check(ok(r) && !r.schedule.edits.some((e: any) => e.partyId === 20 && e.action === "run") && occ20?.source === "moved" && occ20.start === "2026-06-10", `move after run now replaces the run (${JSON.stringify(occ20)})`);
 } catch (e) {
   check(false, `threw: ${(e as Error).stack}`);
 } finally {
