@@ -33,6 +33,10 @@ export interface GameDeps {
   disconnectPacket(reason: number): unknown;
   DISCONNECT_KICK: number;
   systemChatPacket(session: Session, text: string, error?: boolean): unknown;
+  /** Re-reads the party state from the web API. */
+  refreshParties(): Promise<void>;
+  /** The party.refetch extension message. */
+  refetchPacket(): unknown;
 }
 
 const refuse = (status: number, error: string): Reply => ({ status, json: { error } });
@@ -134,6 +138,17 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
         if (lockedMute(body.swid, actor)) return refuse(403, "rank");
         d.clearMute(body.swid);
         return { status: 200, json: { cleared: t.length } };
+      },
+    },
+
+    // The panel changed the party schedule: refresh our copy, then tell every online client to refetch it.
+    "/parties/refresh": {
+      method: "POST", action: "parties.edit",
+      async run() {
+        await d.refreshParties();
+        const live = signedIn();
+        for (const e of live) e.send(d.refetchPacket());
+        return { status: 200, json: { sent: live.length } };
       },
     },
 

@@ -2,6 +2,7 @@
 // Before the first successful fetch nothing is active (fails closed); after
 // that a failed refresh keeps the last state.
 import { fetchParty, type PartyState } from "./webapi-client.ts";
+import { SFSObjectWriter, encodePacket } from "./sfs-wire.ts";
 
 let state: PartyState | null = null;
 let outage = false;
@@ -9,6 +10,10 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 const stamp = () => new Date().toISOString();
 const names = (keys: readonly string[]) => (keys.length ? keys.map((k) => k.split("|")[1] ?? k).join(",") : "none");
+
+/** Server -> client extension message telling the online client to refetch party-schedule.json now. No payload. */
+export const refetchPacket = () =>
+  encodePacket(1, 13, new SFSObjectWriter().putUtfString("c", "party.refetch").putSFSObject("p", new SFSObjectWriter()));
 
 export const partyState = (): PartyState | null => state;
 

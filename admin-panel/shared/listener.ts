@@ -11,7 +11,7 @@ export type Reply = { status: number; json: unknown };
 export interface Route {
   method: "GET" | "POST";
   action: string;
-  run(body: any, actor: Actor): Reply;
+  run(body: any, actor: Actor): Reply | Promise<Reply>;
 }
 
 export const badRequest = (msg: string): Reply => ({ status: 400, json: { error: msg } });
@@ -33,7 +33,7 @@ export function startSignedListener(label: string, secret: string, port: number,
       if (size > MAX_BODY) { tooBig = true; send(res, { status: 413, json: { error: "too large" } }); req.destroy(); return; }
       chunks.push(c);
     });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (tooBig) return;
       const raw = Buffer.concat(chunks).toString("utf8");
       const path = req.url ?? "/";
@@ -51,7 +51,7 @@ export function startSignedListener(label: string, secret: string, port: number,
         try { body = JSON.parse(raw); } catch { return send(res, badRequest("bad json")); }
       }
       try {
-        const r = route.run(body, v.actor);
+        const r = await route.run(body, v.actor);
         console.log(`[ADMIN] ${label}: ${v.actor.email} ${v.action} ${pathname} → ${r.status}`);
         send(res, r);
       } catch (err) {
