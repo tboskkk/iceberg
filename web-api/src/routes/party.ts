@@ -86,7 +86,9 @@ router.post("/api/internal/party-override", express.json(), (req, res) => {
     const setBy = typeof body.setBy === "string" ? body.setBy.slice(0, 64) : undefined;
     const actor = setBy ?? "game-server";
     const now = new Date();
-    const opts = { runAnyway: true, now };
+    // No "run anyway" here: that override is the owner's, in the panel. A party whose content packs aren't
+    // on the live release is refused with the reason, which the in-game command shows.
+    const opts = { runAnyway: false, now };
     const catalog = currentResolved(now).catalog;
     const party = mode === "party" ? findParty(catalog.parties, body.party) : undefined;
     if (mode === "party" && !party) return res.status(400).json({ error: "unknown party", valid: catalog.parties.map((p) => p.name) });

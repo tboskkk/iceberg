@@ -107,6 +107,11 @@ try {
   r = await change({ op: "endEarly", partyId: 22 }, 2);
   check(r.status === 200 && !r.json.schedule.edits.some((e: any) => e.action === "run"), "end the run the same day: removed");
 
+  // The in-game :admin-party route doesn't get "run anyway": a missing pack is refused and nothing changes.
+  const rev = (await view()).json.schedule.rev;
+  const ov = await fetch(api.base + "/api/internal/party-override", { method: "POST", headers: api.internalHeaders(), body: JSON.stringify({ mode: "party", party: "halloween2018", setBy: "someadmin" }) });
+  check(ov.status === 422 && /Not on the live release/.test(((await ov.json()) as any).error) && (await view()).json.schedule.rev === rev, "internal override: pack guard applies, nothing changed");
+
   // run Holiday; phase 36 on day 1 shows up in the public dates
   r = await change({ op: "run", partyId: 0, end: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10) }, 3);
   check(r.status === 200, `run Holiday (${JSON.stringify(r.json).slice(0, 100)})`);
