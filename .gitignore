@@ -27,6 +27,7 @@ web-api/data/mix/cpipe/AssetBundles/
 
 # Key that signs joinRoomData for the SmartFox login (auto-created)
 .iceberg-join-key
+.iceberg-upload-token
 
 # Working specs and plans (kept locally, not published)
 docs/superpowers/
