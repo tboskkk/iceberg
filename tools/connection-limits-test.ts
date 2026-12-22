@@ -59,7 +59,7 @@ class Conn {
     check(silent.closed, "a connection that sends nothing is closed after the login timeout");
     check(handshakeOnly.closed, "a connection that only handshakes is closed after the login timeout");
     check(!player.closed, "a logged-in connection isn't");
-    // Pings (the client's lag monitor sends one every 4 seconds) keep a
+    // Pings (the client's lag monitor sends one every 30 seconds) keep a
     // logged-in connection alive however idle the player is.
     for (let i = 0; i < 8; i++) { player.ping(); await sleep(250); }
     check(!player.closed, "a pinging connection stays open past the idle timeout");
