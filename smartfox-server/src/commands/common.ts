@@ -19,7 +19,7 @@ export function usage(ctx: HandlerContext, def: Pick<CommandDef, "usage">): void
  * "<name> isn't online" on a miss unless quiet.
  */
 export function resolveTarget(ctx: HandlerContext, name: string | undefined, opts: { quiet?: boolean } = {}): RegisteredSession | undefined {
-  if (name === undefined) return { session: ctx.session, peer: ctx.peer, send: ctx.send, close: () => {} };
+  if (name === undefined) return { session: ctx.session, peer: ctx.peer, send: ctx.send, close: () => {}, leave: () => {} };
   const target = getByAccountName(name);
   if (!target && !opts.quiet) replyError(ctx, `${name} isn't online`);
   return target;

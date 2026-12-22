@@ -9,6 +9,8 @@ export interface RegisteredSession {
   send: (packet: OutgoingPacket) => void;
   /** Closes the connection. */
   close: () => void;
+  /** Takes the player out of the room now, ahead of the close. */
+  leave: () => void;
 }
 
 const byUserId = new Map<number, RegisteredSession>();
