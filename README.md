@@ -4,8 +4,8 @@ A from-scratch server recreation of **Club Penguin Island** (Disney, shut
 down in 2018), for preservation. The goal is full online play: real
 multiplayer, with a server that is authoritative over the game state.
 
-This is a fan project. It is not affiliated with or endorsed by Disney,
-and it does not include any game client or game assets.
+This is a fan project, and it is not affiliated with or endorsed by Disney.
+See the [disclaimer](#disclaimer).
 
 ## What's here
 
@@ -94,3 +94,16 @@ variables.
 
 [AGPL-3.0](LICENSE). If you run a modified version as a public server,
 you have to share your changes.
+
+## Disclaimer
+
+Iceberg is an unofficial fan project made for preservation. It is not
+affiliated with, endorsed by or sponsored by Disney.
+
+Club Penguin, Club Penguin Island, and their characters, names, art, music
+and original game files belong to Disney and their other rights holders. The
+license in this repository covers this project's own code. It gives no rights
+to any of that material, including original game data or files found here or
+in the repository's history.
+
+If you are a rights holder with a concern, please open an issue.
