@@ -677,6 +677,16 @@ function initializeDatabase() {
     // Start order. Timestamps only have one-second resolution, so they can't
     // tell which of two sessions started in the same second came first.
     if (!mixSessionCols.includes('started_seq')) db.exec('ALTER TABLE mix_user_sessions ADD COLUMN started_seq INTEGER NOT NULL DEFAULT 0');
+    // Per-session presence, 'active' or 'away' (routes/mix/state.ts and auth.ts).
+    if (!mixSessionCols.includes('presence')) db.exec("ALTER TABLE mix_user_sessions ADD COLUMN presence TEXT NOT NULL DEFAULT 'active'");
+
+    // Which group threads are Mix lobbies (services/mixLobby.ts).
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS mix_lobbies (
+            thread_id INTEGER PRIMARY KEY,
+            number INTEGER NOT NULL UNIQUE
+        )
+    `);
 
     // Mix friendships - friend relationships
     db.exec(`
