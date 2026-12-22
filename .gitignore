@@ -24,6 +24,9 @@ cdn-server/www/mix/cpipe/donotcopy/
 # Rebuilt Mix asset bundles (Disney assets), filled per deployment by
 # bun tools/mix-content.ts import
 cdn-server/www/mix/cpipe/AssetBundles/
+# Original game bundles, one numbered folder per content release. Copy them in
+# per deployment (the retail 1.13 Windows client's is 1743275596, from Glacier).
+cdn-server/www/mix/cpipe/[0-9]*/
 # The boot config version cdn-server saves on first start
 cdn-server/src/mix-state.json
 
