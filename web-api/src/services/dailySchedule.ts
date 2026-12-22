@@ -1,12 +1,15 @@
 // The daily challenge schedule: which tasks are today's, the same for every
-// player. "days" holds two kinds of key:
-//   - "MM-DD" (all 366): a list for that month-day, repeating every year.
-//     This is the 2026 schedule.
-//   - "YYYY-MM-DD": a list for that exact date, which wins over the MM-DD
-//     one. data/daily-schedule.json has every date of 2027.
-// It's stored in the settings table and edited in the admin panel; with no
-// row (or an unreadable one) the default in data/daily-schedule.json is used
-// (tools/gen-daily-schedule.ts builds it from the client's dated schedules).
+// player. The game's own schedule is 332 days long (2018-03-06..2019-01-31)
+// and the client plays it on a loop (docs/services/dailyschedule.md), so a
+// day's list is, first match wins:
+//   1. a "YYYY-MM-DD" list edited in the panel or the settings row;
+//   2. an "MM-DD" list edited there (it repeats every year);
+//   3. the default's own list: data/daily-schedule.json has 2026 as "MM-DD"
+//      (with one day corrected by hand) and 2027 as "YYYY-MM-DD";
+//   4. the loop: data/daily-schedule.original.json, by position.
+// The stored copy holds the whole schedule, not just the edits, so a day
+// counts as edited when setDailyDay recorded it in "edited" or, for copies
+// saved before that existed, when it differs from both default files.
 //
 // Only today's listed tasks count and pay (routes/task.ts), and the list
 // goes to the client in joinRoomData (routes/game.ts). A day is normally
@@ -15,15 +18,21 @@
 // custom days stay possible.
 import { currentTaskDay, getSetting, setSetting } from "../database.ts";
 import seed from "../../data/daily-schedule.json" with { type: "json" };
+import original from "../../data/daily-schedule.original.json" with { type: "json" };
 import dailyTaskData from "../../../smartfox-server/data/daily-tasks.json" with { type: "json" };
 
 export const DAILY_SCHEDULE_KEY = "daily_schedule";
-export interface DailySchedule { version: 1; days: Record<string, string[]> }
+export interface DailySchedule { version: number; days: Record<string, string[]>; edited?: string[] }
 export interface ScheduleWarning { key: string; warning: string }
 
 interface TaskDef { group: number; reward: { mascotXP?: Record<string, number> } }
 const TASKS = dailyTaskData.tasks as Record<string, TaskDef>;
 const CANONICAL = new Map(Object.keys(TASKS).map((id) => [id.toLowerCase(), id]));
+const SEED_DAYS = seed.days as Record<string, string[]>;
+const ORIGINAL_DAYS = original.days as Record<string, string[]>;
+const SEED_MONTH_DAY_YEAR = "2026"; // the year the default's MM-DD lists are for
+const LOOP_START_DAY = Date.UTC(2018, 2, 6) / 86400000;
+const LOOP_LENGTH = 332;
 const DAY_SIZE = 6;
 const REQUIRED = ["ClothingCatalogSubmission", "TaskCompletion_5"];
 const KEY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -68,14 +77,38 @@ export function getDailySchedule(): DailySchedule {
   return seed as DailySchedule;
 }
 
+/** The original schedule's list at a task day's place in the 332-day loop. */
+export function loopTaskIds(day: number): string[] {
+  const position = (((day - LOOP_START_DAY) % LOOP_LENGTH) + LOOP_LENGTH) % LOOP_LENGTH;
+  return ORIGINAL_DAYS[monthDayKey(LOOP_START_DAY + position)] ?? [];
+}
+
+const sameList = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(a) === JSON.stringify(b);
+
+function isEdited(s: DailySchedule, key: string): boolean {
+  const ids = s.days[key];
+  if (!ids) return false;
+  if (Array.isArray(s.edited) && s.edited.includes(key)) return true;
+  return !sameList(ids, SEED_DAYS[key]) && !sameList(ids, ORIGINAL_DAYS[key]);
+}
+
+/** The list a task day uses, as stored, and the key or rule it came from. */
+function listFor(day: number): { key: string; ids: string[] } {
+  const schedule = getDailySchedule();
+  const date = dateKey(day), monthDay = monthDayKey(day);
+  for (const key of [date, monthDay]) if (isEdited(schedule, key)) return { key, ids: schedule.days[key]! };
+  if (SEED_DAYS[date]) return { key: date, ids: SEED_DAYS[date]! };
+  if (date.startsWith(SEED_MONTH_DAY_YEAR) && SEED_DAYS[monthDay]) return { key: monthDay, ids: SEED_DAYS[monthDay]! };
+  return { key: `loop ${date}`, ids: loopTaskIds(day) };
+}
+
 const loggedUnknown = new Set<string>();
 
 /** Today's (or the given day's) task ids, in order: canonical case, unknown ids dropped, no repeats. */
 export function activeTaskIds(day: number = currentTaskDay()): string[] {
-  const days = getDailySchedule().days;
-  const key = days[dateKey(day)] ? dateKey(day) : monthDayKey(day);
+  const { key, ids } = listFor(day);
   const out: string[] = [];
-  for (const raw of days[key] ?? []) {
+  for (const raw of ids) {
     const id = CANONICAL.get(raw.trim().toLowerCase());
     if (!id) {
       if (!loggedUnknown.has(`${key}/${raw}`)) {
@@ -94,7 +127,11 @@ export function setDailyDay(key: string, ids: string[]): DailySchedule {
   if (typeof key !== "string" || !(isMonthDay(key) || isDateKey(key))) throw new Error(`bad day "${key}"`);
   if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) throw new Error("ids must be strings");
   const current = getDailySchedule();
-  const next: DailySchedule = { version: 1, days: { ...current.days, [key]: ids.map((id) => id.trim()) } };
+  const next: DailySchedule = {
+    version: 1,
+    days: { ...current.days, [key]: ids.map((id) => id.trim()) },
+    edited: [...new Set([...(current.edited ?? []), key])],
+  };
   setSetting(DAILY_SCHEDULE_KEY, JSON.stringify(next));
   return next;
 }

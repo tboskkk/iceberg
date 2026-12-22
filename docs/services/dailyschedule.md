@@ -46,13 +46,14 @@ A year has 365 days and the loop is 332 days, so on every 1 January the position
 | 2028-01-01 | 268 |
 | 2029-01-01 | 302 |
 
-A table keyed by `MM-DD` built for 2026 therefore matches the loop on only 1 of 365 days in 2027 and 0 of 365 in 2028. That is why 2027 has its own exact-date entries.
+A table keyed by `MM-DD` built for 2026 therefore matches the loop on only 1 of 365 days in 2027 and 0 of 365 in 2028. That is why 2027 has its own exact-date entries, and why the server works out later years from the loop itself.
 
 ## How the files are laid out
 
 - **`MM-DD` keys (366 of them):** the 2026 schedule, each calendar date given the list at its loop position for 2026. Your hand fix for `11-21` is included (`TownEmoteStar`, `DivingThroneRoom`, `ChairliftRide`, `TownDisneyVisit`).
 - **`YYYY-MM-DD` keys (all of 2027):** the same loop applied to each 2027 date.
-- **Lookup (in `dailySchedule.ts`):** an exact date entry wins, otherwise the `MM-DD` entry is used.
+- **`daily-schedule.original.json`:** the original schedule by `MM-DD`, which the loop reads (its 2018-03-06 to 2019-01-31 days).
+- **Lookup (in `dailySchedule.ts`), first match wins:** an exact date edited in the panel or settings row; an edited `MM-DD` (every year); the file's own list for 2026 or 2027; the loop position.
 
 ## What is verified and what is a guess
 
@@ -62,33 +63,11 @@ Verified:
 Not verified:
 - **Every other date.** They follow from the same rule but have not been checked against the client.
 - **Some tasks are missing from the data.** `TownDisneyVisit` was on the client's list for 2026-11-21 but doesn't exist anywhere in the 332-day schedule, so the real client schedule has entries we don't have. A few days will have a task that differs from the client's.
-- **2028 onward.** Without exact-date entries the service falls back to the 2026 `MM-DD` table, which is wrong for 2028.
-
-## Adding another year
-
-Keep a copy of the **original** 332-day file (the one keyed by `MM-DD` for 2018-03-06 to 2019-01-31) as `daily-schedule.original.json`, then generate the year:
-
-```python
-import json, datetime as dt
-
-orig = json.load(open("daily-schedule.original.json"))["days"]   # 332-day schedule
-start = dt.date(2018, 3, 6)
-
-def loop(d):
-    return orig[(start + dt.timedelta(days=(d - start).days % 332)).strftime("%m-%d")]
-
-year = 2028
-d = dt.date(year, 1, 1)
-new = {}
-while d.year == year:
-    new[d.isoformat()] = loop(d)
-    d += dt.timedelta(days=1)
-# merge `new` into the "days" object of daily-schedule.json
-```
+- **2028 onward.** Worked out from the loop when needed, by the same unchecked rule.
 
 ## Fixing a day that's wrong
 
-If a claim is refused with `not in today's list` (or `not complete today`), the client's list for that date differs from the guess. Add or edit that exact date, either in the JSON or from the admin panel (`setDailyDay("2027-03-01", [...])`). Exact-date entries always win over the loop.
+If a claim is refused with `not in today's list` (or `not complete today`), the client's list for that date differs from the guess. Add or edit that exact date, either in the JSON or from the admin panel (`setDailyDay("2027-03-01", [...])`). Edited days always win over the loop. The admin panel edits by month and day, and such an edit applies every year.
 
 ## Things that can make edits seem to do nothing
 

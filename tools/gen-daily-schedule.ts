@@ -1,7 +1,7 @@
-// Builds web-api/data/daily-schedule.json, the default daily challenge
-// schedule: one list of task ids per month-day ("MM-DD", all 366), repeated
-// every year. The live schedule is the copy in the web API's settings table
-// (edited in the admin panel); this file is only what it starts from.
+// Builds web-api/data/daily-schedule.original.json, the game's own daily
+// challenge schedule: one list of task ids per month-day ("MM-DD", all 366).
+// services/dailySchedule.ts plays its 332 dated days on a loop. The lists for
+// 2026 and 2027 (daily-schedule.json) were worked out from it the same way.
 //
 // The source is the client's dated schedule assets (Malcolm's re-dating of
 // Disney's 2018 schedule, 2018-03-06..2019-01-31). Each day is Disney's 6
@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const DEFAULT_ASSET_DIR = join(homedir(), "src/CPI-Project/CPI Project/Assets/Generated/Resources/Definitions/Challenges/Daily/Schedule");
-const OUT = new URL("../web-api/data/daily-schedule.json", import.meta.url);
+const OUT = new URL("../web-api/data/daily-schedule.original.json", import.meta.url);
 
 const CATALOG = "ClothingCatalogSubmission";
 const COMPLETION = "TaskCompletion_5";

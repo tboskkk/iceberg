@@ -30,7 +30,7 @@ try {
   r = await s.get("/dailies?month=03", "adm@x.com");
   let page = await r.text();
   check(r.status === 200 && (page.match(/class="day[ "]/g) ?? []).length === 31, `an admin sees March's 31 days (${(page.match(/class="day[ "]/g) ?? []).length})`);
-  check(page.includes("MultipleGeysers") && page.includes('href="/dailies/day?key=03-06"'), "cells show their tasks and link to the day");
+  check(page.includes(seed.days["03-06"][0]!) && page.includes('href="/dailies/day?key=03-06"'), "cells show their tasks and link to the day");
   r = await s.get("/dailies", "adm@x.com");
   page = await r.text();
   check(page.includes(`class="day today"`) && page.includes(`key=${todayKey}"`), "with no month given, the current month shows with today marked");
@@ -53,7 +53,7 @@ try {
   check(r.status === 200 && page.includes("Saved") && page.includes('<option value="AllTrampolines" selected'), "the owner saves a day");
   check(JSON.stringify(stored()?.days?.["03-06"]) === JSON.stringify(changed), "the web API stored it");
   const audits = queryAudit(store, { action: "dailies.edit", result: "ok", limit: 5 });
-  check(audits.length === 1 && audits[0]!.target === "daily_schedule:03-06" && JSON.stringify(audits[0]!.params).includes("MultipleGeysers"), "one audit row with before and after");
+  check(audits.length === 1 && audits[0]!.target === "daily_schedule:03-06" && JSON.stringify(audits[0]!.params).includes(seed.days["03-06"][0]!), "one audit row with before and after");
 
   r = await s.post("/dailies/day", "boss@x.com", { key: "03-06", ids: seed.days["03-06"], expect });
   page = await r.text();
