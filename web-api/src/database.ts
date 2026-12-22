@@ -364,6 +364,32 @@ function initializeDatabase() {
         )
     `);
 
+    // Classic minigame coins (services/classicMinigames.ts): a one-time ticket
+    // per game started, and what each player earned today, before doubling.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS classic_minigame_tickets (
+            ticket TEXT PRIMARY KEY,
+            username TEXT NOT NULL,
+            game TEXT NOT NULL,
+            doubled INTEGER NOT NULL,
+            issued_at INTEGER NOT NULL,
+            finished_at INTEGER,
+            earned INTEGER,
+            paid INTEGER,
+            FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
+        )
+    `);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_classic_minigame_tickets_username ON classic_minigame_tickets(username)');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_classic_minigame_tickets_issued ON classic_minigame_tickets(issued_at)');
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS classic_minigame_days (
+            username TEXT PRIMARY KEY,
+            day INTEGER NOT NULL,
+            coins INTEGER NOT NULL,
+            FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
+        )
+    `);
+
     db.exec(`
         CREATE TABLE IF NOT EXISTS progression_equipment_grants (
             username TEXT NOT NULL,

@@ -169,6 +169,28 @@ smtp: {
         defaultDurable: 15
     },
 
+    // Coins from the classic minigames (services/classicMinigames.ts). The
+    // caps apply before the daily double, and every cut is logged.
+    classicMinigames: {
+        // What one game can earn: this much, plus this much per minute since
+        // it started (server clock), up to maxPerTicket.
+        baseCoins: 300,
+        coinsPerMinute: 150,
+        maxPerTicket: 1500,
+        // What one player can earn per day (UTC, like the daily tasks).
+        maxPerDay: 5000,
+        // A game not finished this long after it started pays nothing.
+        ticketMs: 3 * 60 * 60_000,
+        // Games one player can have running. Starting another drops the
+        // oldest, so a crash or a closed tab never locks a player out.
+        maxOpenTickets: 3,
+        // The client's class name for each game.
+        games: [
+            'mg_BeanCounter', 'mg_IceFishing', 'mg_JetpackReboot', 'mg_PuffleRoundup', 'mg_Pizzatron',
+            'mg_SmoothieSmash', 'mg_SushiDrop', 'mg_PuffleRescue', 'mg_HydroHopper', 'mg_SystemDefender'
+        ]
+    },
+
     // Quest reward values
     rewards: {
         questCompletionXP: 100,

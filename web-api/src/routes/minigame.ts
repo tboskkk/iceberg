@@ -1,11 +1,14 @@
 /**
  * Minigame Routes
  *
- * Handles minigame operations like fishing.
+ * Handles minigame operations like fishing and the classic minigames' coins.
  *
  * Endpoints:
  * - POST /minigame/v1/fishing/cast  - Cast fishing rod (FishingCastOperation)
  * - POST /minigame/v1/fishing/catch - Catch fish (FishingCatchOperation)
+ * - GET  /minigame/v1/classic/double - Today's double coins game
+ * - POST /minigame/v1/classic/start  - Start a classic minigame, get its ticket
+ * - POST /minigame/v1/classic/finish - Finish it and get paid
  */
 
 import express from "express";
@@ -14,6 +17,8 @@ import * as db from "../database.ts";
 import { signedResponse } from "../utils/response.ts";
 import { getSessionIdForUser } from "../utils/session.ts"; // adjust path if session.ts lives elsewhere
 import { addXpToInternal } from "../utils/xp.ts";
+import { logSafe } from "../utils/logSafe.ts";
+import { doubleGame, finishGame, isClassicGame, startGame } from "../services/classicMinigames.ts";
 
 // What each prize id pays. Ids are LootTableRewardDefinition.Id values and
 // the amounts are Coins.Amount from each prize's Reward asset.
@@ -228,6 +233,48 @@ router.post('/minigame/v1/fishing/catch', (req, res) => {
             ? [signedResponse({ type: WS_EVENT_FISHING, details: winningRewardName }, swid)]
             : []
     });
+});
+
+/**
+ * GET /minigame/v1/classic/double
+ * Response: { game }, the classic minigame that pays double today
+ */
+router.get('/minigame/v1/classic/double', (_req, res) => {
+    res.json({ game: doubleGame() });
+});
+
+/**
+ * POST /minigame/v1/classic/start
+ * Request: { game }
+ * Response: { ticket, doubled }. The ticket pays once, for this player and game.
+ */
+router.post('/minigame/v1/classic/start', (req, res) => {
+    const game = req.body?.game;
+    if (!isClassicGame(game)) return res.status(400).json({ error: 'UNKNOWN_GAME' });
+    res.json(startGame(req.player.username, game));
+});
+
+/**
+ * POST /minigame/v1/classic/finish
+ * Request: { ticket, game, coins }, the coins as won, not doubled
+ * Response: { coins, earned, doubled, assets }: what was paid, and that
+ * before doubling. Sending the same ticket again gives the same answer and
+ * pays nothing, so the client can retry.
+ */
+router.post('/minigame/v1/classic/finish', (req, res) => {
+    const { username } = req.player;
+    const { ticket, game, coins } = req.body ?? {};
+    if (typeof ticket !== 'string') return res.status(400).json({ error: 'NO_TICKET' });
+    if (!isClassicGame(game)) return res.status(400).json({ error: 'UNKNOWN_GAME' });
+    if (!Number.isSafeInteger(coins) || coins < 0) return res.status(400).json({ error: 'BAD_COINS' });
+
+    const result = finishGame(username, ticket, game, coins);
+    if (!result.ok) {
+        console.log(`[MINIGAME] ${logSafe(username)} ${game}: ${coins} coins refused, ${result.error}`);
+        return res.status(result.status).json({ error: result.error });
+    }
+    if (!result.repeated) console.log(`[MINIGAME] ${logSafe(username)} ${game}: paid ${result.coins} coins${result.doubled ? ' (double)' : ''}`);
+    res.json({ coins: result.coins, earned: result.earned, doubled: result.doubled, assets: db.getPlayerAssets(username) });
 });
 
 export default router;
