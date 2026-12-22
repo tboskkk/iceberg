@@ -68,8 +68,16 @@ function aimAt(p: V3, aim: any, live: any[], minFlight = 0.8): V3 {
   }
   throw new Error(`no clean throw at ${aim.path}`);
 }
+// A target can stand behind others until they fall (one round starts that way), so the thrower picks one in the open.
+function openTarget(p: V3, live: any[], minFlight?: number): any {
+  const open = live.find((t) => { try { aimAt(p, t, live, minFlight); return true; } catch { return false; } });
+  if (!open) throw new Error(`no target in the open among ${live.map((t) => t.path)}`);
+  return open;
+}
 const liveTargets = (c: Client) => targets(c).filter((t) => (t.vars.actioncount as number) < (t.vars.int_a as number)).map((t) => targetByPath.get(t.vars.path as string));
 const idOf = (c: Client, path: string) => targets(c).find((t) => t.vars.path === path)!.id;
+// The group arrives first, then its targets one packet each.
+const roundShown = (c: Client) => { const g = group(c); return !!g && phaseByPath.get(g.vars.path as string).targets.every((t: any) => targets(c).some((i) => i.vars.path === t.path)); };
 const countOf = (c: Client, path: string) => targets(c).find((t) => t.vars.path === path)?.vars.actioncount as number | undefined;
 const waitStarts = async (c: Client) => { const s = Number(group(c)!.vars.timestamp); while (Date.now() < s + 20) await sleep(5); };
 const GAP = 400 * SCALE + 10;
@@ -83,7 +91,7 @@ async function clearPhase(c: Client, watcher: Client, p: V3) {
   const end = Number(g.vars.statetimestamp) + 500;
   while (view(watcher).has(g.id) && Date.now() < end) {
     const live = liveTargets(watcher);
-    if (live.length > 0) launchThrow(c, p, aimAt(p, live[0], live));
+    if (live.length > 0) launchThrow(c, p, aimAt(p, openTarget(p, live), live));
     await sleep(GAP);
   }
   await until(() => !view(watcher).has(g.id), 3000);
@@ -126,7 +134,7 @@ try {
   check(mod.errors.includes("A Crate Co game is already running here"), `a second :crateco is refused (${mod.errors})`);
 
   // ---- phase 1: wire ----
-  await until(() => !!group(P1) && targets(P1).length > 0);
+  await until(() => roundShown(P1));
   const g1 = group(P1)!;
   const phase1 = phaseByPath.get(g1.vars.path as string);
   const superset = supersetOf.get(g1.vars.path as string);
@@ -145,7 +153,7 @@ try {
 
   // ---- guards ----
   await waitStarts(P1);
-  const aim0 = liveTargets(P1)[0];
+  const aim0 = openTarget(p, liveTargets(P1));
   const v0 = aimAt(p, aim0, liveTargets(P1));
   // Dropped throws are logged at most once a (scaled) second each.
   const DROP_LOG = 1000 * SCALE + 30;
@@ -192,7 +200,7 @@ try {
 
   // ---- late joiner ----
   await waitStarts(P1);
-  const aim2 = liveTargets(P1)[0];
+  const aim2 = openTarget(p, liveTargets(P1));
   launchThrow(P1, p, aimAt(p, aim2, liveTargets(P1)));
   await until(() => countOf(P1, aim2.path) === 1, 2000);
   await L.connect();
@@ -226,17 +234,18 @@ try {
   await until(() => !!group(P1));
   const gt = group(P1)!;
   const tExpires = Number(gt.vars.statetimestamp);
-  await until(() => !view(P1).has(gt.id), tExpires - Date.now() + 2000);
+  // The group and each target go in packets of their own.
+  await until(() => !view(P1).has(gt.id) && targets(P1).length === 0, tExpires - Date.now() + 2000);
   check(!view(P1).has(gt.id) && targets(P1).length === 0, "a timed-out round's items are removed");
   await until(() => stats(P1)?.vars.int_a === 0, 1000);
   check(stats(P1)?.vars.int_a === 0 && stats(P1)?.vars.actioncount === 1, `the streak resets, best today stays (${JSON.stringify(stats(P1)?.vars)})`);
 
   // ---- a throw landing after Expires doesn't count ----
   await command(mod, ":crateco");
-  await until(() => !!group(P1));
+  await until(() => roundShown(P1));
   const gl = group(P1)!;
   const lExpires = Number(gl.vars.statetimestamp);
-  const lateAim = liveTargets(P1)[0];
+  const lateAim = openTarget(p, liveTargets(P1), 1.6);
   const lateId = idOf(P1, lateAim.path);
   const vLate = aimAt(p, lateAim, liveTargets(P1), 1.6); // ~0.24 s of scaled flight
   while (Date.now() < lExpires - 80) await sleep(5);

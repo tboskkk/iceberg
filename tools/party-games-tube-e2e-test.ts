@@ -99,7 +99,8 @@ try {
   check(await until(() => R.every((c) => c.ext.some((e) => e.cmd === "pgame.end"))), "both racers get pgame.end");
   const end = parseIds(R[0]!.ext.find((e) => e.cmd === "pgame.end")!.p.results!.value as string) as { PlayerSessionId: string; Placement: number }[];
   check(end.find((e) => e.PlayerSessionId === R[0]!.sid)?.Placement === 0 && end.find((e) => e.PlayerSessionId === R[1]!.sid)?.Placement === 1, `r1 first, r2 second (${JSON.stringify(end)})`);
-  check(R.every((c) => c.ext.some((e) => e.cmd === "reward.add_delayed")), "both racers get reward.add_delayed");
+  // Sent after pgame.end, once each player's coins are saved: it can arrive a moment later.
+  check(await until(() => R.every((c) => c.ext.some((e) => e.cmd === "reward.add_delayed")), 3000), "both racers get reward.add_delayed");
   await sleep(400);
   const after = R.map((c) => coins(servers.api.dbPath, c.username) ?? -1);
   check(after[0]! - before[0]! === 15 && after[1]! - before[1]! === 10, `coins moved by the placement rewards (${before} -> ${after})`);
