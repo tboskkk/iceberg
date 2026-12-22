@@ -55,7 +55,7 @@ bun run start:supervised
 | `SFS_MAX_MESSAGE_SIZE` | `1000000` | Largest packet a client may send, in bytes (also advertised in the handshake). A bigger one closes the connection. Real logins are far smaller. |
 | `SFS_MAX_CONNECTIONS_PER_IP` | `16` | Further connections from the same address are closed. Behind a proxy, set `SFS_TRUST_PROXY`, or `0` here (and in `SFS_MAX_CONNECTS_PER_IP_PER_MIN`), since clients would otherwise all share the proxy's address. Per-address limits count IPv6 per /64. |
 | `SFS_LOGIN_TIMEOUT_MS` | `10000` | Connections that haven't logged in by then are closed. `0` turns it off. |
-| `SFS_IDLE_TIMEOUT_MS` | `120000` | Logged-in connections that send nothing for this long are closed. Clients ping every 4 seconds, so this only drops clients that have gone away, never idle players. `0` turns it off. |
+| `SFS_IDLE_TIMEOUT_MS` | `120000` | Logged-in connections that send nothing for this long are closed. Current clients ping every 30 seconds, so this only drops clients that have gone away. Clients up to 1.22.0 as first released ping only every 1000 seconds, so their idle players are dropped too. `0` turns it off. |
 | `SFS_MAX_CONNECTIONS` | `2000` | Logged-in players; further logins are closed. `0` turns it off. |
 | `SFS_MAX_PENDING_LOGINS` | `200` | Connections still logging in, kept apart from the cap above; when full, the oldest one from the address holding the most is closed, so a flood of connections that never log in can't keep players out. `0` turns it off. |
 | `ROOM_CAP` | `100` | Players one room holds (set the same value for the web API, which refuses joins past it). Also advertised to the client as the room's `maxUsers`. |

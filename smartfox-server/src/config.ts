@@ -25,11 +25,13 @@ export const BIND_HOST = process.env.SFS_BIND_HOST || undefined;
 export const MAX_PACKETS_PER_SEC = Number(process.env.SFS_MAX_PACKETS_PER_SEC ?? 100);
 export const MAX_CONNECTIONS_PER_IP = Number(process.env.SFS_MAX_CONNECTIONS_PER_IP ?? 16);
 // Connections that don't log in within SFS_LOGIN_TIMEOUT_MS, and logged-in
-// ones that send nothing for SFS_IDLE_TIMEOUT_MS, are closed. Clients ping
-// every 4 seconds once logged in (the lag monitor), so an idle player is
-// never affected, only a client that has gone away. SFS_MAX_CONNECTIONS
-// caps logged-in players; SFS_MAX_CONNECTS_PER_IP_PER_MIN caps how fast one
-// address may open connections. 0 turns any of these off. Behind a proxy
+// ones that send nothing for SFS_IDLE_TIMEOUT_MS, are closed. Current
+// clients ping every 30 seconds once logged in, so keep it well above that:
+// then only a client that has gone away is dropped. Clients up to 1.22.0 as
+// first released asked for a ping every 1000 seconds by mistake, so their idle
+// players are dropped too. SFS_MAX_CONNECTIONS caps logged-in players;
+// SFS_MAX_CONNECTS_PER_IP_PER_MIN caps how fast one address may open
+// connections. 0 turns any of these off. Behind a proxy
 // every client shares the proxy's address: turn the per-address limits off.
 export const LOGIN_TIMEOUT_MS = Number(process.env.SFS_LOGIN_TIMEOUT_MS ?? 10_000);
 export const IDLE_TIMEOUT_MS = Number(process.env.SFS_IDLE_TIMEOUT_MS ?? 120_000);
