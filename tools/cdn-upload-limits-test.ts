@@ -6,14 +6,13 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Database } from "bun:sqlite";
-import { makeChecker, startWebApi } from "./lib/harness.ts";
+import { makeChecker, startCdnServer } from "./lib/harness.ts";
 
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "cdn-upload-limits-"));
 const releases = join(root, "releases");
 mkdirSync(releases);
-const api = await startWebApi({ env: { CDN_RELEASES_DIR: releases, CDN_UPLOAD_PER_TOKEN_PER_MIN: "5", CDN_UPLOAD_AUTH_FAILS_PER_MIN: "3" } });
-process.env.ICEBERG_DB_PATH = api.dbPath;
+const api = await startCdnServer({ env: { CDN_RELEASES_DIR: releases, CDN_UPLOAD_PER_TOKEN_PER_MIN: "5", CDN_UPLOAD_AUTH_FAILS_PER_MIN: "3" } });
 process.env.CDN_RELEASES_DIR = releases;
 const { createToken } = await import("../cdn-server/src/services/cdnTokens.ts");
 

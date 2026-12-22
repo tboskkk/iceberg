@@ -4,14 +4,13 @@
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { makeChecker, startWebApi } from "./lib/harness.ts";
+import { makeChecker, startCdnServer } from "./lib/harness.ts";
 
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "cdn-upload-cli-"));
 const releases = join(root, "releases");
 mkdirSync(releases);
-const api = await startWebApi({ env: { CDN_RELEASES_DIR: releases } });
-process.env.ICEBERG_DB_PATH = api.dbPath;
+const api = await startCdnServer({ env: { CDN_RELEASES_DIR: releases } });
 process.env.CDN_RELEASES_DIR = releases;
 const { createToken } = await import("../cdn-server/src/services/cdnTokens.ts");
 const { getCdnConfig } = await import("../cdn-server/src/services/cdnConfig.ts");

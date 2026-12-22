@@ -1,20 +1,20 @@
 // CDN upload tokens: shown once, stored only as a SHA-256, revocable, and
 // every upload use logged (never the token).
-import { mkdtempSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { Database } from "bun:sqlite";
 import { makeChecker } from "./lib/harness.ts";
 
 const { check, finish } = makeChecker();
-const root = mkdtempSync(join(tmpdir(), "cdn-tokens-"));
-process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
+// cdn-server keeps its database at a fixed path (config.ts); start from an empty one.
+const dbPath = resolve(import.meta.dir, "../cdn-server/src/cdn.db");
+for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) rmSync(f, { force: true });
 const { createToken, verifyToken, revokeToken, listTokens, logUpload, recentUploads, pruneUploadLog } = await import("../cdn-server/src/services/cdnTokens.ts");
 
 try {
     const t = createToken("tyler-laptop", "boss@x.com");
     check(/^icb_[0-9a-f]{64}$/.test(t.token) && Number.isInteger(t.id), "token is icb_ + 64 hex, with an id");
-    const raw = new Database(process.env.ICEBERG_DB_PATH!);
+    const raw = new Database(dbPath);
     const dump = JSON.stringify(raw.query("SELECT * FROM cdn_upload_tokens").all());
     check(!dump.includes(t.token) && !dump.includes(t.token.slice(4)), "the database never holds the token");
     check(dump.includes(new Bun.CryptoHasher("sha256").update(t.token).digest("hex")), "it holds the token's SHA-256");

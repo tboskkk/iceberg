@@ -102,6 +102,8 @@ export async function startWebApi(opts: {
 
 export interface CdnServer {
   base: string;
+  dbPath: string;
+  restart: (env?: Record<string, string>) => Promise<void>;
   logs: () => string;
   stop: () => Promise<unknown>;
 }
@@ -114,32 +116,43 @@ export async function startCdnServer(opts: {
   adminPort?: number;
   env?: Record<string, string>;
 } = {}): Promise<CdnServer> {
+  const dbPath = `${REPO}/cdn-server/src/cdn.db`;
   for (const f of ["cdn.db", "cdn.db-wal", "cdn.db-shm"]) rmSync(`${REPO}/cdn-server/src/${f}`, { force: true });
   const port = opts.port ?? nextPort--;
   const base = `http://127.0.0.1:${port}`;
   let out = "";
-  const proc = Bun.spawn(["bun", "run", "src/server.ts"], {
-    cwd: `${REPO}/cdn-server`,
-    env: {
-      ...process.env, PORT: String(port),
-      BUN_OPTIONS: `--preload=${REPO}/cdn-server/src/admin/index.ts`,
-      ...opts.env,
-      ...(opts.adminPort ? { CDN_ADMIN_PORT: String(opts.adminPort) } : {}),
-    },
-    stdout: "pipe", stderr: "pipe",
-  });
-  const pump = async (s: ReadableStream<Uint8Array>) => { for await (const c of s) out += new TextDecoder().decode(c); };
-  pump(proc.stdout as ReadableStream<Uint8Array>);
-  pump(proc.stderr as ReadableStream<Uint8Array>);
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    try { await fetch(`${base}/`); break; } catch { await Bun.sleep(100); }
-  }
-  if (Date.now() >= deadline) { proc.kill(); throw new Error(`cdn-server did not start on ${base}:\n${out.slice(-2000)}`); }
+  let proc: ReturnType<typeof Bun.spawn> | null = null;
+
+  const launch = async (env: Record<string, string>) => {
+    proc = Bun.spawn(["bun", "run", "src/server.ts"], {
+      cwd: `${REPO}/cdn-server`,
+      env: {
+        ...process.env, PORT: String(port),
+        BUN_OPTIONS: `--preload=${REPO}/cdn-server/src/admin/index.ts`,
+        ...env,
+        ...(opts.adminPort ? { CDN_ADMIN_PORT: String(opts.adminPort) } : {}),
+      },
+      stdout: "pipe", stderr: "pipe",
+    });
+    const pump = async (s: ReadableStream<Uint8Array>) => { for await (const c of s) out += new TextDecoder().decode(c); };
+    pump(proc.stdout as ReadableStream<Uint8Array>);
+    pump(proc.stderr as ReadableStream<Uint8Array>);
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      try { await fetch(`${base}/`); return; } catch { await Bun.sleep(100); }
+    }
+    proc.kill();
+    throw new Error(`cdn-server did not start on ${base}:\n${out.slice(-2000)}`);
+  };
+
+  const stop = async () => { if (!proc) return; const p = proc; proc = null; p.kill(); await p.exited; };
+  await launch(opts.env ?? {});
   return {
     base,
+    dbPath,
     logs: () => out,
-    stop: async () => { proc.kill(); return proc.exited; },
+    stop,
+    restart: async (env = opts.env ?? {}) => { await stop(); await launch(env); },
   };
 }
 
