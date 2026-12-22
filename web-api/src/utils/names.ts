@@ -6,8 +6,8 @@
 //     (folding turns fullwidth or math letters into plain ones and can
 //     lengthen a name)
 //   - 3 to 20 characters
-//   - letters, digits 0-9, single spaces, "_", "-" and "." only, with at
-//     least one letter or digit: no emoji, symbols, "<" ">" (Unity rich
+//   - letters, digits 0-9, "_", "-" and "." only, with at least one letter
+//     or digit: no spaces, emoji, symbols, "<" ">" (Unity rich
 //     text), control, invisible or combining characters
 //   - letters from one alphabet (Latin, Cyrillic or Greek), so look-alikes
 //     such as a Cyrillic "а" in "admin" can't pass for another name

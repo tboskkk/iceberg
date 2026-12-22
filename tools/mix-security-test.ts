@@ -72,11 +72,11 @@ try {
     ["too long", "x".repeat(21), "DISPLAYNAME_ASSIGNMENT_FAILED"],
     ["blank", "   ", "DISPLAYNAME_ASSIGNMENT_FAILED"],
     ["not a string", 42, "DISPLAYNAME_ASSIGNMENT_FAILED"],
-    ["blocked by the filter", "heck yes", "DISPLAYNAME_MODERATION_FAILED"],
+    ["blocked by the filter", "heck-yes", "DISPLAYNAME_MODERATION_FAILED"],
     // Rules apply to the stored (NFKC-folded) name: U+FDFA expands to 18
     // characters, fullwidth letters fold to plain ones.
     ["over 20 characters once folded", "a\uFDFA\uFDFA", "DISPLAYNAME_ASSIGNMENT_FAILED"],
-    ["a fullwidth filtered word", "\uFF48\uFF45\uFF43\uFF4B yes", "DISPLAYNAME_MODERATION_FAILED"],
+    ["a fullwidth filtered word", "\uFF48\uFF45\uFF43\uFF4B-yes", "DISPLAYNAME_MODERATION_FAILED"],
   ] as const) {
     const r = await setName(M, n);
     check(r?.Status === status, `${label} (${JSON.stringify(n)}) -> ${r?.Status}`);

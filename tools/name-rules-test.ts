@@ -8,8 +8,8 @@ const { check, finish } = makeChecker();
 
 // ---- the rule itself ----
 const ok: [string, string, string][] = [
-  ["plain", "Bob", "Bob"], ["digits and _-.", "Cool_Guy-2.0", "Cool_Guy-2.0"], ["single spaces", "Big Bob", "Big Bob"],
-  ["accented Latin", "José Müller", "José Müller"], ["all Cyrillic", "Иван", "Иван"], ["all Greek", "Νίκος", "Νίκος"],
+  ["plain", "Bob", "Bob"], ["digits and _-.", "Cool_Guy-2.0", "Cool_Guy-2.0"], ["no spaces needed", "BigBob", "BigBob"],
+  ["accented Latin", "JoséMüller", "JoséMüller"], ["all Cyrillic", "Иван", "Иван"], ["all Greek", "Νίκος", "Νίκος"],
   ["padding is trimmed", "  Bob ", "Bob"], ["fullwidth folds to plain", "Ｂob", "Bob"], ["math bold folds", "\u{1D401}\u{1D428}\u{1D41B}", "Bob"],
   ["exactly 20", "x".repeat(20), "x".repeat(20)], ["NBSP padding folds and trims", "\u00A0Bob\u00A0", "Bob"], ["digits only", "123", "123"],
 ];
@@ -24,7 +24,7 @@ const bad: [string, string, string][] = [
   ["Cyrillic in a Latin name", "бob", "mixed"], ["Cyrillic a in admin", "аdmin", "mixed"], ["Greek omicron in Bob", "Bοb", "mixed"],
   ["Unity rich text", "<b>Mod</b>", "chars"], ["size tag", "<size=200>X", "chars"], ["SQL-ish", "bob'; DROP--", "chars"],
   ["too long", "x".repeat(21), "length"], ["way too long", "x".repeat(5000), "length"], ["too short", "ab", "length"], ["empty", "", "length"],
-  ["double space", "a  b", "spacing"], ["ideographic spaces", "　　　", "length"],
+  ["single space", "Big Bob", "chars"], ["double space", "a  b", "chars"], ["ideographic spaces", "　　　", "length"],
   ["Hangul filler", "ㅤㅤㅤ", "chars"], ["Braille blank", "⠀⠀⠀", "chars"], ["lone surrogate", "ab\uD800c", "chars"],
   ["no letter or digit", "._-", "chars"], ["folds past 20", "aﷺﷺ", "length"], ["not a string", 42 as any, "length"],
 ];
@@ -39,13 +39,13 @@ try {
   const register = async (body: unknown) => fetch(`${api.base}/jgc/v5/client/T/guest/register?langPref=en`, {
     method: "POST", headers: { Authorization: `APIKEY ${await issueApiKey(api.base)}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
-  for (const n of ["Cool😎Guy", "<color=red>Mod</color>", "аdmin", "x".repeat(5000), "ㅤㅤㅤ"]) {
+  for (const n of ["Cool😎Guy", "<color=red>Mod</color>", "аdmin", "x".repeat(5000), "ㅤㅤㅤ", "Big Bob"]) {
     let r = await register({ password: pw("main"), profile: { username: n } });
     check(r.status === 400, `register refuses username ${JSON.stringify(n).slice(0, 30)} (${r.status})`);
     r = await register({ password: pw("main"), profile: {}, displayName: { proposedDisplayName: n } });
     check(r.status === 400, `register refuses display name ${JSON.stringify(n).slice(0, 30)} (${r.status})`);
   }
-  const good = await register({ password: pw("main"), profile: { username: "  José_99 " }, displayName: { proposedDisplayName: "Jose Fan" } });
+  const good = await register({ password: pw("main"), profile: { username: "  José_99 " }, displayName: { proposedDisplayName: "JoseFan" } });
   const body: any = await good.json();
   check(good.status === 200 && body?.data?.profile?.username === "José_99", `a valid name registers, trimmed (${good.status} ${body?.data?.profile?.username})`);
 
@@ -53,8 +53,8 @@ try {
   const rename = (n: string) => fetch(`${api.base}/player/v1/displayName`, {
     method: "POST", headers: { Authorization: "Basic " + btoa("{nr-a}:x"), "Content-Type": "application/json" }, body: JSON.stringify({ displayName: n }),
   });
-  for (const n of ["😎😎😎", "<size=200>X", "Bοb"]) check((await rename(n)).status === 400, `in-game rename refuses ${JSON.stringify(n)}`);
-  check((await rename("Renamed Ok")).status === 200, "in-game rename accepts a valid name");
+  for (const n of ["😎😎😎", "<size=200>X", "Bοb", "Renamed Ok"]) check((await rename(n)).status === 400, `in-game rename refuses ${JSON.stringify(n)}`);
+  check((await rename("RenamedOk")).status === 200, "in-game rename accepts a valid name");
 
   const mix = new MixClient(api.base);
   await mix.login("José_99", pw("main"));
@@ -74,7 +74,7 @@ try {
   const text = out.stdout.toString();
   check(text.includes("Cool😎Guy") && text.includes("chars"), `the report lists a display name with emoji (${JSON.stringify(text.slice(0, 200))})`);
   check(/Twin/.test(text) && /TWIN/.test(text) && /clash/i.test(text), "and names that clash ignoring case");
-  check(!text.includes("Renamed Ok"), "valid names aren't listed");
+  check(!text.includes("RenamedOk"), "valid names aren't listed");
   check(out.exitCode === 1, `exit code 1 when something is found (${out.exitCode})`);
 } finally {
   await api.stop();

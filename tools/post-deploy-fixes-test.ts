@@ -55,7 +55,7 @@ try {
 
   // ---- 2. login error codes ----
   const key0 = await issueApiKey(api.base);
-  check((await register("PdUser1", "Pd Penguin", key0)).status === 200, "registered PdUser1");
+  check((await register("PdUser1", "PdPenguin", key0)).status === 200, "registered PdUser1");
   let r = await login("PdUser1", pw("wrong"));
   let codes = await codesOf(r);
   check(r.status === 400 && codes.join() === "AUTHORIZATION_CREDENTIALS", `wrong password -> 400 AUTHORIZATION_CREDENTIALS (${r.status} ${codes})`);
@@ -94,19 +94,19 @@ try {
   // Each client gets its own key (the key is what ties validate to an account).
   const k1 = await issueApiKey(api.base), k2 = await issueApiKey(api.base);
   check(k1 !== k2 && k1.length === 120 && /^[A-Za-z0-9+/]+==$/.test(k1), `issued API keys are random, 120 base64 characters (${k1.slice(0, 8)}... vs ${k2.slice(0, 8)}...)`);
-  r = await post("/validate", { displayName: "Pd Penguin" }, key0);
+  r = await post("/validate", { displayName: "PdPenguin" }, key0);
   check(r.status === 200 && ((await r.json()) as any).error === null, `the name just registered with this key validates for its owner (${r.status})`);
   const otherKey = await issueApiKey(api.base);
-  r = await post("/validate", { displayName: "Pd Penguin" }, otherKey);
+  r = await post("/validate", { displayName: "PdPenguin" }, otherKey);
   check(r.status === 400 && (await codesOf(r)).includes("INUSE_VALUE"), `the same name from another client is taken (${r.status})`);
   r = await post("/validate", { displayName: "PdUser1" }, otherKey);
   check(r.status === 400 && (await codesOf(r)).includes("INUSE_VALUE"), `someone's username is taken as a display name (${r.status})`);
-  check((await register("PdUser2", "Other Pd", otherKey)).status === 200, "registered PdUser2");
-  r = await post("/validate", { displayName: "Pd Penguin" }, otherKey);
+  check((await register("PdUser2", "OtherPd", otherKey)).status === 200, "registered PdUser2");
+  r = await post("/validate", { displayName: "PdPenguin" }, otherKey);
   check(r.status === 400 && (await codesOf(r)).includes("INUSE_VALUE"), `PdUser2's client still can't take PdUser1's name (${r.status})`);
   const loginKey = await issueApiKey(api.base);
   check((await login("PdUser1", pw("main"), loginKey)).status === 200, "PdUser1 logs in with a new key");
-  r = await post("/validate", { displayName: "pd penguin" }, loginKey);
+  r = await post("/validate", { displayName: "pdpenguin" }, loginKey);
   check(r.status === 200, `after login, the owner's own name (any case) validates (${r.status})`);
 
   // ---- 6. a forged quest.set pays nothing ----
