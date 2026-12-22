@@ -1,12 +1,12 @@
-// CDN content releases through the real web API: saving a row that names a
+// CDN content releases through the real CDN server: saving a row that names a
 // release (refused when the release doesn't exist), the boot chain naming the
 // release's files, serving them byte for byte, and empty 404s for anything
 // not listed. Releases are served even while the switch is off.
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { startWebApi, makeChecker } from "../../tools/lib/harness.ts";
-import { importRelease } from "../../web-api/src/services/cdnReleases.ts";
+import { startCdnServer, makeChecker } from "../../tools/lib/harness.ts";
+import { importRelease } from "../../cdn-server/src/services/cdnReleases.ts";
 import { signHeaders, type Actor } from "../shared/signing.ts";
 
 const { check, finish } = makeChecker();
@@ -16,8 +16,8 @@ const PORT = 18691 + (process.pid % 300);
 const root = mkdtempSync(join(tmpdir(), "cdn-rel-routes-"));
 const releasesDir = join(root, "releases");
 const env = {
-  ALLOW_SWID_AUTH: "1", BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET,
-  WEBAPI_ADMIN_PORT: String(PORT), CDN_RELEASES_DIR: releasesDir,
+  ADMIN_PANEL_SECRET: SECRET,
+  CDN_ADMIN_PORT: String(PORT), CDN_RELEASES_DIR: releasesDir,
 };
 const owner: Actor = { email: "owner@x.com", role: "owner", extras: [] };
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
@@ -34,7 +34,7 @@ put("1700000002/ClientManifestDirectory.json", JSON.stringify({ directory: [{ cl
 mkdirSync(releasesDir, { recursive: true });
 importRelease(src, releasesDir, "test-1");
 
-const api = await startWebApi({ env });
+const api = await startCdnServer({ env });
 const admin = async (method: "GET" | "POST", path: string, body: unknown, actor: Actor, action: string) => {
   const raw = body === undefined ? "" : JSON.stringify(body);
   const headers = { "Content-Type": "application/json", ...signHeaders(SECRET, method, path, raw, actor, action) };

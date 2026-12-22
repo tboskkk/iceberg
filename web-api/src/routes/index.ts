@@ -27,11 +27,10 @@ import partyRoutes from "./party.ts";
 import encryptionRoutes from "./encryption.ts";
 import membershipRoutes from "./membership.ts";
 import guestcontrollerRoutes from "./guestcontroller.ts";
+import passwordResetRoutes from "./passwordReset.ts";
 import mixRoutes from "./mix/index.ts";
-import cpipeRoutes from "./cpipe.ts";
-import cdnRoutes from "./cdn.ts";
-import cdnUploadRoutes from "./cdnUpload.ts";
 import diagnosticsRoutes from "./diagnostics.ts";
+import avatarImageRoutes from "./avatarImage.ts";
 
 export {
     sessionRoutes,
@@ -59,9 +58,8 @@ export {
     encryptionRoutes,
     membershipRoutes,
     guestcontrollerRoutes,
+    passwordResetRoutes,
     mixRoutes,
-    cpipeRoutes,
-    cdnRoutes,
-    cdnUploadRoutes,
-    diagnosticsRoutes
+    diagnosticsRoutes,
+    avatarImageRoutes
 };

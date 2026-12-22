@@ -42,7 +42,7 @@ try {
   const home = pages["/"]!;
   check(/<form[^>]+action="\/players"[^>]+method="get"/i.test(home) || /<form[^>]+method="get"[^>]+action="\/players"/i.test(home), "Home has the player search form");
   for (const k of ["online", "openReports", "activeMutes", "activeBans"]) check(home.includes(`data-live="${k}"`), `Home has the ${k} tile`);
-  check(home.includes('data-live-rooms'), "Home has the rooms-by-world area");
+  check(home.includes('data-live-rooms'), "Home has the live rooms area");
 
   for (const [path, type] of [["/static/app.js", "javascript"], ["/static/panel.css", "text/css"], ["/static/fonts/Inter-Regular.woff2", "font/woff2"], ["/static/fonts/JetBrainsMono-Regular.woff2", "font/woff2"], ["/static/fonts/OFL-Inter.txt", "text/plain"]] as const) {
     const r = await s.get(path);
@@ -61,7 +61,7 @@ try {
   let r = await s.get("/live/home", "mod@x.com");
   check(r.status === 200 && (r.headers.get("content-type") ?? "").startsWith("text/event-stream"), "/live/home opens an event stream");
   const ev = (await readEvents(r, 1))[0];
-  check(ev?.game === "up" && ev.webapi === "up" && ev.online === 1 && ev.worlds.some((w: any) => w.rooms.some((x: any) => String(x.room).includes("Town") && x.count === 1)), `the event lists the connected player's room (${JSON.stringify(ev)})`);
+  check(ev?.game === "up" && ev.webapi === "up" && ev.online === 1 && ev.worlds.some((w: any) => w.rooms.some((x: any) => x.name === "Town" && x.server === "Alpine" && x.locale === "en" && x.count === 1)), `the event lists the connected player's room card (${JSON.stringify(ev)})`);
   check(typeof ev?.openReports === "number" && typeof ev?.activeMutes === "number" && typeof ev?.activeBans === "number", "the event carries the moderation counts");
   check((await s.get("/live/dashboard")).status === 404, "the old /live/dashboard is gone");
 

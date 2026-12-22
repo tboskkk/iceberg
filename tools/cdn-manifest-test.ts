@@ -6,7 +6,7 @@ import { makeChecker } from "./lib/harness.ts";
 import {
     buildCdnFiles, validateCdnConfig, parseCdnConfig, cdnVersion, clientVersionEquals, fullAssetUrl,
     OFF, type CdnConfig,
-} from "../web-api/src/services/cdnManifest.ts";
+} from "../cdn-server/src/services/cdnManifest.ts";
 
 const { check, finish } = makeChecker();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");

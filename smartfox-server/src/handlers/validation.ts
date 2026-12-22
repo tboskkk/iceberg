@@ -1,5 +1,6 @@
 import { SFSObjectWriter, encodePacket } from "../sfs-wire.ts";
 import type { HandlerContext } from "./context.ts";
+import { signResponse } from "../signed-response.ts";
 
 // "validate.state" - the client sends a bare request; the reply is `data`
 // = JSON SignedResponse<InWorldState>, where (from the client source):
@@ -19,12 +20,7 @@ export function handleValidateState(ctx: HandlerContext): void {
     position: session.lastPosition ? { x: session.lastPosition[0] ?? 0, y: session.lastPosition[1] ?? 0, z: session.lastPosition[2] ?? 0 } : { x: 0, y: 0, z: 0 },
     equippedItem: session.equippedItemName ?? "",
   };
-  const signedResponse = {
-    goodUntil: Date.now() + 300000,
-    swid: session.swid ?? "{SWID}",
-    data: inWorldState,
-    signature: `server_signature_${Date.now()}`,
-  };
+  const signedResponse = signResponse("in-world-state", session.swid ?? "", inWorldState, 300000);
   const responseP = new SFSObjectWriter().putUtfString("data", JSON.stringify(signedResponse));
   ctx.send(encodePacket(1, 13, new SFSObjectWriter().putUtfString("c", "validate.state").putSFSObject("p", responseP)));
   console.log(`[${new Date().toISOString()}] ${ctx.peer} <- validate.state response (room=${session.roomName}, equipped=${inWorldState.equippedItem || "none"})`);

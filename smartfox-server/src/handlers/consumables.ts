@@ -14,6 +14,7 @@ import { canStart, canStartWith, onPartyGamePlayerQuit, sessionOf, startPartyGam
 import { ACTION_START } from "../party-games/fish-bucket.ts";
 import { onLobbyPropPutAway } from "../party-games/lobby.ts";
 import { logSafe } from "../log-safe.ts";
+import { signResponse } from "../signed-response.ts";
 
 // Client ItemCategory.Consumable and ConsumableItemTemplate values.
 const ITEM_CATEGORY_CONSUMABLE = 1;
@@ -168,16 +169,11 @@ function sendExpiryRewards(item: LiveConsumable): void {
   const coins = Math.max(minCoins, Math.floor(totalCoins / recipients.length));
   for (const { session, send, peer } of recipients) {
     if (!session.playerSessionId) continue;
-    const payload = {
-      goodUntil: 0,
-      signature: "",
-      swid: "",
-      data: {
-        source: REWARD_SOURCE_WORLD_OBJECT,
-        sourceId: String(item.itemId),
-        rewards: { [session.playerSessionId]: { coins } },
-      },
-    };
+    const payload = signResponse("reward", session.swid ?? "", {
+      source: REWARD_SOURCE_WORLD_OBJECT,
+      sourceId: String(item.itemId),
+      rewards: { [session.playerSessionId]: { coins } },
+    });
     withAccount(session, "world object coins", (account) => grantReward(account, { coins }));
     send(extensionPacket("reward.add", new SFSObjectWriter().putUtfString("reward", JSON.stringify(payload))));
     log(`${peer} <- reward.add (${item.type} #${item.itemId}, coins=${coins})`);
@@ -272,7 +268,8 @@ function useConsumable(ctx: HandlerContext, cmd: string, type: string, partialCo
     default:
       log(`${ctx.peer} - ${cmd}: ${type} is a ${def.experience} consumable, not implemented yet`);
   }
-  onConsumableUsed(ctx, type);
+  // A held item counts for "eaten" watchers when it's eaten (handlePlayerInteraction).
+  onConsumableUsed(ctx, type, def.experience === "playerHeld" ? "start" : "both");
 }
 
 // "con.use" - type = JSON SignedResponse<UsedConsumable> {type,
@@ -596,6 +593,9 @@ function handlePlayerInteraction(ctx: HandlerContext, targetSessionId: string): 
       if (session.equippedConsumable === name && session.heldActionCount === 0) removeHeldItem(session);
     }, EATEN_ITEM_REMOVE_DELAY_MS);
     log(`${ctx.peer} - ate ${name}`);
+    // Daily challenges counting food eaten (most community ones: fish dogs,
+    // smoothies, cake...), stand and tray food included.
+    onConsumableUsed(ctx, name, "complete");
     return;
   }
   const holderEntry = getByRoomExcluding(session.roomName, session.userId).find((e) => e.session.playerSessionId === targetSessionId);
@@ -693,6 +693,7 @@ export function handleClientConChanged(ctx: HandlerContext, next: EquippedObject
   const gameProp = game && me ? game.gamePropFor(me) : null;
   if (gameProp && session.heldObject === gameProp && next?.name !== gameProp) {
     session.heldObject = undefined;
+    session.partyGameProp = undefined;
     onPartyGamePlayerQuit(session);
   }
   onLobbyPropPutAway(session, next?.name);

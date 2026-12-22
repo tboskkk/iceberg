@@ -10,22 +10,11 @@
 import express from "express";
 const router = express.Router();
 import * as db from "../database.ts";
+import { signedResponse } from "../utils/response.ts";
 import tubes from "../../data/tubes.json";
 
 // Tube ids from the client's Tubes definitions.
 const KNOWN_TUBES = new Set<number>(tubes.ids);
-
-/**
- * Wrap response in SignedResponse format
- */
-function signedResponse(data, swid) {
-    return {
-        goodUntil: Date.now() + 3600000,
-        swid: swid || '',
-        data: data,
-        signature: 'server_signature'
-    };
-}
 
 /**
  * PUT /tube/v1/equip/:type

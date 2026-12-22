@@ -13,12 +13,14 @@
 
 import questsData from "../data/quests.json";
 import claimableRewardsData from "../data/ClaimableReward.json";
+import scheduledEventDatesData from "../data/ScheduledEventDates.json";
 import dailySpinData from "../data/DailySpin.json";
 import progressionXPData from "../data/ProgressionMascotLevelXP.json";
+import progressionUnlockEquipmentData from "../data/ProgressionUnlockEquipment.json";
 import collectibleDefinitionData from "../data/CollectibleDefinition.json";
 import pickupablesData from "../data/pickupables.json";
 
-console.log(`[CONFIG] Loaded quests.json, ClaimableReward.json, DailySpin.json, ProgressionMascotLevelXP.json, CollectibleDefinition.json, pickupables.json`);
+console.log(`[CONFIG] Loaded quests.json, ClaimableReward.json, ScheduledEventDates.json, DailySpin.json, ProgressionMascotLevelXP.json, CollectibleDefinition.json, pickupables.json`);
 
 // Build collectible exchange rates map from reference data
 const collectibleExchangeRates: Record<string, number> = {};
@@ -53,6 +55,23 @@ for (const mascot of ['AuntArctic', 'Rockhopper', 'Rookie', 'DJCadence']) {
 
 console.log(`[CONFIG] Loaded ${Object.keys(questsData).length} quest definitions`);
 console.log(`[CONFIG] Loaded ${claimableRewardsData.length} claimable reward definitions`);
+
+// ScheduledEventDates.json: DateDefinitionKey id -> window in epoch ms.
+// Each ClaimableReward.json entry points at one through DateDefinitionKey.Id.
+const scheduledEventDates: Record<number, { start: number; end: number; recurring: boolean }> = {};
+for (const e of scheduledEventDatesData as any[]) {
+    scheduledEventDates[e.Id] = {
+        start: Number(e.Dates?.StartDate?.TimeStampInMilliseconds) || 0,
+        end: Number(e.Dates?.EndDate?.TimeStampInMilliseconds) || 0,
+        recurring: e.Recurring !== false
+    };
+}
+// ClaimableReward.json: reward Id (the id the client claims with) -> definition.
+const claimableRewardsById: Record<number, any> = {};
+for (const r of claimableRewardsData as any[]) {
+    claimableRewardsById[r.Id] = r;
+}
+console.log(`[CONFIG] Loaded ${Object.keys(scheduledEventDates).length} scheduled event date definitions`);
 console.log(`[CONFIG] Mascot XP thresholds: ${Object.keys(mascotXPThresholds).join(', ')}`)
 
 // Ports reach the client as JSON numbers (JoinRoomData.tcpPort is an int;
@@ -73,6 +92,13 @@ const config = {
         host: process.env.HOST || '0.0.0.0'
     },
 
+    // The CDN server's database, read read-only for the party schedule
+    // (services/cdnReader.ts). Declared here like cdn-server declares it in
+    // its own config.ts; the CDN server owns the file, web-api never writes.
+    cdn: {
+        dbPath: `${import.meta.dir}/../../cdn-server/src/cdn.db`
+    },
+
     // Game server connection settings (SFS2X)
     gameServer: {
         ip: process.env.GAME_SERVER_IP || '127.0.0.1',
@@ -80,17 +106,45 @@ const config = {
         httpsPort: 8443
     },
 
+publicBaseUrl: 'https://yoururl.com',
+smtp: {
+    host: 'your.host.com',
+    port: 1234,
+    secure: true,
+    user: 'USERNAME',
+    pass: 'API-KEY',   // your API key
+    from: 'Club Penguin Island <noreply@yoururl.com>'
+},
+
     // Disney Mix app support (docs/MIX_API.md section 2).
     mix: {
         // Version the cpipe manifest gives the boot config file
         // (donotcopy/n7c4c656). The app refetches the file when it changes,
         // so the default (server start time) makes a restart push a new
         // config without rebuilding the app.
-        cpipeConfigVersion: Number(process.env.MIX_CPIPE_CONFIG_VERSION) || Math.floor(Date.now() / 1000)
+        cpipeConfigVersion: Number(process.env.MIX_CPIPE_CONFIG_VERSION) || Math.floor(Date.now() / 1000),
+
+        // The lobby: a default group chat every Mix app user is put in the
+        // next time their app syncs (services/mixLobby.ts).
+        lobby: {
+            // false hides the lobby and closes it to messages.
+            enabled: true,
+            // Up to 24 characters. Set when someone joins, so a later change
+            // only affects new members.
+            name: 'Mix Lobby',
+            // People one lobby takes; past it "Mix Lobby 2" opens.
+            size: 100,
+            // Messages one user may send to the lobby per minute, on top of
+            // MIX_CHAT_MESSAGES_PER_MIN. 0 = no extra limit.
+            messagesPerMinute: 10,
+            // X-Mix-ClientToken values that count as the Mix app. CPI sends
+            // another, so CPI players aren't added.
+            clientTokens: ['F7EA7678-FE45-4A00-89EB-496EFDA74761']
+        }
     },
 
     // Session file path for SFS2X integration
-    sessionFile: process.env.SESSION_FILE || '',
+    sessionFile: process.env.SESSION_FILE || './data/sessions.json',
 
     // Database settings
     database: {
@@ -99,6 +153,7 @@ const config = {
     },
 
     // Content identifiers
+    //should be changed to actual content info
     content: {
         clientVersion: '1.13.0',
         contentVersion: 'live',
@@ -182,6 +237,13 @@ const config = {
 
     // Claimable rewards - loaded from ClaimableReward.json
     claimableRewards: claimableRewardsData as any[],
+    progressionUnlockEquipment: progressionUnlockEquipmentData as { Level: number; equipmentInstances: { definitionId: number; parts: any[] }[] }[],
+    progressionMascots: (progressionXPData as any[]).map(m => m.Mascot as string),
+    claimableRewardsById,
+
+    // Event windows used by the claimable rewards - loaded from ScheduledEventDates.json
+    // (see isEventActive in utils/eventDates.ts)
+    scheduledEventDates,
 
     // Daily spin configuration - loaded from DailySpin.json
     dailySpinConfig: (dailySpinData as any[]).length > 0 ? (dailySpinData as any[])[0] : null,
@@ -196,8 +258,8 @@ const config = {
             { id: 3, type: 'mascotXP', mascot: 'DJCadence', xp: 20, weight: 25 },
             { id: 4, type: 'mascotXP', mascot: 'Rockhopper', xp: 20, weight: 25 },
             { id: 5, type: 'mascotXP', mascot: 'Rookie', xp: 20, weight: 25 },
-            { id: 6, type: 'coins', coins: 25, weight: 25 },
-            { id: 7, type: 'coins', coins: 100, weight: 25 }
+            { id: 6, type: 'coins', coins: 100, weight: 25 },
+            { id: 7, type: 'coins', coins: 25, weight: 25 }
         ],
         chestDefinitions: [
             { id: 0, name: 'Bronze', numPunchesPerChest: 3, coins: 200 },
@@ -237,3 +299,4 @@ for (const [questId, questData] of Object.entries(questsData as Record<string, a
 }
 
 export default config;
+

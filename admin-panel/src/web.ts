@@ -53,12 +53,17 @@ export function csrfToken(key: string, email: string, now = Date.now()): string 
   return tokenFor(key, email, Math.floor(now / HOUR_MS));
 }
 
-export function checkCsrf(key: string, email: string, token: string | null, origin: string | null, host: string, now = Date.now()): boolean {
-  if (origin !== `https://${host}`) return false;
+/** The token half of checkCsrf, for callers that check the origin their own way. */
+export function csrfTokenValid(key: string, email: string, token: string | null, now = Date.now()): boolean {
   if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return false;
   const bucket = Math.floor(now / HOUR_MS);
   const given = Buffer.from(token);
   return [bucket, bucket - 1].some((b) => crypto.timingSafeEqual(given, Buffer.from(tokenFor(key, email, b))));
+}
+
+export function checkCsrf(key: string, email: string, token: string | null, origin: string | null, host: string, now = Date.now()): boolean {
+  if (origin !== `https://${host}`) return false;
+  return csrfTokenValid(key, email, token, now);
 }
 
 const WINDOW_MS = 60_000;

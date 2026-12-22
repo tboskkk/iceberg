@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Uploads CDN content to an iceberg web API over /cdn-upload/* (see
-// web-api/src/routes/cdnUpload.ts). The token comes from the environment
+// Uploads CDN content to the CDN server over /cdn-upload/* (see
+// cdn-server/src/routes/cdnUpload.ts). The token comes from the environment
 // only, so it stays out of shell history and the process list:
 //
 //   ICEBERG_UPLOAD_TOKEN=icb_... bun tools/cdn-upload.ts <server> base <clientVersion> <folder>

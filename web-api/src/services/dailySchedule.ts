@@ -1,5 +1,9 @@
 // The daily challenge schedule: which tasks are today's, the same for every
-// player. One list per month-day ("MM-DD", all 366), repeating every year.
+// player. "days" holds two kinds of key:
+//   - "MM-DD" (all 366): a list for that month-day, repeating every year.
+//     This is the 2026 schedule.
+//   - "YYYY-MM-DD": a list for that exact date, which wins over the MM-DD
+//     one. data/daily-schedule.json has every date of 2027.
 // It's stored in the settings table and edited in the admin panel; with no
 // row (or an unreadable one) the default in data/daily-schedule.json is used
 // (tools/gen-daily-schedule.ts builds it from the client's dated schedules).
@@ -23,10 +27,20 @@ const CANONICAL = new Map(Object.keys(TASKS).map((id) => [id.toLowerCase(), id])
 const DAY_SIZE = 6;
 const REQUIRED = ["ClothingCatalogSubmission", "TaskCompletion_5"];
 const KEY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const DATE_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /** "MM-DD" of a task day (whole UTC days since the epoch). */
 export function monthDayKey(day: number): string {
   return new Date(day * 86400000).toISOString().slice(5, 10);
+}
+
+/** "YYYY-MM-DD" of a task day. */
+export function dateKey(day: number): string {
+  return new Date(day * 86400000).toISOString().slice(0, 10);
+}
+
+function isDateKey(key: string): boolean {
+  return DATE_KEY.test(key) && dateKey(Date.parse(`${key}T00:00:00Z`) / 86400000) === key;
 }
 
 function isMonthDay(key: string): boolean {
@@ -39,7 +53,7 @@ function isSchedule(v: unknown): v is DailySchedule {
   if (!v || typeof v !== "object") return false;
   const days = (v as DailySchedule).days;
   return !!days && typeof days === "object"
-    && Object.entries(days).every(([k, ids]) => isMonthDay(k) && Array.isArray(ids) && ids.every((id) => typeof id === "string"));
+    && Object.entries(days).every(([k, ids]) => (isMonthDay(k) || isDateKey(k)) && Array.isArray(ids) && ids.every((id) => typeof id === "string"));
 }
 
 export function getDailySchedule(): DailySchedule {
@@ -58,9 +72,10 @@ const loggedUnknown = new Set<string>();
 
 /** Today's (or the given day's) task ids, in order: canonical case, unknown ids dropped, no repeats. */
 export function activeTaskIds(day: number = currentTaskDay()): string[] {
-  const key = monthDayKey(day);
+  const days = getDailySchedule().days;
+  const key = days[dateKey(day)] ? dateKey(day) : monthDayKey(day);
   const out: string[] = [];
-  for (const raw of getDailySchedule().days[key] ?? []) {
+  for (const raw of days[key] ?? []) {
     const id = CANONICAL.get(raw.trim().toLowerCase());
     if (!id) {
       if (!loggedUnknown.has(`${key}/${raw}`)) {
@@ -74,9 +89,9 @@ export function activeTaskIds(day: number = currentTaskDay()): string[] {
   return out;
 }
 
-/** Replaces one month-day's list (as given, trimmed). Throws only for a bad key or a non-string id. */
+/** Replaces one day's list ("MM-DD" or "YYYY-MM-DD"; ids as given, trimmed). Throws only for a bad key or a non-string id. */
 export function setDailyDay(key: string, ids: string[]): DailySchedule {
-  if (typeof key !== "string" || !isMonthDay(key)) throw new Error(`bad month-day "${key}"`);
+  if (typeof key !== "string" || !(isMonthDay(key) || isDateKey(key))) throw new Error(`bad day "${key}"`);
   if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) throw new Error("ids must be strings");
   const current = getDailySchedule();
   const next: DailySchedule = { version: 1, days: { ...current.days, [key]: ids.map((id) => id.trim()) } };
@@ -87,8 +102,11 @@ export function setDailyDay(key: string, ids: string[]): DailySchedule {
 /** Shape problems for the panel to show. None of them stop a save. */
 export function validateDailySchedule(s: DailySchedule): ScheduleWarning[] {
   const out: ScheduleWarning[] = [];
-  for (let t = Date.UTC(2024, 0, 1); t < Date.UTC(2025, 0, 1); t += 86400000) {
-    const key = new Date(t).toISOString().slice(5, 10);
+  const keys = [
+    ...Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(5, 10)),
+    ...Object.keys(s.days).filter(isDateKey).sort(),
+  ];
+  for (const key of keys) {
     const ids = s.days[key];
     if (!ids) { out.push({ key, warning: "no tasks" }); continue; }
     const add = (warning: string) => out.push({ key, warning });

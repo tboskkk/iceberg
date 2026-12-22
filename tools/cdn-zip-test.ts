@@ -3,12 +3,12 @@
 // encryption, links, unsupported formats) without leaving files outside
 // the destination or a half-imported release.
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { makeZip } from "./lib/zipmaker.ts";
 import { makeChecker } from "./lib/harness.ts";
-import { extractZip, type ZipLimits } from "../web-api/src/services/zipExtract.ts";
-import { importReleaseZip, loadRelease } from "../web-api/src/services/cdnReleases.ts";
+import { extractZip, type ZipLimits } from "../cdn-server/src/services/zipExtract.ts";
+import { importReleaseZip, loadRelease } from "../cdn-server/src/services/cdnReleases.ts";
 
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "cdn-zip-"));
@@ -21,7 +21,7 @@ const fails = (zip: Uint8Array, re: RegExp, lim: ZipLimits = LIM) => {
     const d = dest();
     try { extractZip(write(zip), d, lim); return false; } catch (e) { return re.test(String(e)); }
 };
-const tree = (d: string): string[] => readdirSync(d, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name).slice(d.length + 1)).sort();
+const tree = (d: string): string[] => readdirSync(d, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name).slice(d.length + 1).split(sep).join("/")).sort();
 
 try {
     const SPRITE = new Uint8Array(3000).map((_, i) => (i * 7) % 256);

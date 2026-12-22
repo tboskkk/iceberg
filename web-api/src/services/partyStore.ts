@@ -6,17 +6,19 @@ import { logSafe } from "../utils/logSafe.ts";
 import { liveCatalog, type LiveCatalog } from "./partyCatalog.ts";
 import { getOverride } from "./partyOverride.ts";
 import { validMonthDay } from "./parties.ts";
-import { defaultRange, mainOverlaps, resolveSchedule, type CatalogParty, type PartyDefault, type PartyDefaults, type PartyEdit, type Resolved } from "./partySchedule.ts";
+import { defaultRange, mainOverlaps, resolveSchedule, type CatalogParty, type Forced, type Occurrence, type PartyDefault, type PartyDefaults, type PartyEdit, type Resolved } from "./partySchedule.ts";
 
 const KEY = "party_schedule";
 const UNDO_MS = 10 * 60_000;
 const DAY = 86_400_000;
 const MAX_EDITS = 500;
 
-type Snapshot = { defaults: PartyDefaults; edits: PartyEdit[]; allOff: boolean };
-export interface StoredSchedule { rev: number; defaults: PartyDefaults; edits: PartyEdit[]; allOff: boolean; undo?: { before: Snapshot; at: string; by: string; what: string } }
+type Snapshot = { defaults: PartyDefaults; edits: PartyEdit[]; allOff: boolean; forced?: Forced | null };
+export interface StoredSchedule { rev: number; defaults: PartyDefaults; edits: PartyEdit[]; allOff: boolean; forced?: Forced | null; undo?: { before: Snapshot; at: string; by: string; what: string } }
 export type Change =
     | { op: "run"; partyId: number; end?: string }
+    | { op: "force"; partyId: number }
+    | { op: "unforce" }
     | { op: "endEarly"; partyId: number }
     | { op: "move"; partyId: number; year: number; start: string; end: string }
     | { op: "skip" | "unskip"; partyId: number; year: number }
@@ -96,7 +98,7 @@ export function currentResolved(now: Date = new Date()): { resolved: Resolved; c
     const catalog = liveCatalog();
     const known = new Set(catalog.parties.map((p) => p.id));
     const orphans = [...new Set(s.edits.map((e) => e.partyId).filter((id) => !known.has(id)))].sort((a, b) => a - b);
-    return { resolved: resolveSchedule(catalog.parties, s.defaults, s.edits, s.allOff, now), catalog, orphans };
+    return { resolved: resolveSchedule(catalog.parties, s.defaults, s.edits, s.allOff, now, s.forced ?? null), catalog, orphans };
 }
 
 const fail = (status: 400 | 409 | 422, error: string): ChangeResult => ({ ok: false, status, error });
@@ -108,6 +110,25 @@ function missingPacks(p: CatalogParty, cat: LiveCatalog): string[] {
         const st = cat.packStatus[label];
         if (!st || Object.values(st).length === 0 || Object.values(st).some((v) => !v)) out.push(label);
     }
+    return out;
+}
+
+/** Ends an occurrence today: trims a run or a move that already started, skips one that starts today or later. */
+function endOccurrence(edits: PartyEdit[], occ: Occurrence, today: string, stamp: { setBy: string; setAt: string }): PartyEdit[] {
+    const mine = (e: PartyEdit) => e.partyId === occ.partyId && e.year === occ.year;
+    const run = edits.find((e) => mine(e) && e.action === "run");
+    if (occ.source === "run" && run) {
+        if (run.start! < today) { run.end = today; return edits; }
+        return edits.filter((e) => e !== run);
+    }
+    if (occ.start < today) {
+        const prev = edits.find((e) => mine(e) && e.action === "move");
+        const out = edits.filter((e) => !(mine(e) && e.action === "move"));
+        out.push({ partyId: occ.partyId, year: occ.year, action: "move", start: occ.start, end: today, ...(prev?.phaseDays ? { phaseDays: prev.phaseDays } : {}), ...stamp });
+        return out;
+    }
+    const out = edits.filter((e) => !(mine(e) && (e.action === "move" || e.action === "run")));
+    out.push({ partyId: occ.partyId, year: occ.year, action: "skip", ...stamp });
     return out;
 }
 
@@ -125,14 +146,14 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
     if (change.op === "undo") {
         if (!cur.undo) return fail(409, "Nothing to undo.");
         if (now.getTime() - Date.parse(cur.undo.at) > UNDO_MS) return fail(409, "Undo is only available for 10 minutes after a change.");
-        const next: StoredSchedule = { rev: cur.rev + 1, defaults: clone(cur.undo.before.defaults), edits: clone(cur.undo.before.edits), allOff: cur.undo.before.allOff };
+        const next: StoredSchedule = { rev: cur.rev + 1, defaults: clone(cur.undo.before.defaults), edits: clone(cur.undo.before.edits), allOff: cur.undo.before.allOff, forced: clone(cur.undo.before.forced ?? null) };
         save(next);
         log(`undo by ${logSafe(actor, 60)} (rev ${next.rev})`);
         return { ok: true, schedule: next, resolved: currentResolved(now).resolved };
     }
 
-    const before: Snapshot = clone({ defaults: cur.defaults, edits: cur.edits, allOff: cur.allOff });
-    const next: StoredSchedule = { rev: cur.rev + 1, defaults: clone(cur.defaults), edits: clone(cur.edits), allOff: cur.allOff };
+    const before: Snapshot = clone({ defaults: cur.defaults, edits: cur.edits, allOff: cur.allOff, forced: cur.forced ?? null });
+    const next: StoredSchedule = { rev: cur.rev + 1, defaults: clone(cur.defaults), edits: clone(cur.edits), allOff: cur.allOff, forced: clone(cur.forced ?? null) };
     let what = change.op as string;
     let guardParty: CatalogParty | undefined;
 
@@ -142,6 +163,11 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
         next.edits = next.edits.filter((e) => e.partyId !== change.partyId);
         delete next.defaults[String(change.partyId)];
         what = `deleted edits of party ${change.partyId}`;
+    } else if (change.op === "unforce") {
+        if (!cur.forced) return fail(400, "No party is forced on.");
+        const was = byId.get(cur.forced.partyId)?.displayName ?? `party ${cur.forced.partyId}`;
+        next.forced = null;
+        what = `turned force off for ${was}`;
     } else if (change.op === "allOff") {
         if (typeof change.on !== "boolean") return fail(400, "Bad switch.");
         next.allOff = change.on;
@@ -158,24 +184,26 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
                 if (!validIso(end)) return fail(400, "Bad end date.");
                 if (dayMs(end) <= dayMs(today)) return fail(400, "The end date must be after today.");
                 next.edits = others((e) => e.action === "run");
-                next.edits.push({ partyId: p.id, year: runYear(d, today), action: "run", start: today, end, ...stamp });
+                next.edits.push({ partyId: p.id, year: p.calendar === false ? Number(today.slice(0, 4)) : runYear(d, today), action: "run", start: today, end, ...stamp });
                 guardParty = p; what = `run ${label} now`;
                 break;
             }
+            case "force": {
+                if (cur.forced?.partyId === p.id) return fail(400, `${label} is already forced on.`);
+                const was = cur.forced ? byId.get(cur.forced.partyId)?.displayName ?? `party ${cur.forced.partyId}` : null;
+                next.forced = { partyId: p.id, start: today, ...stamp };
+                guardParty = p; what = `forced ${label} on${was ? ` (instead of ${was})` : ""}`;
+                break;
+            }
             case "endEarly": {
+                if (cur.forced?.partyId === p.id) {
+                    next.forced = null;
+                    what = `turned force off for ${label}`;
+                    break;
+                }
                 const occ = currentResolved(now).resolved.occurrences.find((o) => o.partyId === p.id && !o.skipped && o.start <= today && today < o.end);
                 if (!occ) return fail(400, `${label} isn't running.`);
-                const run = next.edits.find((e) => e.partyId === p.id && e.action === "run" && e.year === occ.year);
-                if (occ.source === "run" && run) {
-                    if (run.start! < today) run.end = today; else next.edits = next.edits.filter((e) => e !== run);
-                } else if (occ.start < today) {
-                    const prev = next.edits.find((e) => e.partyId === p.id && e.year === occ.year && e.action === "move");
-                    next.edits = others((e) => e.year === occ.year && e.action === "move");
-                    next.edits.push({ partyId: p.id, year: occ.year, action: "move", start: occ.start, end: today, ...(prev?.phaseDays ? { phaseDays: prev.phaseDays } : {}), ...stamp });
-                } else {
-                    next.edits = others((e) => e.year === occ.year && e.action === "move");
-                    next.edits.push({ partyId: p.id, year: occ.year, action: "skip", ...stamp });
-                }
+                next.edits = endOccurrence(next.edits, occ, today, stamp);
                 what = `end ${label} early`;
                 break;
             }
@@ -220,6 +248,7 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
             }
             case "default": {
                 if (typeof change.inRotation !== "boolean") return fail(400, "Bad rotation flag.");
+                if (change.inRotation && p.calendar === false) return fail(400, `${label} isn't on the annual calendar, so it has no yearly dates. Run it, schedule it or force it on instead.`);
                 if (!validMonthDay(change.start) || !validMonthDay(change.end)) return fail(400, "Dates must look like 10-24 (month-day).");
                 const d = defaultOf(cur, p);
                 next.defaults[String(p.id)] = { inRotation: change.inRotation, start: change.start, end: change.end, phaseDays: d.phaseDays };
@@ -235,7 +264,7 @@ export function applyChange(change: Change, expectRev: number, actor: string, op
     if (next.edits.length > MAX_EDITS) return fail(400, "Too many saved edits.");
 
     // Main parties may not overlap: refuse a change that makes a new clash.
-    const view = (s: StoredSchedule, allOff = false) => resolveSchedule(cat.parties, s.defaults, s.edits, allOff, now);
+    const view = (s: StoredSchedule, allOff = false) => resolveSchedule(cat.parties, s.defaults, s.edits, allOff, now, s.forced ?? null);
     const had = new Set(mainOverlaps(view(cur)).map(({ a, b }) => keyOfPair(a, b)));
     const clash = mainOverlaps(view(next)).find(({ a, b }) => !had.has(keyOfPair(a, b)));
     if (clash) {

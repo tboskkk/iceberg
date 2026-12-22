@@ -3,6 +3,8 @@ import { RESTART_EXIT_CODE } from "../config.ts";
 import { notifyAll, notifyRestarting } from "./notify.ts";
 import { DISCONNECT_IDLE, disconnectPacket } from "./moderation.ts";
 import { reply, replyError, usage, type CommandDef } from "./common.ts";
+import { clearCFCDonations } from "../webapi-client.ts";
+import type { HandlerContext } from "../handlers/context.ts";
 
 const DEFAULT_RESTART_SECONDS = 30;
 // A day. Timers longer than 2^31-1 ms overflow and fire at once.
@@ -38,6 +40,12 @@ function shutDown(): void {
   setTimeout(() => process.exit(RESTART_EXIT_CODE), 1000);
 }
 
+async function clearCFC(ctx: HandlerContext): Promise<void> {
+  const cleared = await clearCFCDonations();
+  if (cleared === null) return replyError(ctx, "Couldn't clear the Coins for Change total");
+  reply(ctx, `Coins for Change total reset to 0 (was ${cleared.toLocaleString("en-US")})`);
+}
+
 function scheduleRestart(total: number): void {
   cancelRestart();
   restartMarks(total).forEach((left, i) => {
@@ -48,6 +56,24 @@ function scheduleRestart(total: number): void {
 }
 
 export const commands: CommandDef[] = [
+  {
+    name: "clear-cfc",
+    minRole: "admin",
+    usage: ":clear-cfc",
+    async run(args, ctx) {
+      if (args.length > 0) return usage(ctx, this);
+      await clearCFC(ctx);
+    },
+  },
+  {
+    name: "clear",
+    minRole: "admin",
+    usage: ":clear cfc",
+    async run(args, ctx) {
+      if (args.length !== 1 || args[0]!.toLowerCase() !== "cfc") return usage(ctx, this);
+      await clearCFC(ctx);
+    },
+  },
   {
     name: "admin-alert",
     minRole: "admin",

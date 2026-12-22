@@ -9,10 +9,12 @@
 //   it through its sequence queue, so it is a real stored notification.
 import * as db from "../database.ts";
 import { notifyMany, notify, type MixNotification } from "./mixNotify.ts";
+import { pushChatMessage } from "./mixPush.ts";
 import { mixUser } from "../routes/mix/common.ts";
 import { MixError } from "./mixErrors.ts";
 import { filterText } from "./moderation.ts";
 import { parseJson, stringifyJson, isLong } from "../lib/bigJson.ts";
+import { lobbyEnabled, lobbyNumber, lobbyTitle, lobbyWithSpace, checkLobbyPost } from "./mixLobby.ts";
 
 const sql = db.db;
 
@@ -135,6 +137,7 @@ export function stateFor(swid: string, gameStateSince?: unknown) {
     const ChatThreadLatestMessageSequenceNumbers: number[] = [];
     const ChatThreadLastSeenMessageSequenceNumbers: number[] = [];
     for (const r of rows) {
+        if (!lobbyEnabled && lobbyNumber(r.thread_id) !== null) continue;
         const latest = latestSeq(r.thread_id);
         ChatThreads.push(threadDto(r.thread_id));
         ChatThreadLatestMessageSequenceNumbers.push(r.thread_id, latest);
@@ -242,6 +245,7 @@ function checkMaySend(sender: string, tid: number): void {
         const other = currentMembers(tid).find((m) => m !== sender);
         if (!other || friendshipTrust(sender, other) === null) throw new MixError("FORBIDDEN_NOT_FRIENDS");
     }
+    if (lobbyNumber(tid) !== null) checkLobbyPost(sender);
 }
 
 /**
@@ -313,6 +317,7 @@ function storeMessage(sender: string, tid: number, cid: number | bigint, type: s
     const id = Number(sql.query(`INSERT INTO mix_chat_messages (thread_id, seq, sender_swid, client_message_id, type, payload, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)`).run(tid, seq, sender, cid, type, JSON.stringify(payload), new Date().toISOString()).lastInsertRowid);
     const message = toMessageDto(sql.query(`${MSG} WHERE id = ?`).get(id) as MessageRow);
+    pushChatMessage(message, recipients);
     return notifyMany(recipients, NOTIFICATION_TYPE[type]!, () => ({ Message: message }));
 }
 
@@ -502,6 +507,8 @@ function groupThread(threadId: unknown): ThreadRow & { created_by: string } {
  */
 export function addMembers(actor: string, threadId: unknown, userIds: unknown) {
     const t = groupThread(threadId);
+    // Only ensureLobbyMember fills a lobby. Someone who left one stays out.
+    if (lobbyNumber(t.id) !== null) throw new MixError("INVALID_REQUEST");
     if (!Array.isArray(userIds) || userIds.length === 0 || !userIds.every((u) => typeof u === "string")) throw new MixError("INVALID_REQUEST");
     return db.inTransaction(() => {
         const existing = currentMembers(t.id);
@@ -551,6 +558,52 @@ export function removeMember(actor: string, threadId: unknown, userId: unknown) 
     });
 }
 
+/**
+ * Puts a Mix app user in a lobby (services/mixLobby.ts) the first time they
+ * get /state. Anyone who was ever in one is left alone, so leaving sticks.
+ * They start at the current seq, with the lobby's name as their own nickname
+ * for it (which they may change), and the members already there get
+ * AddChatThreadMembership.
+ *
+ * Their MEMBER_LIST_CHANGED message ("... joined") is what makes the lobby
+ * appear: the app's chat list leaves out threads with no messages
+ * (ConversationController.LoadCurrentMessages). A member without one gets it
+ * on their next /state.
+ */
+export function ensureLobbyMember(swid: string): void {
+    if (!lobbyEnabled) return;
+    db.inTransaction(() => {
+        const own = sql.query(`SELECT m.thread_id, m.left_at FROM mix_chat_members m
+            JOIN mix_lobbies l ON l.thread_id = m.thread_id WHERE m.swid = ?`).get(swid) as { thread_id: number; left_at: string | null } | null;
+        if (own) {
+            if (own.left_at === null) announceLobbyMember(swid, own.thread_id);
+            return;
+        }
+        const player = db.getPlayerBySwid(swid);
+        if (!player) return;
+        const { threadId, number } = lobbyWithSpace();
+        const existing = currentMembers(threadId);
+        sql.query(`INSERT INTO mix_chat_members (thread_id, swid, joined_seq, last_seen_seq, history_cleared_seq)
+            VALUES (?1, ?2, ?3, ?3, ?3)`).run(threadId, swid, latestSeq(threadId));
+        sql.query("INSERT OR IGNORE INTO mix_chat_nicknames (swid, thread_id, nickname) VALUES (?, ?, ?)").run(swid, threadId, lobbyTitle(number));
+        // The caller's /state reply carries the thread; these two are for
+        // another device of theirs that is already running.
+        notify(swid, "AddChatThread", { ChatThread: threadDto(threadId), WelcomingUserId: swid });
+        notify(swid, "AddChatThreadNickname", { ChatThreadNickname: { ChatThreadId: threadId, Nickname: lobbyTitle(number) } });
+        const Members = [mixUser(swid, player)];
+        notifyMany(existing, "AddChatThreadMembership", () => ({ ChatThreadId: threadId, Members, WelcomingUserId: swid }));
+        announceLobbyMember(swid, threadId);
+    });
+}
+
+/** Posts a lobby member's "joined" message, once. Call inside inTransaction. */
+function announceLobbyMember(swid: string, threadId: number): void {
+    if (sql.query("SELECT 1 FROM mix_chat_messages WHERE sender_swid = ? AND thread_id = ? AND type = 'MEMBER_LIST_CHANGED'").get(swid, threadId)) return;
+    storeMemberListChanged(swid, threadId, [swid], true, currentMembers(threadId));
+    // Their own join isn't unread, unless something before it still is.
+    const seq = latestSeq(threadId);
+    sql.query("UPDATE mix_chat_members SET last_seen_seq = ? WHERE thread_id = ? AND swid = ? AND last_seen_seq = ?").run(seq, threadId, swid, seq - 1);
+}
 
 // ---------------------------------------------------------------------------
 // Reading history (ChatMessageRetriever, docs/MIX_API.md section 7)

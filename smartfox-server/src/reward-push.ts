@@ -1,6 +1,7 @@
 import { SFSObjectWriter, encodePacket, type OutgoingPacket } from "./sfs-wire.ts";
 import type { RewardGrant } from "./webapi-client.ts";
 import type { Session } from "./session.ts";
+import { signResponse } from "./signed-response.ts";
 
 // Pushes a granted reward to the player's client as "reward.add", keyed by
 // their joinRoomData sessionId. The WebAPI returns every reward field
@@ -27,18 +28,13 @@ export function sendRewardPush(
   if (reward.colourPacks && reward.colourPacks.length > 0) data.colourPacks = reward.colourPacks;
   if (Object.keys(data).length === 0) return;
 
-  const rewardPayload = {
-    goodUntil: 0,
-    signature: "",
-    swid: "",
-    data: {
-      source: 0,
-      sourceId: "",
-      rewards: {
-        [session.playerSessionId]: data,
-      },
+  const rewardPayload = signResponse("reward", session.swid ?? "", {
+    source: 0,
+    sourceId: "",
+    rewards: {
+      [session.playerSessionId]: data,
     },
-  };
+  });
   const rewardParams = new SFSObjectWriter()
     .putUtfString("c", "reward.add")
     .putSFSObject("p", new SFSObjectWriter().putUtfString("reward", JSON.stringify(rewardPayload)));

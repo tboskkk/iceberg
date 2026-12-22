@@ -7,8 +7,8 @@ import { $ } from "bun";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { startWebApi, makeChecker } from "./lib/harness.ts";
-import { scanContent } from "../web-api/src/services/mixContent.ts";
-import manifestFile from "../web-api/data/mix/cpipe-manifest.json";
+import { scanContent } from "../cdn-server/src/services/mixContent.ts";
+import manifestFile from "../cdn-server/www/mix/cpipe-manifest.json";
 
 const { check, finish } = makeChecker();
 const AUTH = { Authorization: "GAE 01D93B3F-8532-4A91-81E7-558BE3600600" };

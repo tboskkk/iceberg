@@ -25,7 +25,7 @@ try {
   check((await s.post("/cdn/tokens/create", "boss@x.com", { label: "" })).status === 400, "a bad label is 400");
 
   // Use it once against the public upload API, so the recent-uploads list has a row.
-  const used = await fetch(`${s.servers.api.base}/cdn-upload/bases`, { headers: { Authorization: `Bearer ${token}` } });
+  const used = await fetch(`${s.cdnBase}/cdn-upload/bases`, { headers: { Authorization: `Bearer ${token}` } });
   check(used.status === 200, "the token works on the upload API");
 
   page = await (await s.get("/cdn", "boss@x.com")).text();
@@ -37,7 +37,7 @@ try {
   const id = page.match(/name="id" value="(\d+)"/)?.[1] ?? "";
   r = await text(await s.post("/cdn/tokens/revoke", "boss@x.com", { id }));
   check(r.status === 200 && r.body.includes("revoked"), "revoke");
-  check((await fetch(`${s.servers.api.base}/cdn-upload/bases`, { headers: { Authorization: `Bearer ${token}` } })).status === 401, "a revoked token stops working");
+  check((await fetch(`${s.cdnBase}/cdn-upload/bases`, { headers: { Authorization: `Bearer ${token}` } })).status === 401, "a revoked token stops working");
   check(queryAudit(store, { action: "cdn.edit", limit: 20 }).some((a: any) => a.target === `cdn_token:${id}` && (a.params as any)?.revoke === true), "revoke is audited");
 } catch (e) {
   check(false, `threw: ${(e as Error).stack}`);

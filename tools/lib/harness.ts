@@ -2,7 +2,7 @@
 // database (the database path is fixed next to the source), so live data
 // is never touched.
 import crypto from "node:crypto";
-import { mkdtempSync, cpSync, symlinkSync } from "node:fs";
+import { mkdtempSync, cpSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -32,9 +32,7 @@ export async function startWebApi(opts: {
   const top = mkdtempSync(join(tmpdir(), "iceberg-webapi-"));
   const dir = `${top}/web-api`;
   cpSync(`${SRC}/src`, `${dir}/src`, { recursive: true, filter: (p) => !/cpi_data\.db/.test(p) });
-  // The Mix bundle tree (~68 MB per platform) is left out; tests that need
-  // bundles write their own.
-  cpSync(`${SRC}/data`, `${dir}/data`, { recursive: true, filter: (p) => !p.includes("/data/mix/cpipe/AssetBundles") });
+  cpSync(`${SRC}/data`, `${dir}/data`, { recursive: true });
   cpSync(`${SRC}/package.json`, `${dir}/package.json`);
   symlinkSync(`${SRC}/node_modules`, `${dir}/node_modules`);
   // routes/task.ts reads ../../../smartfox-server/data, so keep the sibling layout.
@@ -59,6 +57,8 @@ export async function startWebApi(opts: {
         ...process.env, PORT: String(port),
         AUTH_LOGIN_PER_MIN: "0", AUTH_REGISTER_PER_HOUR: "0", AUTH_APIKEY_PER_MIN: "0", LEGACY_PASSWORD_CLAIM: "1",
         JOIN_SIGNING_KEY: defaultKey,
+        // The Mix lobby would add a group chat to every test; mix-lobby-test turns it on.
+        MIX_LOBBY: "0",
         ...env,
       },
       stdout: "pipe",
@@ -97,6 +97,49 @@ export async function startWebApi(opts: {
       currentEnv = env;
       await launch(env);
     },
+  };
+}
+
+export interface CdnServer {
+  base: string;
+  logs: () => string;
+  stop: () => Promise<unknown>;
+}
+
+/** The real cdn-server checkout (its www/ bundle tree is served as-is). Its
+ * database path is fixed in its config.ts (src/cdn.db), so each start
+ * deletes that file first for a clean slate. */
+export async function startCdnServer(opts: {
+  port?: number;
+  adminPort?: number;
+  env?: Record<string, string>;
+} = {}): Promise<CdnServer> {
+  for (const f of ["cdn.db", "cdn.db-wal", "cdn.db-shm"]) rmSync(`${REPO}/cdn-server/src/${f}`, { force: true });
+  const port = opts.port ?? nextPort--;
+  const base = `http://127.0.0.1:${port}`;
+  let out = "";
+  const proc = Bun.spawn(["bun", "run", "src/server.ts"], {
+    cwd: `${REPO}/cdn-server`,
+    env: {
+      ...process.env, PORT: String(port),
+      BUN_OPTIONS: `--preload=${REPO}/cdn-server/src/admin/index.ts`,
+      ...opts.env,
+      ...(opts.adminPort ? { CDN_ADMIN_PORT: String(opts.adminPort) } : {}),
+    },
+    stdout: "pipe", stderr: "pipe",
+  });
+  const pump = async (s: ReadableStream<Uint8Array>) => { for await (const c of s) out += new TextDecoder().decode(c); };
+  pump(proc.stdout as ReadableStream<Uint8Array>);
+  pump(proc.stderr as ReadableStream<Uint8Array>);
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    try { await fetch(`${base}/`); break; } catch { await Bun.sleep(100); }
+  }
+  if (Date.now() >= deadline) { proc.kill(); throw new Error(`cdn-server did not start on ${base}:\n${out.slice(-2000)}`); }
+  return {
+    base,
+    logs: () => out,
+    stop: async () => { proc.kill(); return proc.exited; },
   };
 }
 

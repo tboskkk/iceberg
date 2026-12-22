@@ -2,12 +2,15 @@
 // Pure: no I/O, no clock. All dates are UTC midnights; start inclusive, end exclusive.
 
 export interface CatalogPhase { id: number; name: string; label: string; defaultDay: number }
-export interface CatalogParty { id: number; name: string; displayName: string; kind: "main" | "side"; phases: CatalogPhase[]; packs: string[]; defaultStart: string; defaultEnd: string; inRotation?: boolean }
+export interface CatalogParty { id: number; name: string; displayName: string; kind: "main" | "side"; phases: CatalogPhase[]; packs: string[]; defaultStart: string; defaultEnd: string; inRotation?: boolean; calendar?: boolean }
 export interface PartyDefault { inRotation: boolean; start: string; end: string; phaseDays: Record<string, number> }
 export type PartyDefaults = Record<string, PartyDefault>;
 /** A "move" edit without start/end only changes phaseDays (dates stay the default). */
 export interface PartyEdit { partyId: number; year: number; action: "move" | "skip" | "run"; start?: string; end?: string; phaseDays?: Record<string, number>; setBy: string; setAt: string }
-export interface Occurrence { phaseDays?: Record<string, number>; partyId: number; year: number; start: string; end: string; source: "default" | "moved" | "run"; skipped: boolean; kind: "main" | "side" }
+export interface Occurrence { phaseDays?: Record<string, number>; partyId: number; year: number; start: string; end: string; source: "default" | "moved" | "run" | "forced"; skipped: boolean; kind: "main" | "side" }
+/** A party held on from `start` until it is turned off. */
+export interface Forced { partyId: number; start: string; setBy: string; setAt: string }
+export const FORCED_END = "4066-01-01";
 export interface Window { dateId: number; name: string; partyId: number; kind: "party" | "phase"; start: string; end: string }
 export interface Resolved { occurrences: Occurrence[]; windows: Window[]; warnings: string[] }
 
@@ -23,7 +26,7 @@ export function defaultRange(start: string, end: string, year: number): { start:
     return { start: `${year}-${start}`, end: `${endYear}-${end}` };
 }
 
-export function resolveSchedule(catalog: CatalogParty[], defaults: PartyDefaults, edits: PartyEdit[], allOff: boolean, now: Date): Resolved {
+export function resolveSchedule(catalog: CatalogParty[], defaults: PartyDefaults, edits: PartyEdit[], allOff: boolean, now: Date, forced: Forced | null = null): Resolved {
     const horizonStart = now.getTime() - DAY;
     const horizonEnd = now.getTime() + 366 * DAY;
     const overlapsHorizon = (s: string, e: string) => dayMs(e) > horizonStart && dayMs(s) < horizonEnd;
@@ -39,9 +42,10 @@ export function resolveSchedule(catalog: CatalogParty[], defaults: PartyDefaults
             phaseDays: {},
         };
         const mine = edits.filter((e) => e.partyId === p.id);
+        const yearly = def.inRotation && p.calendar !== false;
         const years = new Set<number>();
         const ny = now.getUTCFullYear();
-        if (def.inRotation) for (let y = ny - 1; y <= ny + 1; y++) years.add(y);
+        if (yearly) for (let y = ny - 1; y <= ny + 1; y++) years.add(y);
         for (const e of mine) years.add(e.year);
         for (const year of [...years].sort()) {
             const e = mine.filter((x) => x.year === year);
@@ -50,7 +54,7 @@ export function resolveSchedule(catalog: CatalogParty[], defaults: PartyDefaults
             const skip = e.some((x) => x.action === "skip");
             let range: { start: string; end: string } | null = null;
             let source: Occurrence["source"] = "default";
-            if (def.inRotation) range = defaultRange(def.start, def.end, year);
+            if (yearly) range = defaultRange(def.start, def.end, year);
             if (move?.start && move.end) { range = { start: move.start, end: move.end }; source = "moved"; }
             if (run?.start && run.end) { range = { start: run.start, end: run.end }; source = "run"; }
             if (!range) continue;
@@ -64,12 +68,27 @@ export function resolveSchedule(catalog: CatalogParty[], defaults: PartyDefaults
         }
     }
 
+    const kept: Occurrence[] = [];
+    const dropped = new Set<Occurrence>();
+    const fp = forced ? byId.get(forced.partyId) : undefined;
+    if (forced && fp) {
+        const fo = { partyId: fp.id, year: Number(forced.start.slice(0, 4)), start: forced.start, end: FORCED_END, source: "forced" as const, skipped: false, kind: fp.kind,
+            phaseDays: { ...(defaults[String(fp.id)]?.phaseDays ?? {}) } };
+        for (const o of occurrences) {
+            if (dayMs(o.end) <= dayMs(forced.start) || o.skipped) continue;
+            if (o.partyId === fp.id || (fp.kind === "main" && o.kind === "main")) dropped.add(o);
+        }
+        const held = [...new Set([...dropped].filter((o) => o.partyId !== fp.id).map((o) => byId.get(o.partyId)!.displayName))];
+        if (held.length) warnings.push(`${fp.displayName} is forced on, so ${held.join(", ")} won't run until it is turned off`);
+        occurrences.push(fo);
+        if (fp.kind === "main") kept.push(fo);
+    }
+
     occurrences.sort((a, b) => a.start.localeCompare(b.start) || a.partyId - b.partyId);
 
     // Main parties may not overlap: the earlier-starting one is kept.
-    const kept: Occurrence[] = [];
-    const dropped = new Set<Occurrence>();
     for (const o of occurrences) {
+        if (dropped.has(o) || o.source === "forced") continue;
         if (o.skipped || o.kind !== "main") continue;
         const clash = kept.find((k) => dayMs(k.start) < dayMs(o.end) && dayMs(o.start) < dayMs(k.end));
         if (clash) {
@@ -110,7 +129,7 @@ export function activeWindows(r: Resolved, now: Date): Window[] {
 
 /** Pairs of non-skipped main occurrences that overlap (stored data the resolver had to resolve). */
 export function mainOverlaps(r: Resolved): { a: Occurrence; b: Occurrence }[] {
-    const mains = r.occurrences.filter((o) => !o.skipped && o.kind === "main");
+    const mains = r.occurrences.filter((o) => !o.skipped && o.kind === "main" && o.source !== "forced");
     const out: { a: Occurrence; b: Occurrence }[] = [];
     for (let i = 0; i < mains.length; i++)
         for (let j = i + 1; j < mains.length; j++) {

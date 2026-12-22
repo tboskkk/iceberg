@@ -48,6 +48,12 @@ check(gone !== null && gone.disabled && !gone.isConfigOwner, `a former PANEL_OWN
 check(later.getStaff("alice@x.com")?.role === "moderator", "ordinary rows are unaffected");
 store.upsertStaff("boss@x.com", { email: "added-owner@x.com", role: "owner", extras: [], linkedSwid: null });
 check(later.getStaff("added-owner@x.com")?.disabled === false, "an owner added on the Staff page stays enabled");
+// A former config owner promoted again through the Staff page while no
+// longer in PANEL_OWNERS becomes an ordinary enabled DB owner, not a
+// permanently disabled row.
+later.upsertStaff("someone-else@x.com", { email: "boss@x.com", role: "owner", extras: [], linkedSwid: "{boss}" });
+const reborn = later.getStaff("boss@x.com");
+check(reborn !== null && reborn.role === "owner" && !reborn.disabled && !reborn.isConfigOwner, "a Staff-page promotion clears the stale config-owner mark");
 
 // Audit chain
 const id1 = appendAudit(store, entry());

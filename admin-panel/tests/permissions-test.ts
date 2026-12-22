@@ -19,7 +19,7 @@ check(isRole("admin") && !isRole("player") && !isRole("toString") && !isRole(und
 const CORE = ["audit.verify", "audit.view", "cdn.edit", "cdn.publish", "cdn.view", "dailies.edit", "dailies.view", "dashboard.view", "parties.edit", "parties.view", "role.sync", "staff.edit", "staff.view"];
 // Moderation actions (sub-project 2a): action → [min role, needs reason].
 const MOD: Record<string, [Role, boolean]> = {
-  "players.view": ["moderator", false], "player.kick": ["moderator", true], "player.mute": ["moderator", true],
+  "players.view": ["moderator", false], "players.edit": ["moderator", false], "player.kick": ["moderator", true], "player.mute": ["moderator", true],
   "player.unmute": ["moderator", true], "player.warn": ["moderator", true], "player.ban": ["moderator", true],
   "player.ban.permanent": ["admin", true], "player.unban": ["moderator", true], "ban.lift.any": ["admin", false],
   "reports.view": ["moderator", false], "reports.resolve": ["moderator", true], "notes.view": ["moderator", false],

@@ -97,6 +97,7 @@ export function guarded(game: PartyGameSession, fn: () => void): void {
 export function setPartyGameProp(entry: RegisteredSession, name: string | undefined): void {
   const s = entry.session;
   s.heldObject = name;
+  s.partyGameProp = name;
   const v = new SFSArrayWriter().putUtfString("con");
   if (name) v.putVariableType("object").putSFSObject(new SFSObjectWriter().putUtfString("type", "pgame").putUtfString("name", name));
   else v.putVariableType("null").putNull();
@@ -120,12 +121,16 @@ export function startPartyGame(templateId: number, players: RegisteredSession[],
   const game = factory(nextSessionId++, def, players, slots);
   sessions.set(game.id, game);
   for (const p of players) sessionByUser.set(p.session.userId, game);
-  if (def.playerProp) for (const p of players) setPartyGameProp(p, def.playerProp);
   // Session ids can exceed 2^53, so they're spliced in as raw text.
   const playerData = `{"Players":[${players.map((p, i) => `{"TeamId":${slots?.[i]?.teamId ?? 0},"UserSessionId":${p.session.playerSessionId},"RoleId":${slots?.[i]?.roleId ?? 0}}`).join(",")}]}`;
   const start = extensionPacket("pgame.start.v2",
     new SFSObjectWriter().putInt("id", game.id).putInt("template", templateId).putUtfString("players", playerData));
   for (const p of players) p.send(start);
+  // The game prop only after pgame.start: the client's session hooks the
+  // prop's spawn when it starts (Fish Bucket's onPropSpawned finds each
+  // player's bucket there, and its animation waits for EPropRetrieved). A
+  // prop that spawned first was missed, and the buckets never filled.
+  if (def.playerProp) for (const p of players) setPartyGameProp(p, def.playerProp);
   log(`session ${game.id} (template ${templateId}) started: ${players.map((p) => p.session.userName).join(", ")}`);
   guarded(game, () => game.onStart());
   return game;
@@ -271,6 +276,8 @@ export function onPartyGamePlayerLeft(s: Session): void {
 export function setPartyGameLocomotion(entry: RegisteredSession, state: number): void {
   const s = entry.session;
   s.locomotionState = state;
+  // The room gets the pose below.
+  s.shown = undefined;
   const v = new SFSArrayWriter().putUtfString("loc").putVariableType("int").putInt(state).putBool(false);
   const packet = encodePacket(0, 12, new SFSObjectWriter().putInt("u", s.userId).putSFSArray("vl", new SFSArrayWriter().putSFSArray(v)));
   for (const target of getByRoom(s.roomName)) target.send(packet);

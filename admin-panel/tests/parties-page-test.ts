@@ -174,4 +174,23 @@ check(r.status === 400, "a bad date is refused before calling the web API");
 check(auditCount() >= a0 + 1, "audit rows exist");
 check(queryAudit(store, { action: "parties.edit", result: "ok", limit: 50 }).every((x) => x.actor === "boss@x.com"), "audit rows name the actor");
 
+// --- off-calendar parties: own section, no yearly default, schedule by date
+const waddle = { id: 60, name: "waddleon", displayName: "Waddle On", kind: "main", packs: [], defaultStart: "08-15", defaultEnd: "09-06", inRotation: false, calendar: false, phases: [] };
+const cart = { id: 61, name: "carworld", displayName: "Car World", kind: "side", packs: [], defaultStart: "07-03", defaultEnd: "07-06", inRotation: false, calendar: false, phases: [] };
+view = viewOf({ catalog: { ...viewOf().catalog, parties: [...parties, waddle, cart] },
+  resolved: { ...viewOf().resolved, occurrences: [...viewOf().resolved.occurrences, { ...occ(60, "main", "2026-10-05", "2026-10-12", "run") }] } });
+r = await call("GET /parties", owner, "/parties");
+const [cal, off] = r.text.split("Not on the calendar");
+check(!!off && !cal!.includes("Waddle On") && !cal!.includes("Car World"), "off-calendar parties are left off the timeline and get their own section");
+check(off!.includes("Waddle On") && off!.includes("running") && off!.includes('value="endEarly"') && off!.includes('name="partyId" value="60"'), "a running off-calendar party shows End it today");
+check(off!.includes("Car World") && off!.includes("not scheduled") && off!.includes('value="run"') && off!.includes('name="partyId" value="61"'), "an idle off-calendar party offers Run now");
+check(!cal!.includes('name="partyId" value="60"'), "skip-next ignores off-calendar parties");
+r = await call("GET /parties", admin, "/parties");
+check(r.text.includes("Not on the calendar") && !r.text.includes('action="/parties/change"'), "admin sees the section without forms");
+r = await call("GET /parties/party", owner, "/parties/party?id=61");
+check(r.text.includes("Not on the annual calendar") && !r.text.includes('value="default"') && r.text.includes("Schedule"), "off-calendar card has no yearly default and a Schedule form");
+r = await call("GET /parties/party", owner, "/parties/party?id=61&pstart=2027-01-10&pend=2027-01-20");
+check(r.text.includes('name="year" value="2027"'), "scheduling an off-calendar party uses the year of its first day");
+view = viewOf();
+
 finish("");

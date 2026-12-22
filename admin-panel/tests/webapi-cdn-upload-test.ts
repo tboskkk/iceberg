@@ -1,11 +1,11 @@
-// web-api admin listener: listing releases (admins) and importing a staged
+// cdn-server admin listener: listing releases (admins) and importing a staged
 // zip as a release (owners only). Staged names are the panel's own random
 // names, the staged file is always deleted afterwards, and a bad zip leaves
 // no release.
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { startWebApi, makeChecker } from "../../tools/lib/harness.ts";
+import { startCdnServer, makeChecker } from "../../tools/lib/harness.ts";
 import { makeZip } from "../../tools/lib/zipmaker.ts";
 import { signHeaders, type Actor } from "../shared/signing.ts";
 
@@ -17,14 +17,14 @@ const root = mkdtempSync(join(tmpdir(), "cdn-upload-"));
 const releasesDir = join(root, "releases"), stagingDir = join(root, "staging");
 mkdirSync(releasesDir); mkdirSync(stagingDir);
 const env = {
-  ALLOW_SWID_AUTH: "1", BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET,
-  WEBAPI_ADMIN_PORT: String(PORT), CDN_RELEASES_DIR: releasesDir, CDN_STAGING_DIR: stagingDir,
+  ADMIN_PANEL_SECRET: SECRET,
+  CDN_ADMIN_PORT: String(PORT), CDN_RELEASES_DIR: releasesDir, CDN_STAGING_DIR: stagingDir,
 };
 const owner: Actor = { email: "owner@x.com", role: "owner", extras: [] };
 const adm: Actor = { email: "adm@x.com", role: "admin", extras: [] };
 const mod: Actor = { email: "mod@x.com", role: "moderator", extras: [] };
 
-const api = await startWebApi({ env });
+const api = await startCdnServer({ env });
 const admin = async (method: "GET" | "POST", path: string, body: unknown, actor: Actor, action: string) => {
   const raw = body === undefined ? "" : JSON.stringify(body);
   const headers = { "Content-Type": "application/json", ...signHeaders(SECRET, method, path, raw, actor, action) };

@@ -11,22 +11,11 @@ import { positiveCount, NOT_ENOUGH_COINS } from "../utils/counts.ts";
 import express from "express";
 const router = express.Router();
 import * as db from "../database.ts";
+import { signedResponse } from "../utils/response.ts";
 import { generateEquipmentId } from "../utils/session.ts";
 import disneyStoreFranchises from "../../data/DisneyStoreFranchises.json";
 
 console.log(`[DISNEYSTORE] Loaded ${disneyStoreFranchises.length} franchises`);
-
-/**
- * Wrap response in SignedResponse format
- */
-function signedResponse(data, swid) {
-    return {
-        goodUntil: Date.now() + 3600000,
-        swid: swid || '',
-        data: data,
-        signature: 'server_signature'
-    };
-}
 
 /**
  * Find a Disney Store item by ID

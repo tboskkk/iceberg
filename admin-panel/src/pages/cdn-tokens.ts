@@ -34,10 +34,10 @@ export function cdnTokenRoutes(clients: Clients, store: Store): Record<string, R
       action: "cdn.edit", method: "POST",
       async run(ctx) {
         const label = String(ctx.form!.get("label") ?? "").trim().slice(0, 60);
-        const r = await clients.callWebApi(ctx.actor, "cdn.edit", "POST", "/cdn/tokens/create", { label });
-        if (!r.ok) { audit(ctx, "cdn_token:new", { label }, "error", r.detail.slice(0, 300)); return htmlResponse(errorPage(502, `Couldn't reach the web API: ${r.detail}`), 502); }
+        const r = await clients.callCdnServer(ctx.actor, "cdn.edit", "POST", "/cdn/tokens/create", { label });
+        if (!r.ok) { audit(ctx, "cdn_token:new", { label }, "error", r.detail.slice(0, 300)); return htmlResponse(errorPage(502, `Couldn't reach the CDN server: ${r.detail}`), 502); }
         if (r.status !== 200 || typeof r.json?.token !== "string") {
-          const msg = String(r.json?.error ?? `The web API answered HTTP ${r.status}.`);
+          const msg = String(r.json?.error ?? `The CDN server answered HTTP ${r.status}.`);
           audit(ctx, "cdn_token:new", { label }, "error", msg.slice(0, 300));
           return htmlResponse(errorPage(r.status === 400 ? 400 : 502, msg), r.status === 400 ? 400 : 502);
         }
@@ -45,7 +45,7 @@ export function cdnTokenRoutes(clients: Clients, store: Store): Record<string, R
         // The panel sends no-store on every page, so this one isn't cached either.
         return page({
           title: "Upload token", staff: ctx.staff, csrf: ctx.csrf,
-          body: html`<p>Upload token <b>${label}</b> created.</p><p><code>${r.json.token}</code></p><p class="warn">Copy this token now. It won't be shown again.</p><p class="muted">Put it in the Unity tools' Iceberg/Server Settings, or in ICEBERG_UPLOAD_TOKEN for tools/cdn-upload.ts. Revoke it on the CDN page if it leaks.</p><p><a href="/cdn">Back to CDN</a></p>`,
+          body: html`<p>Upload token <b>${label}</b> created.</p><p><code>${r.json.token}</code></p><p class="warn">Copy this token now. It won't be shown again.</p><p class="muted">Put it in the Unity tools' Glacier/Server Settings, or in ICEBERG_UPLOAD_TOKEN for tools/cdn-upload.ts. Revoke it on the CDN page if it leaks.</p><p><a href="/cdn">Back to CDN</a></p>`,
         });
       },
     },
@@ -54,9 +54,9 @@ export function cdnTokenRoutes(clients: Clients, store: Store): Record<string, R
       async run(ctx) {
         const id = Number(ctx.form!.get("id"));
         if (!Number.isSafeInteger(id) || id < 1) return htmlResponse(errorPage(400, "Bad token id."), 400);
-        const r = await clients.callWebApi(ctx.actor, "cdn.edit", "POST", "/cdn/tokens/revoke", { id });
-        if (!r.ok) { audit(ctx, `cdn_token:${id}`, { revoke: true }, "error", r.detail.slice(0, 300)); return htmlResponse(errorPage(502, `Couldn't reach the web API: ${r.detail}`), 502); }
-        if (r.status !== 200) { audit(ctx, `cdn_token:${id}`, { revoke: true }, "error", `HTTP ${r.status}`); return htmlResponse(errorPage(r.status === 404 ? 404 : 502, r.status === 404 ? "That token is unknown or already revoked." : `The web API answered HTTP ${r.status}.`), r.status === 404 ? 404 : 502); }
+        const r = await clients.callCdnServer(ctx.actor, "cdn.edit", "POST", "/cdn/tokens/revoke", { id });
+        if (!r.ok) { audit(ctx, `cdn_token:${id}`, { revoke: true }, "error", r.detail.slice(0, 300)); return htmlResponse(errorPage(502, `Couldn't reach the CDN server: ${r.detail}`), 502); }
+        if (r.status !== 200) { audit(ctx, `cdn_token:${id}`, { revoke: true }, "error", `HTTP ${r.status}`); return htmlResponse(errorPage(r.status === 404 ? 404 : 502, r.status === 404 ? "That token is unknown or already revoked." : `The CDN server answered HTTP ${r.status}.`), r.status === 404 ? 404 : 502); }
         audit(ctx, `cdn_token:${id}`, { revoke: true }, "ok", null);
         return page({ title: "Upload token", staff: ctx.staff, csrf: ctx.csrf, body: html`<p>Token ${String(id)} revoked. Uploads with it stop at once.</p><p><a href="/cdn">Back to CDN</a></p>` });
       },

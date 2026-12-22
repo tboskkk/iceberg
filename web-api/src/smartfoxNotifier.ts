@@ -61,6 +61,26 @@ export async function notifyAssetAdded(username: string, assetType: string, asse
     return sendNotification({ type: 'ASSET_ADDED', username, assetType, assetId });
 }
 
+export async function notifyRoleUpdate(username: string, role: string) {
+    return sendNotification({ type: 'ROLE_UPDATE', username, role });
+}
+
+export async function notifyAdminKick(swid: string, username: string) {
+    return sendNotification({ type: 'ADMIN_KICK', swid, username });
+}
+
+export async function notifyAdminWarn(swid: string, username: string, noticeKey = 'warned') {
+    return sendNotification({ type: 'ADMIN_WARN', swid, username, noticeKey });
+}
+
+export async function notifyAdminMute(swid: string, username: string, untilMs: number, setBy: string) {
+    return sendNotification({ type: 'ADMIN_MUTE', swid, username, untilMs, setBy });
+}
+
+export async function notifyAdminUnmute(swid: string, username: string) {
+    return sendNotification({ type: 'ADMIN_UNMUTE', swid, username });
+}
+
 /**
  * Check if SmartFox notification service is available
  */

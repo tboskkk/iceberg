@@ -15,18 +15,6 @@ import { allowChat, recordChat } from "../services/chatLog.ts";
 const router = express.Router();
 
 /**
- * Wrap response in SignedResponse format
- */
-function signedResponse(data, swid) {
-    return {
-        goodUntil: Date.now() + 3600000,
-        swid: swid || '',
-        data: data,
-        signature: 'server_signature'
-    };
-}
-
-/**
  * POST /chat/v1/message/verify
  * Verify/moderate a chat message
  * 

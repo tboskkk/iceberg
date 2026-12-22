@@ -13,9 +13,8 @@ const s = await startStack(["boss@x.com"]);
 const store = openStore(s.dbPath, ["boss@x.com"]);
 store.upsertStaff("boss@x.com", { email: "adm@x.com", role: "admin", extras: [], linkedSwid: null });
 store.upsertStaff("boss@x.com", { email: "mod@x.com", role: "moderator", extras: [], linkedSwid: null });
-process.env.ICEBERG_DB_PATH = s.servers.api.dbPath;
 process.env.CDN_RELEASES_DIR = s.releasesDir;
-const { importBaseDir, importReleaseDir, setCdnConfig, getCdnConfig } = await import("../../web-api/src/services/cdnConfig.ts");
+const { importBaseDir, importReleaseDir, setCdnConfig, getCdnConfig } = await import("../../cdn-server/src/services/cdnConfig.ts");
 
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
 const HASH = "0123456789abcdef0123456789abcdef";

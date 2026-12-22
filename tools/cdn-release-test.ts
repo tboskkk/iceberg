@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { makeChecker } from "./lib/harness.ts";
-import { importRelease, loadRelease, releaseFilePath, isReleaseId } from "../web-api/src/services/cdnReleases.ts";
+import { importRelease, loadRelease, releaseFilePath, isReleaseId } from "../cdn-server/src/services/cdnReleases.ts";
 
 const { check, finish } = makeChecker();
 const crc32 = (b: Uint8Array | string) => Bun.hash.crc32(b).toString(16).toUpperCase().padStart(8, "0");
@@ -132,7 +132,7 @@ try {
     // Saving a config: a row may only name a release that covers its platform.
     process.env.ICEBERG_DB_PATH = join(root, "save-check.db");
     process.env.CDN_RELEASES_DIR = releases;
-    const { validateCdnConfigWithReleases } = await import("../web-api/src/services/cdnConfig.ts");
+    const { validateCdnConfigWithReleases } = await import("../cdn-server/src/services/cdnConfig.ts");
     const CVER = "a".repeat(40);
     const row = (platform: string, release: string) => ({ client: "1.17.0", platform, contentVersion: CVER, release });
     const okAndroid = validateCdnConfigWithReleases({ enabled: false, entries: [row("android", "v2")] });

@@ -24,6 +24,8 @@ on first run.
 | `INTERNAL_API_SECRET` | *(derived)* | Shared secret for the internal bridge with `smartfox-server`, required on every internal call in both directions. If unset, both servers derive it from `JOIN_SIGNING_KEY`. If set, it must match on both. |
 | `SFS_NOTIFY_PORT` | `9339` | The game server's notify port on 127.0.0.1, where player-data changes are pushed. Must match `smartfox-server`. |
 | `STAFF_ADMINS` | *(empty)* | Comma-separated usernames (exact case) that are always admins for the game server's staff commands. Name accounts that already exist. |
+| `ADMIN_PANEL_SECRET` | *(unset: admin module disabled)* | Shared secret (at least 64 hex chars, `openssl rand -hex 32`) for the admin panel's signed listener. Must be identical in the panel, web-api and game-server env files. See the admin section below. |
+| `WEBAPI_ADMIN_PORT` | `8091` | Port of the signed admin listener (127.0.0.1 only), when the admin preload below is enabled. |
 | `AUTH_LOGIN_PER_MIN` | `10` | Guest logins allowed per address per minute. `0` turns the limit off. Past it (and past `AUTH_ACCOUNT_FAILS_PER_15MIN`) the client shows its "locked out due to too many login attempts" message. |
 | `AUTH_REGISTER_PER_HOUR` | `5` | Registrations allowed per address per hour. `0` turns it off. |
 | `GAME_API_PER_ACCOUNT_PER_MIN` | `600` | Game API calls one logged-in account may make per minute; past it the answer is 429. A room load makes a few dozen calls, so this only stops scripts. `0` turns it off. |
@@ -37,6 +39,21 @@ on first run.
 | `LEGACY_PASSWORD_CLAIM` | *(off)* | `1` lets the first login to an account that has no password set one. Only for old databases from before passwords existed: it lets anyone who knows the name take such an account. |
 | `ICEBERG_DEBUG_ERRORS` | *(off)* | `1` puts error messages and stack traces in error responses. Local development only: the log always has them. |
 | `FISHING_MIN_CATCH_MS` / `FISHING_MIN_CAST_MS` | `3000` / `5000` | A fishing catch sooner than this after its cast pays nothing; casts closer together than this are refused (429). |
+
+## Admin panel listener (optional)
+
+With `BUN_OPTIONS=--preload=<repo>/web-api/src/admin/index.ts` in the
+environment, this server also runs the admin panel's signed listener
+(127.0.0.1:`WEBAPI_ADMIN_PORT`, default 8091) from `src/admin/`: player
+search/profile/history, the player directory and sessions, penguin
+pictures, the player editor operations (`routes-players.ts`), the fallback
+login password check (`routes-auth.ts`, `POST /login/verify`), moderation,
+reports, chat, dailies and parties. (The CDN's routes live in cdn-server;
+this server only reads its releases for the party schedule.) Without the preload (or without a
+valid `ADMIN_PANEL_SECRET`) the server runs as plain iceberg. The panel
+binds and authenticates separately; see
+[`../docs/ADMIN_PANEL.md`](../docs/ADMIN_PANEL.md) and
+[`../admin-panel/DEPLOY.md`](../admin-panel/DEPLOY.md).
 
 ## Talking to the game server
 

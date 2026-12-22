@@ -9,9 +9,10 @@ import { normalizeName } from "./utils/names.ts";
 import { Database } from "bun:sqlite";
 import path from "path";
 import { chmodSync } from "fs";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { parseJson, stringifyJson } from "./lib/bigJson.ts";
 import config from "./config.ts";
+import { DEFAULT_WORLD } from "./utils/lastWorld.ts";
 
 // Database file path. ICEBERG_DB_PATH lets tools (tools/mod.ts --db) open
 // another database through this module.
@@ -185,6 +186,36 @@ function initializeDatabase() {
         )
     `);
 
+    // Music tracks, decoration purchase rights and structure purchase rights
+    // owned (granted by claimable rewards)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS owned_music_tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            track_id INTEGER NOT NULL,
+            UNIQUE(username, track_id),
+            FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
+        )
+    `);
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS owned_decoration_purchase_rights (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            right_id INTEGER NOT NULL,
+            UNIQUE(username, right_id),
+            FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
+        )
+    `);
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS owned_structure_purchase_rights (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            right_id INTEGER NOT NULL,
+            UNIQUE(username, right_id),
+            FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
+        )
+    `);
+
     // Collectible currencies
     db.exec(`
         CREATE TABLE IF NOT EXISTS collectible_currencies (
@@ -221,6 +252,33 @@ function initializeDatabase() {
             UNIQUE(username, quest_id, objective_id),
             FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
         )
+    `);
+
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS saved_outfits (
+            username TEXT NOT NULL,
+            outfit_slot INTEGER NOT NULL,
+            parts TEXT NOT NULL DEFAULT '[]',
+            PRIMARY KEY (username, outfit_slot)
+        )
+    `);
+    const savedOutfitCols = db.prepare("SELECT name FROM pragma_table_info('saved_outfits')").all().map(c => c.name);
+    if (!savedOutfitCols.includes('colour')) db.exec("ALTER TABLE saved_outfits ADD COLUMN colour INTEGER");
+
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS cfc_donations (
+            username TEXT PRIMARY KEY,
+            coins INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS cfc_donation_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL DEFAULT 'donation',
+            username TEXT NOT NULL,
+            coins INTEGER NOT NULL,
+            total_after INTEGER NOT NULL,
+            at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_cfc_donation_log_username ON cfc_donation_log(username);
     `);
 
     // Daily task progress
@@ -306,6 +364,15 @@ function initializeDatabase() {
         )
     `);
 
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS progression_equipment_grants (
+            username TEXT NOT NULL,
+            level INTEGER NOT NULL,
+            PRIMARY KEY (username, level),
+            FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
+        )
+    `);
+
     // Claimed reward IDs
     db.exec(`
         CREATE TABLE IF NOT EXISTS claimed_rewards (
@@ -345,6 +412,17 @@ function initializeDatabase() {
         )
     `);
 
+    // Catalog purchases (which player bought which catalog item)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS catalog_purchases (
+            username TEXT NOT NULL,
+            clothing_catalog_item_id INTEGER NOT NULL,
+            equipment_id INTEGER NOT NULL,
+            date_purchased INTEGER NOT NULL,
+            PRIMARY KEY (username, clothing_catalog_item_id)
+        )
+    `);
+
     // Consumable inventory
     db.exec(`
         CREATE TABLE IF NOT EXISTS consumable_inventory (
@@ -361,7 +439,7 @@ function initializeDatabase() {
     db.exec(`
         CREATE TABLE IF NOT EXISTS igloo_data (
             username TEXT PRIMARY KEY,
-            visibility INTEGER DEFAULT 1,
+            visibility INTEGER DEFAULT 2,
             active_layout_id INTEGER,
             max_igloo_layouts INTEGER DEFAULT 3,
             FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
@@ -400,6 +478,14 @@ function initializeDatabase() {
         )
     `);
 
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS player_asset_lists (
+            username TEXT NOT NULL,
+            list_name TEXT NOT NULL,
+            items_json TEXT NOT NULL DEFAULT '[]',
+            PRIMARY KEY (username, list_name)
+        )
+    `);
     // Player identity mapping - maps SWIDs to usernames
     db.exec(`
         CREATE TABLE IF NOT EXISTS player_identity (
@@ -407,17 +493,27 @@ function initializeDatabase() {
             username TEXT NOT NULL UNIQUE,
             display_name TEXT,
             password_hash TEXT,
+            email TEXT,
+            parent_email TEXT,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (username) REFERENCES players(username) ON DELETE CASCADE
         )
     `);
 
-    // Check if password_hash column exists in player_identity (for existing databases)
+    // Check if password_hash, email, parent_email columns exist in player_identity (for existing databases)
     const columns = db.query("PRAGMA table_info(player_identity)").all() as { name: string }[];
-    const hasPasswordHash = columns.some(c => c.name === 'password_hash');
-    if (!hasPasswordHash) {
+    const colNames = new Set(columns.map(c => c.name));
+    if (!colNames.has('password_hash')) {
         console.log('[DATABASE] Adding password_hash column to player_identity table');
         db.exec('ALTER TABLE player_identity ADD COLUMN password_hash TEXT');
+    }
+    if (!colNames.has('email')) {
+        console.log('[DATABASE] Adding email column to player_identity table');
+        db.exec('ALTER TABLE player_identity ADD COLUMN email TEXT');
+    }
+    if (!colNames.has('parent_email')) {
+        console.log('[DATABASE] Adding parent_email column to player_identity table');
+        db.exec('ALTER TABLE player_identity ADD COLUMN parent_email TEXT');
     }
 
     // Active sessions - maps session IDs to players
@@ -487,6 +583,11 @@ function initializeDatabase() {
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
     `);
+    // Links an access token to the refresh token issued with it, so a
+    // refresh revokes that one login's pair and no other app's tokens.
+    const tokenCols = db.prepare("SELECT name FROM pragma_table_info('guest_controller_tokens')").all().map((c) => c.name);
+    if (!tokenCols.includes('pair_id')) db.exec('ALTER TABLE guest_controller_tokens ADD COLUMN pair_id TEXT');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_guest_controller_tokens_pair_id ON guest_controller_tokens(pair_id)');
 
     // Tokens are stored as SHA-256 hashes, so a copy of the database can't
     // be used to log in. Rows from before that are hashed here, which keeps
@@ -499,6 +600,19 @@ function initializeDatabase() {
             console.log(`[DATABASE] Hashed ${plain.length} stored login tokens`);
         }
     }
+
+    // Password reset tokens - single-use SHA-256 hashed tokens for email resets
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS password_reset_tokens (
+            token_hash TEXT PRIMARY KEY,
+            swid TEXT NOT NULL,
+            email TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            used_at TEXT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (swid) REFERENCES player_identity(swid) ON DELETE CASCADE
+        )
+    `);
 
     // Guest controller API keys
     db.exec(`
@@ -515,17 +629,54 @@ function initializeDatabase() {
     const apiKeyCols = db.prepare("SELECT name FROM pragma_table_info('guest_controller_api_keys')").all().map((c) => c.name);
     if (!apiKeyCols.includes('swid')) db.exec('ALTER TABLE guest_controller_api_keys ADD COLUMN swid TEXT');
 
-    // Mix user sessions - stores session data for Mix API
+    // Mix user sessions - stores session data for Mix API. One row per
+    // session, not per account: a player can be signed in on several Mix SDK
+    // clients at once (the Mix app and Club Penguin Island, or two devices),
+    // and starting a session on one must not end the others'.
     db.exec(`
         CREATE TABLE IF NOT EXISTS mix_user_sessions (
-            swid TEXT PRIMARY KEY,
-            session_id INTEGER NOT NULL,
+            session_id INTEGER PRIMARY KEY,
+            swid TEXT NOT NULL,
             hashed_user_id TEXT NOT NULL,
             symmetric_key BLOB NOT NULL,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             last_activity TEXT DEFAULT CURRENT_TIMESTAMP
         )
     `);
+    // Older databases keyed this table by swid (one session per account).
+    // Rebuild it keyed by session_id, keeping the existing sessions.
+    {
+        const pk = db.prepare("SELECT name FROM pragma_table_info('mix_user_sessions') WHERE pk = 1").get();
+        if (pk && pk.name === 'swid') {
+            db.transaction(() => {
+                db.exec('ALTER TABLE mix_user_sessions RENAME TO mix_user_sessions_old');
+                db.exec(`
+                    CREATE TABLE mix_user_sessions (
+                        session_id INTEGER PRIMARY KEY,
+                        swid TEXT NOT NULL,
+                        hashed_user_id TEXT NOT NULL,
+                        symmetric_key BLOB NOT NULL,
+                        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        last_activity TEXT DEFAULT CURRENT_TIMESTAMP
+                    )
+                `);
+                db.exec(`
+                    INSERT OR IGNORE INTO mix_user_sessions (session_id, swid, hashed_user_id, symmetric_key, created_at, last_activity)
+                    SELECT session_id, swid, hashed_user_id, symmetric_key, created_at, last_activity FROM mix_user_sessions_old
+                `);
+                db.exec('DROP TABLE mix_user_sessions_old');
+            })();
+            console.log('[DATABASE] Migrated mix_user_sessions to one row per session');
+        }
+    }
+    db.exec('CREATE INDEX IF NOT EXISTS idx_mix_user_sessions_swid ON mix_user_sessions(swid)');
+    // Which app the session belongs to (a hash of its X-Mix-ClientToken), so
+    // each app keeps one session: Club Penguin Island and the Mix app.
+    const mixSessionCols = db.prepare("SELECT name FROM pragma_table_info('mix_user_sessions')").all().map((c) => c.name);
+    if (!mixSessionCols.includes('client_key')) db.exec('ALTER TABLE mix_user_sessions ADD COLUMN client_key TEXT');
+    // Start order. Timestamps only have one-second resolution, so they can't
+    // tell which of two sessions started in the same second came first.
+    if (!mixSessionCols.includes('started_seq')) db.exec('ALTER TABLE mix_user_sessions ADD COLUMN started_seq INTEGER NOT NULL DEFAULT 0');
 
     // Mix friendships - friend relationships
     db.exec(`
@@ -830,6 +981,10 @@ function initializeDatabase() {
         CREATE INDEX IF NOT EXISTS idx_catalog_username ON catalog_submissions(username);
         CREATE INDEX IF NOT EXISTS idx_player_identity_username ON player_identity(username);
         CREATE INDEX IF NOT EXISTS idx_player_identity_display_name ON player_identity(display_name);
+        CREATE INDEX IF NOT EXISTS idx_player_identity_email ON player_identity(email COLLATE NOCASE);
+        CREATE INDEX IF NOT EXISTS idx_player_identity_parent_email ON player_identity(parent_email COLLATE NOCASE);
+        CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_swid ON password_reset_tokens(swid);
+        CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires_at ON password_reset_tokens(expires_at);
         CREATE INDEX IF NOT EXISTS idx_player_sessions_swid ON player_sessions(swid);
         CREATE INDEX IF NOT EXISTS idx_igloo_layouts_username ON igloo_layouts(username);
         CREATE INDEX IF NOT EXISTS idx_decoration_inventory_username ON decoration_inventory(username);
@@ -897,13 +1052,25 @@ function setClaimedWelcomeKit(username, claimed) {
 }
 
 /**
+ * The profile's daysOld: whole days since the player row was created
+ * (created_at is SQLite CURRENT_TIMESTAMP, UTC), with the first day counting
+ * as 1 like the default. profile_days_old only stayed at its starting value,
+ * so it is the fallback when created_at can't be read.
+ */
+function accountDaysOld(player) {
+    const created = Date.parse(`${String(player.created_at).replace(' ', 'T')}Z`);
+    if (!Number.isFinite(created)) return player.profile_days_old;
+    return Math.max(1, Math.floor((Date.now() - created) / 86400000) + 1);
+}
+
+/**
  * Get full player profile
  */
 function getPlayerProfile(username) {
     const player = getOrCreatePlayer(username);
     return {
         colour: savedColour(player.profile_colour),
-        daysOld: player.profile_days_old
+        daysOld: accountDaysOld(player)
     };
 }
 
@@ -955,14 +1122,16 @@ function getPlayerBySwid(swid) {
     return {
         swid: row.swid,
         username: row.username,
-        displayName: displayName
+        displayName: displayName,
+        email: row.email ?? null,
+        parentEmail: row.parent_email ?? null
     };
 }
 
 /**
  * Get player info by display name
  * @param {string} displayName - The player's display name
- * @returns {object|null} { swid, username, displayName } or null if not found
+ * @returns {object|null} { swid, username, displayName, email, parentEmail } or null if not found
  */
 function getPlayerByDisplayName(displayName) {
     // First try exact match on display_name
@@ -985,7 +1154,9 @@ function getPlayerByDisplayName(displayName) {
     return {
         swid: row.swid,
         username: row.username,
-        displayName: resolvedDisplayName
+        displayName: resolvedDisplayName,
+        email: row.email ?? null,
+        parentEmail: row.parent_email ?? null
     };
 }
 
@@ -1117,6 +1288,123 @@ function getPlayerPassword(swid) {
 }
 
 /**
+ * Store or update email and/or parentEmail on player_identity.
+ * Undefined fields are left unchanged; empty strings are stored as null.
+ */
+function setPlayerEmails(swid, emails: { email?: string | null; parentEmail?: string | null }) {
+    const norm = (v: string | null) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
+    if (emails.email !== undefined) {
+        db.prepare('UPDATE player_identity SET email = ? WHERE swid = ?').run(norm(emails.email), swid);
+    }
+    if (emails.parentEmail !== undefined) {
+        db.prepare('UPDATE player_identity SET parent_email = ? WHERE swid = ?').run(norm(emails.parentEmail), swid);
+    }
+}
+
+/**
+ * Look up a player for password recovery by displayName, username, email, or parentEmail.
+ */
+function getPlayerByRecoveryLookup(lookupValue: string) {
+    const q = typeof lookupValue === 'string' ? lookupValue.trim() : '';
+    if (!q) return null;
+    const row =
+        db.prepare('SELECT * FROM player_identity WHERE display_name = ? COLLATE NOCASE').get(q) ||
+        db.prepare('SELECT * FROM player_identity WHERE username = ? COLLATE NOCASE').get(q) ||
+        db.prepare('SELECT * FROM player_identity WHERE email = ? COLLATE NOCASE').get(q) ||
+        db.prepare('SELECT * FROM player_identity WHERE parent_email = ? COLLATE NOCASE').get(q);
+    if (!row) return null;
+    return {
+        swid: row.swid,
+        username: row.username,
+        displayName: row.display_name || row.username,
+        email: row.email ?? null,
+        parentEmail: row.parent_email ?? null
+    };
+}
+
+/**
+ * Create a single-use password reset token for a player.
+ * Replaces any older unused tokens for that SWID. Returns the raw token.
+ */
+function createPasswordResetToken(swid: string, email: string, ttlMinutes = 30) {
+    const rawToken = randomBytes(32).toString('base64url');
+    const tokenHash = hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000).toISOString();
+    db.transaction(() => {
+        db.prepare('DELETE FROM password_reset_tokens WHERE swid = ? AND used_at IS NULL').run(swid);
+        db.prepare(`
+            INSERT INTO password_reset_tokens (token_hash, swid, email, expires_at)
+            VALUES (?, ?, ?, ?)
+        `).run(tokenHash, swid, email, expiresAt);
+    })();
+    return rawToken;
+}
+
+/**
+ * Look up an active (unused, unexpired) password reset token.
+ */
+function getPasswordResetToken(rawToken: string) {
+    if (typeof rawToken !== 'string' || !rawToken) return null;
+    const row = db.prepare(`
+        SELECT t.swid, t.email, t.expires_at, i.username, i.display_name
+        FROM password_reset_tokens t
+        JOIN player_identity i ON i.swid = t.swid
+        WHERE t.token_hash = ? AND t.used_at IS NULL AND datetime(t.expires_at) > datetime('now')
+    `).get(hashToken(rawToken));
+    if (!row) return null;
+    return {
+        swid: row.swid,
+        email: row.email,
+        expiresAt: row.expires_at,
+        username: row.username,
+        displayName: row.display_name || row.username
+    };
+}
+
+/**
+ * Atomically consume a password reset token, update the account password,
+ * and revoke active guest-controller and Mix sessions for that SWID.
+ */
+function consumePasswordResetToken(rawToken: string, newPasswordHash: string): boolean {
+    if (typeof rawToken !== 'string' || !rawToken) return false;
+    const tokenHash = hashToken(rawToken);
+    return db.transaction(() => {
+        const row = db.prepare(`
+            SELECT swid FROM password_reset_tokens
+            WHERE token_hash = ? AND used_at IS NULL AND datetime(expires_at) > datetime('now')
+        `).get(tokenHash);
+        if (!row) return false;
+
+        const marked = db.prepare(`
+            UPDATE password_reset_tokens
+            SET used_at = CURRENT_TIMESTAMP
+            WHERE token_hash = ? AND used_at IS NULL AND datetime(expires_at) > datetime('now')
+        `).run(tokenHash);
+        if (marked.changes === 0) return false;
+
+        db.prepare('UPDATE player_identity SET password_hash = ? WHERE swid = ?').run(newPasswordHash, row.swid);
+        db.prepare('DELETE FROM guest_controller_tokens WHERE swid = ?').run(row.swid);
+        db.prepare('DELETE FROM mix_user_sessions WHERE swid = ?').run(row.swid);
+        db.prepare('DELETE FROM password_reset_tokens WHERE swid = ? AND used_at IS NULL').run(row.swid);
+        return true;
+    })();
+}
+
+/**
+ * Delete expired password reset tokens (and used tokens older than 1 day).
+ */
+function cleanupExpiredPasswordResetTokens() {
+    const result = db.prepare(`
+        DELETE FROM password_reset_tokens
+        WHERE datetime(expires_at) <= datetime('now')
+           OR (used_at IS NOT NULL AND datetime(used_at, '+1 day') <= datetime('now'))
+    `).run();
+    if (result.changes > 0) {
+        console.log(`[DATABASE] Cleaned up ${result.changes} expired password reset tokens`);
+    }
+}
+
+/**
  * Register or update a player session
  * @param {string} swid - The player's SWID
  * @param {number} sessionId - The session ID
@@ -1124,10 +1412,17 @@ function getPlayerPassword(swid) {
  */
 // last_activity is SQLite CURRENT_TIMESTAMP text ("YYYY-MM-DD HH:MM:SS",
 // UTC), so it's compared with datetime(), never with a JS ISO string. It's
-// only written when a room is joined; the game server deletes the row when
-// the connection closes (/api/internal/session-ended), so the window is
-// only a backstop for a game server that died without reporting.
-const SESSION_ONLINE_WINDOW = '-12 hours';
+// written when a room is joined and refreshed by the game server's heartbeat
+// (/api/internal/sessions-alive, every 10 minutes by default) while the
+// connection lasts; the row is deleted when it closes
+// (/api/internal/session-ended). The window only catches a close that never
+// arrived (a WebAPI restart, a timeout, a crashed game server): it used to be
+// 12 hours, which kept such ghosts in the population bars for half a day.
+// Three missed heartbeats; SESSION_ONLINE_MINUTES changes it (raise it if
+// the game server's heartbeat is slowed or turned off).
+const SESSION_ONLINE_MINUTES = /^\d+$/.test(process.env.SESSION_ONLINE_MINUTES ?? '') && Number(process.env.SESSION_ONLINE_MINUTES) > 0
+    ? Number(process.env.SESSION_ONLINE_MINUTES) : 30;
+const SESSION_ONLINE_WINDOW = `-${SESSION_ONLINE_MINUTES} minutes`;
 
 // A join counts as online once the game server reports its login
 // (confirmSession). Until then it counts for a short grace period, so a
@@ -1249,9 +1544,9 @@ function getActiveSessionBySwid(swid) {
 function updateSessionLocation(sessionId, worldName, roomName) {
     db.prepare(`
         UPDATE player_sessions 
-        SET room_name = ?, last_activity = CURRENT_TIMESTAMP
+        SET world = COALESCE(?, world), room_name = ?, last_activity = CURRENT_TIMESTAMP
         WHERE session_id = ?
-    `).run(roomName, sessionId);
+    `).run(worldName ?? null, roomName, sessionId);
 }
 
 /**
@@ -1261,14 +1556,12 @@ function updateSessionLocation(sessionId, worldName, roomName) {
  * @returns {object[]} Array of room populations
  */
 function getRoomPopulationsForWorld(worldName, roomNames) {
-    
-    // Get counts for each room
     const populations = [];
     for (const roomName of roomNames) {
         const row = db.prepare(`
-            SELECT COUNT(*) as count FROM player_sessions 
-            WHERE room_name = ? AND ${ONLINE_SQL}
-        `).get(roomName, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
+            SELECT COUNT(DISTINCT swid) AS count FROM player_sessions 
+            WHERE COALESCE(world, ?) = ? AND room_name = ? AND ${ONLINE_SQL}
+        `).get(DEFAULT_WORLD, worldName, roomName, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
         
         populations.push({
             roomName: roomName,
@@ -1286,20 +1579,17 @@ function getRoomPopulationsForWorld(worldName, roomNames) {
  * @returns {object[]} Array of world populations
  */
 function getRoomPopulationAcrossWorlds(roomName, worldNames) {
-    
-    // Currently we track by room name, not world - for now return zero population for each world
-    // In a full implementation, we'd store world info in the session
-    const row = db.prepare(`
-        SELECT COUNT(*) as count FROM player_sessions 
+    const rows = db.prepare(`
+        SELECT COALESCE(world, ?) AS world, COUNT(DISTINCT swid) AS count
+        FROM player_sessions 
         WHERE room_name = ? AND ${ONLINE_SQL}
-    `).get(roomName, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
+        GROUP BY COALESCE(world, ?)
+    `).all(DEFAULT_WORLD, roomName, SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, DEFAULT_WORLD);
     
-    const totalCount = row?.count || 0;
-    
-    // Distribute evenly across worlds (simplified approach)
+    const byWorld = new Map(rows.map(r => [r.world, r.count]));
     return worldNames.map(world => ({
         worldName: world,
-        count: Math.floor(totalCount / worldNames.length)
+        count: byWorld.get(world) ?? 0
     }));
 }
 
@@ -1334,16 +1624,16 @@ function getActiveSessionsByRoom(clientVersion = null) {
 /**
  * Players online per world and room, for the caller's client version (rooms
  * are split by version). Players in igloos have the world "Igloo". Sessions
- * from before worlds were stored have no world; they were all in Alpine.
+ * from before worlds were stored have no world; they count as the default one.
  * @returns {{world: string, room: string, count: number}[]}
  */
 function getActiveSessionsByWorldAndRoom(clientVersion) {
     const rows = db.prepare(`
-        SELECT world, room_name AS room, COUNT(*) AS count FROM player_sessions
+        SELECT world, room_name AS room, COUNT(DISTINCT swid) AS count FROM player_sessions
         WHERE ${ONLINE_SQL} AND room_name IS NOT NULL AND COALESCE(client_version, ?) = ?
         GROUP BY world, room_name
     `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
-    return rows.map(row => ({ world: row.world || 'Alpine', room: row.room, count: row.count }));
+    return rows.map(row => ({ world: row.world || DEFAULT_WORLD, room: row.room, count: row.count }));
 }
 
 /**
@@ -1422,6 +1712,17 @@ function getPlayerAssets(username) {
     const equipmentTemplates = db.prepare('SELECT template_id FROM owned_equipment_templates WHERE username = ?').all(username).map(r => r.template_id);
     const durables = db.prepare('SELECT durable_id FROM owned_durables WHERE username = ?').all(username).map(r => r.durable_id);
     const tubes = db.prepare('SELECT tube_id FROM owned_tubes WHERE username = ?').all(username).map(r => r.tube_id);
+    const musicTracks = db.prepare('SELECT track_id FROM owned_music_tracks WHERE username = ?').all(username).map(r => r.track_id);
+    const decorationPurchaseRights = db.prepare('SELECT right_id FROM owned_decoration_purchase_rights WHERE username = ?').all(username).map(r => r.right_id);
+    const structurePurchaseRights = db.prepare('SELECT right_id FROM owned_structure_purchase_rights WHERE username = ?').all(username).map(r => r.right_id);
+    const assetLists = {};
+    for (const row of db.prepare('SELECT list_name, items_json FROM player_asset_lists WHERE username = ?').all(username)) {
+        try {
+            const items = JSON.parse(row.items_json);
+            if (Array.isArray(items)) assetLists[row.list_name] = items;
+        } catch {
+        }
+    }
 
     return {
         coins: assetsRow?.coins || 1000,
@@ -1433,13 +1734,13 @@ function getPlayerAssets(username) {
         emotePacks: emotePacks,
         sizzleClips: sizzleClips,
         equipmentTemplates: equipmentTemplates,
-        lots: [],
-        decorations: [],
-        structures: [],
-        musicTracks: [],
-        lighting: [],
+        lots: assetLists.lots ?? [],
+        decorations: decorationPurchaseRights,
+        structures: structurePurchaseRights,
+        musicTracks: musicTracks,
+        lighting: assetLists.lighting ?? [],
         durables: durables,
-        partySupplies: [],
+        partySupplies: assetLists.partySupplies ?? [],
         tubes: tubes,
         savedOutfitSlots: assetsRow?.saved_outfit_slots || 0
     };
@@ -1471,6 +1772,67 @@ function getPlayerCoins(username) {
     return row?.coins ?? 1000;
 }
 
+function getSavedOutfits(username) {
+    return db.prepare('SELECT outfit_slot, parts, colour FROM saved_outfits WHERE username = ? ORDER BY outfit_slot').all(username)
+        .map(row => ({ outfitSlot: row.outfit_slot, parts: JSON.parse(row.parts), colour: row.colour ?? 0, hasColour: row.colour !== null && row.colour !== undefined }));
+}
+
+function saveSavedOutfit(username, outfitSlot, parts, colour = null) {
+    const ids = (Array.isArray(parts) ? parts : []).map(Number).filter(n => Number.isFinite(n));
+    const colourId = Number.isSafeInteger(colour) ? colour : null;
+    db.prepare('INSERT INTO saved_outfits (username, outfit_slot, parts, colour) VALUES (?, ?, ?, ?) ON CONFLICT(username, outfit_slot) DO UPDATE SET parts = excluded.parts, colour = excluded.colour')
+        .run(username, Number(outfitSlot), JSON.stringify(ids), colourId);
+}
+
+function deleteSavedOutfit(username, outfitSlot) {
+    db.prepare('DELETE FROM saved_outfits WHERE username = ? AND outfit_slot = ?').run(username, Number(outfitSlot));
+}
+
+function getCFCContribution(username) {
+    const row = db.prepare('SELECT coins FROM cfc_donations WHERE username = ?').get(username);
+    return row?.coins ?? 0;
+}
+
+function addCFCContribution(username, coins) {
+    return db.transaction(() => {
+        db.prepare('INSERT INTO cfc_donations (username, coins) VALUES (?, ?) ON CONFLICT(username) DO UPDATE SET coins = coins + excluded.coins').run(username, coins);
+        db.prepare("INSERT INTO cfc_donation_log (kind, username, coins, total_after) VALUES ('donation', ?, ?, ?)").run(username, coins, getCFCTotal());
+        return getCFCContribution(username);
+    })();
+}
+
+function getCFCTotal() {
+    const row = db.prepare('SELECT COALESCE(SUM(coins), 0) AS total FROM cfc_donations').get();
+    return row?.total ?? 0;
+}
+
+function clearCFCDonations(by = 'server') {
+    return db.transaction(() => {
+        const total = getCFCTotal();
+        db.prepare('DELETE FROM cfc_donations').run();
+        db.prepare("INSERT INTO cfc_donation_log (kind, username, coins, total_after) VALUES ('reset', ?, ?, 0)").run(String(by), total);
+        return total;
+    })();
+}
+
+function getCFCSummary() {
+    const row = db.prepare('SELECT COALESCE(SUM(coins), 0) AS total, COUNT(*) AS donors FROM cfc_donations WHERE coins > 0').get();
+    const reset = db.prepare("SELECT username, coins, at FROM cfc_donation_log WHERE kind = 'reset' ORDER BY id DESC LIMIT 1").get();
+    const top = db.prepare(`SELECT d.username, d.coins, i.swid, i.display_name AS displayName FROM cfc_donations d
+        LEFT JOIN player_identity i ON i.username = d.username WHERE d.coins > 0 ORDER BY d.coins DESC, d.username LIMIT 10`).all();
+    return { total: row?.total ?? 0, donors: row?.donors ?? 0, lastReset: reset ?? null, top };
+}
+
+function getCFCLog(page = 0, pageSize = 50, username = null) {
+    const where = username ? 'WHERE l.username = ?' : '';
+    const args = username ? [username] : [];
+    const count = db.prepare(`SELECT COUNT(*) AS n FROM cfc_donation_log l ${where}`).get(...args)?.n ?? 0;
+    const rows = db.prepare(`SELECT l.id, l.kind, l.username, l.coins, l.total_after AS totalAfter, l.at, i.swid, i.display_name AS displayName
+        FROM cfc_donation_log l LEFT JOIN player_identity i ON i.username = l.username ${where}
+        ORDER BY l.id DESC LIMIT ? OFFSET ?`).all(...args, pageSize, page * pageSize);
+    return { count, rows };
+}
+
 // ========== MASCOT XP OPERATIONS ==========
 
 /**
@@ -1493,6 +1855,38 @@ function setMascotXP(username, mascotName, xpAmount) {
         INSERT INTO mascot_xp (username, mascot_name, xp_amount) VALUES (?, ?, ?)
         ON CONFLICT(username, mascot_name) DO UPDATE SET xp_amount = excluded.xp_amount
     `).run(username, mascotName, xpAmount);
+    grantProgressionEquipment(username);
+}
+
+function getProgressionLevel(username) {
+    const mascotXP = getMascotXP(username);
+    let level = 0;
+    for (const mascot of config.progressionMascots) {
+        const maxLevel = (config.mascotXPThresholds[mascot]?.length ?? 1) - 1;
+        level += Math.min(Math.floor((mascotXP[mascot] || 0) / 1_000_000), maxLevel);
+    }
+    return level;
+}
+
+function grantProgressionEquipment(username) {
+    getOrCreatePlayer(username);
+    const level = getProgressionLevel(username);
+    return inTransaction(() => {
+        const granted = [];
+        for (const unlock of config.progressionUnlockEquipment) {
+            if (unlock.Level > level) continue;
+            const claimed = db.prepare('INSERT OR IGNORE INTO progression_equipment_grants (username, level) VALUES (?, ?)').run(username, unlock.Level);
+            if (claimed.changes !== 1) continue;
+            const owned = new Set(getEquipment(username).map(e => e.definitionId));
+            for (const item of unlock.equipmentInstances) {
+                addEquipmentTemplate(username, item.definitionId);
+                if (owned.has(item.definitionId)) continue;
+                granted.push(addEquipmentInstance(username, item.definitionId, item.parts || []));
+                owned.add(item.definitionId);
+            }
+        }
+        return granted;
+    });
 }
 
 /**
@@ -1523,6 +1917,10 @@ function addEmotePack(username, emotePackId) {
     db.prepare('INSERT OR IGNORE INTO owned_emote_packs (username, emote_pack_id) VALUES (?, ?)').run(username, String(emotePackId));
 }
 
+function hasEmotePack(username, emotePackId) {
+    return !!db.prepare('SELECT 1 FROM owned_emote_packs WHERE username = ? AND emote_pack_id = ?').get(username, String(emotePackId));
+}
+
 function addColourPack(username, colourPackId) {
     getOrCreatePlayer(username);
     db.prepare('INSERT OR IGNORE INTO owned_colour_packs (username, colour_pack_id) VALUES (?, ?)').run(username, colourPackId);
@@ -1546,6 +1944,21 @@ function addSizzleClip(username, sizzleClipId) {
 function addTube(username, tubeId) {
     getOrCreatePlayer(username);
     db.prepare('INSERT OR IGNORE INTO owned_tubes (username, tube_id) VALUES (?, ?)').run(username, tubeId);
+}
+
+function addMusicTrack(username, trackId) {
+    getOrCreatePlayer(username);
+    db.prepare('INSERT OR IGNORE INTO owned_music_tracks (username, track_id) VALUES (?, ?)').run(username, trackId);
+}
+
+function addDecorationPurchaseRight(username, rightId) {
+    getOrCreatePlayer(username);
+    db.prepare('INSERT OR IGNORE INTO owned_decoration_purchase_rights (username, right_id) VALUES (?, ?)').run(username, rightId);
+}
+
+function addStructurePurchaseRight(username, rightId) {
+    getOrCreatePlayer(username);
+    db.prepare('INSERT OR IGNORE INTO owned_structure_purchase_rights (username, right_id) VALUES (?, ?)').run(username, rightId);
 }
 
 function setEquippedTube(username, tubeId) {
@@ -1982,7 +2395,15 @@ function setRoomCollectedAt(username, room, path, at) {
         ON CONFLICT(username, room, path) DO UPDATE SET collected_at = excluded.collected_at
     `).run(username, room, path, at);
 }
-
+// Everything this player has collected in a room: { path: collected_at }.
+// The client hides each one until its respawn time (CollectibleController).
+function getRoomCollected(username, room) {
+    const out = {};
+    for (const row of db.prepare('SELECT path, collected_at FROM room_collectibles WHERE username = ? AND room = ?').all(username, room)) {
+        out[row.path] = row.collected_at;
+    }
+    return out;
+}
 // ========== CLAIMED REWARDS OPERATIONS ==========
 
 /**
@@ -2131,6 +2552,29 @@ function addCatalogSubmission(username, submission) {
     );
 }
 
+/**
+ * Record a purchase and bump the item's sold counter
+ */
+function recordCatalogPurchase(username, clothingCatalogItemId, equipmentId) {
+    getOrCreatePlayer(username);
+    db.prepare(`
+        INSERT OR REPLACE INTO catalog_purchases (username, clothing_catalog_item_id, equipment_id, date_purchased)
+        VALUES (?, ?, ?, ?)
+    `).run(username, clothingCatalogItemId, equipmentId, Date.now());
+    db.prepare('UPDATE catalog_submissions SET number_sold = number_sold + 1 WHERE clothing_catalog_item_id = ?')
+        .run(clothingCatalogItemId);
+}
+
+/**
+ * Map of clothingCatalogItemId -> buyer's equipmentId for one player
+ */
+function getCatalogPurchases(username) {
+    const rows = db.prepare('SELECT clothing_catalog_item_id, equipment_id FROM catalog_purchases WHERE username = ?').all(username);
+    const map = {};
+    rows.forEach(r => { map[r.clothing_catalog_item_id] = r.equipment_id; });
+    return map;
+}
+
 // ========== CONSUMABLE INVENTORY OPERATIONS ==========
 
 /**
@@ -2187,7 +2631,7 @@ function getIglooData(username) {
     if (!row) {
         // Return default igloo data
         return {
-            visibility: 1,
+            visibility: 2,
             activeLayoutId: null,
             activeLayout: null,
             maxIglooLayouts: 3
@@ -2222,7 +2666,7 @@ function saveIglooData(username, iglooData) {
             max_igloo_layouts = excluded.max_igloo_layouts
     `).run(
         username,
-        iglooData.visibility !== undefined ? iglooData.visibility : 1,
+        iglooData.visibility !== undefined ? iglooData.visibility : 2,
         iglooData.activeLayoutId || null,
         iglooData.maxIglooLayouts || 3
     );
@@ -2324,18 +2768,31 @@ function deleteIglooLayout(username, layoutId) {
  */
 function getDecorationInventory(username) {
     getOrCreatePlayer(username);
-    const rows = db.prepare('SELECT * FROM decoration_inventory WHERE username = ?').all(username);
+    const rows = db.prepare('SELECT * FROM decoration_inventory WHERE username = ? ORDER BY id').all(username);
     
-    return {
-        items: rows.map(row => ({
-            decorationId: {
-                definitionId: row.definition_id,
-                type: row.type,
-                customId: row.custom_id
-            },
-            count: row.count
-        }))
-    };
+    // One item per decoration. A plain decoration's custom_id is NULL, and
+    // SQLite's UNIQUE treats NULLs as different, so addDecoration used to add
+    // a row per purchase instead of raising the count. The client builds a
+    // Dictionary from this list (DecorationInventoryService), and a repeated
+    // decoration threw there and lost the whole inventory.
+    const byKey = new Map();
+    for (const row of rows) {
+        const key = `${row.definition_id}:${row.type}:${row.custom_id ?? ''}`;
+        const item = byKey.get(key);
+        if (item) {
+            item.count += row.count;
+        } else {
+            byKey.set(key, {
+                decorationId: {
+                    definitionId: row.definition_id,
+                    type: row.type,
+                    customId: row.custom_id
+                },
+                count: row.count
+            });
+        }
+    }
+    return { items: [...byKey.values()] };
 }
 
 /**
@@ -2346,18 +2803,17 @@ function addDecoration(username, decorationId, count = 1) {
     
     const customId = decorationId.customId !== null && decorationId.customId !== undefined ? decorationId.customId : null;
     
-    db.prepare(`
-        INSERT INTO decoration_inventory (username, definition_id, type, custom_id, count)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(username, definition_id, type, custom_id) DO UPDATE SET count = count + ?
-    `).run(
-        username,
-        decorationId.definitionId,
-        decorationId.type,
-        customId,
-        count,
-        count
-    );
+    // ON CONFLICT never fires for a NULL custom_id (NULLs aren't equal under
+    // UNIQUE), so match with IS, and fold any rows that piled up that way
+    // back into one.
+    db.transaction(() => {
+        const match = 'username = ? AND definition_id = ? AND type = ? AND custom_id IS ?';
+        const args = [username, decorationId.definitionId, decorationId.type, customId];
+        const have = db.prepare(`SELECT COALESCE(SUM(count), 0) AS total FROM decoration_inventory WHERE ${match}`).get(...args).total;
+        db.prepare(`DELETE FROM decoration_inventory WHERE ${match}`).run(...args);
+        db.prepare('INSERT INTO decoration_inventory (username, definition_id, type, custom_id, count) VALUES (?, ?, ?, ?, ?)')
+            .run(username, decorationId.definitionId, decorationId.type, customId, have + count);
+    })();
 }
 
 /**
@@ -2394,7 +2850,7 @@ function getFriendsIgloos(username, language) {
  */
 function getIglooPopulations(clientVersion = null) {
     const rows = db.prepare(`
-        SELECT instance_id, COUNT(*) AS count FROM player_sessions
+        SELECT instance_id, COUNT(DISTINCT swid) AS count FROM player_sessions
         WHERE world = 'Igloo' AND instance_id != '' AND ${ONLINE_SQL}
           AND (? IS NULL OR COALESCE(client_version, ?) = ?)
         GROUP BY instance_id
@@ -2403,21 +2859,26 @@ function getIglooPopulations(clientVersion = null) {
 }
 
 /**
- * Public igloos with someone inside, busiest first.
+ * Public igloos, busiest first; then the empty ones, most recently decorated
+ * first, so the list isn't empty whenever nobody happens to be in an igloo.
+ * @param {string} exceptSwid - The player asking, whose own igloo is left out
  * @returns {{ swid: string, username: string, displayName: string, count: number }[]}
  */
-function getPopularIgloos(clientVersion = null, limit = 50) {
+function getPopularIgloos(clientVersion = null, exceptSwid = '', limit = 50) {
     return db.prepare(`
-        SELECT i.swid AS swid, i.username AS username, i.display_name AS displayName, COUNT(*) AS count
-        FROM player_sessions s
-        JOIN player_identity i ON i.swid = s.instance_id
-        JOIN igloo_data d ON d.username = i.username
-        WHERE s.world = 'Igloo' AND d.visibility = 2 AND ${ONLINE_SQL.replaceAll('last_activity', 's.last_activity').replaceAll('confirmed', 's.confirmed').replaceAll('created_at', 's.created_at')}
-          AND (? IS NULL OR COALESCE(s.client_version, ?) = ?)
-        GROUP BY i.swid
-        ORDER BY count DESC, i.username
+        SELECT i.swid AS swid, i.username AS username, i.display_name AS displayName,
+            (SELECT COUNT(*) FROM player_sessions s
+             WHERE s.world = 'Igloo' AND s.instance_id = i.swid
+               AND ${ONLINE_SQL.replaceAll('last_activity', 's.last_activity').replaceAll('confirmed', 's.confirmed').replaceAll('created_at', 's.created_at')}
+               AND (? IS NULL OR COALESCE(s.client_version, ?) = ?)) AS count,
+            COALESCE(l.last_modified_date, 0) AS modified
+        FROM player_identity i
+        LEFT JOIN igloo_data d ON d.username = i.username
+        LEFT JOIN igloo_layouts l ON l.layout_id = d.active_layout_id AND l.username = i.username
+        WHERE COALESCE(d.visibility, 2) = 2 AND i.swid != ?
+        ORDER BY count DESC, modified DESC, i.username
         LIMIT ?
-    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, clientVersion, config.content.clientVersion, clientVersion, limit);
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, clientVersion, config.content.clientVersion, clientVersion, exceptSwid, limit);
 }
 
 // ========== REFERRAL OPERATIONS ==========
@@ -2543,13 +3004,41 @@ function hashToken(token) {
  * @param {string} swid - The player's SWID
  * @param {number} ttlSeconds - Time to live in seconds
  */
-function storeGuestToken(token, tokenType, swid, ttlSeconds) {
+function storeGuestToken(token, tokenType, swid, ttlSeconds, pairId = null) {
     token = hashToken(token);
     const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
     db.prepare(`
-        INSERT INTO guest_controller_tokens (token, token_type, swid, expires_at)
-        VALUES (?, ?, ?, ?)
-    `).run(token, tokenType, swid, expiresAt);
+        INSERT INTO guest_controller_tokens (token, token_type, swid, expires_at, pair_id)
+        VALUES (?, ?, ?, ?, ?)
+    `).run(token, tokenType, swid, expiresAt, pairId);
+}
+
+/**
+ * Store the access and refresh token issued together (by a login, register
+ * or refresh). They share a pair id so a refresh can revoke exactly that
+ * pair, leaving the account's other logins (other apps) signed in.
+ */
+function storeGuestTokenPair(token, swid) {
+    const pairId = randomBytes(16).toString('hex');
+    db.transaction(() => {
+        storeGuestToken(token.access_token, 'access', swid, token.ttl, pairId);
+        storeGuestToken(token.refresh_token, 'refresh', swid, token.refresh_ttl, pairId);
+    })();
+}
+
+/**
+ * Revoke a refresh token and the access token issued with it.
+ * @param {string} refreshToken - The refresh token (plain)
+ */
+function deleteGuestTokenPair(refreshToken) {
+    const hashed = hashToken(refreshToken);
+    db.transaction(() => {
+        const row = db.prepare("SELECT pair_id FROM guest_controller_tokens WHERE token = ? AND token_type = 'refresh'").get(hashed);
+        if (row?.pair_id) {
+            db.prepare('DELETE FROM guest_controller_tokens WHERE pair_id = ?').run(row.pair_id);
+        }
+        db.prepare('DELETE FROM guest_controller_tokens WHERE token = ?').run(hashed);
+    })();
 }
 
 /**
@@ -2667,23 +3156,45 @@ function cleanupExpiredApiKeys() {
 
 // ========== MIX API OPERATIONS ==========
 
+// At most two Mix sessions per account: one for Club Penguin Island and one
+// for the Mix app. A new session replaces the same app's previous one; past
+// the cap, the least recently started session is dropped.
+const MAX_MIX_SESSIONS_PER_SWID = 2;
+
 /**
  * Store a Mix user session
  * @param {string} swid - The player's SWID
  * @param {number} sessionId - The session ID
  * @param {string} hashedUserId - The hashed user ID
  * @param {Buffer} symmetricKey - The symmetric key
+ * @param {string|null} clientToken - The app's X-Mix-ClientToken header
  */
-function storeMixSession(swid, sessionId, hashedUserId, symmetricKey) {
-    db.prepare(`
-        INSERT INTO mix_user_sessions (swid, session_id, hashed_user_id, symmetric_key)
-        VALUES (?, ?, ?, ?)
-        ON CONFLICT(swid) DO UPDATE SET 
-            session_id = ?,
-            hashed_user_id = ?,
-            symmetric_key = ?,
-            last_activity = CURRENT_TIMESTAMP
-    `).run(swid, sessionId, hashedUserId, symmetricKey, sessionId, hashedUserId, symmetricKey);
+function storeMixSession(swid, sessionId, hashedUserId, symmetricKey, clientToken = null) {
+    const clientKey = clientToken ? createHash('sha256').update(String(clientToken)).digest('hex').slice(0, 16) : null;
+    db.transaction(() => {
+        if (clientKey) {
+            db.prepare('DELETE FROM mix_user_sessions WHERE swid = ? AND client_key = ? AND session_id != ?').run(swid, clientKey, sessionId);
+        }
+        const seq = db.prepare('SELECT COALESCE(MAX(started_seq), 0) + 1 AS n FROM mix_user_sessions').get().n;
+        db.prepare(`
+            INSERT INTO mix_user_sessions (session_id, swid, hashed_user_id, symmetric_key, client_key, started_seq)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(session_id) DO UPDATE SET
+                swid = excluded.swid,
+                hashed_user_id = excluded.hashed_user_id,
+                symmetric_key = excluded.symmetric_key,
+                client_key = excluded.client_key,
+                started_seq = excluded.started_seq,
+                last_activity = CURRENT_TIMESTAMP
+        `).run(sessionId, swid, hashedUserId, symmetricKey, clientKey, seq);
+        db.prepare(`
+            DELETE FROM mix_user_sessions
+            WHERE swid = ? AND session_id NOT IN (
+                SELECT session_id FROM mix_user_sessions WHERE swid = ?
+                ORDER BY started_seq DESC LIMIT ?
+            )
+        `).run(swid, swid, MAX_MIX_SESSIONS_PER_SWID);
+    })();
 }
 
 /**
@@ -2692,7 +3203,7 @@ function storeMixSession(swid, sessionId, hashedUserId, symmetricKey) {
  * @returns {object|null} { sessionId, hashedUserId, symmetricKey } or null
  */
 function getMixSession(swid) {
-    const row = db.prepare('SELECT * FROM mix_user_sessions WHERE swid = ?').get(swid);
+    const row = db.prepare('SELECT * FROM mix_user_sessions WHERE swid = ? ORDER BY started_seq DESC LIMIT 1').get(swid);
     if (!row) return null;
     
     return {
@@ -2725,6 +3236,22 @@ function getMixSessionById(sessionId) {
  */
 function deleteMixSession(swid) {
     db.prepare('DELETE FROM mix_user_sessions WHERE swid = ?').run(swid);
+}
+
+/**
+ * Delete one Mix session, leaving the account's other sessions alone
+ * @param {number} sessionId - The session ID
+ */
+function deleteMixSessionById(sessionId) {
+    db.prepare('DELETE FROM mix_user_sessions WHERE session_id = ?').run(sessionId);
+}
+
+/**
+ * Number of Mix sessions an account has open
+ * @param {string} swid - The player's SWID
+ */
+function countMixSessions(swid) {
+    return db.prepare('SELECT COUNT(*) AS n FROM mix_user_sessions WHERE swid = ?').get(swid).n;
 }
 
 /**
@@ -2999,7 +3526,7 @@ function getFullPlayerData(username) {
         outfit: { parts: getOutfit(username) },
         profile: {
             colour: savedColour(player.profile_colour),
-            daysOld: player.profile_days_old
+            daysOld: accountDaysOld(player)
         },
         mascotXP: getMascotXP(username),
         assets: getPlayerAssets(username),
@@ -3062,6 +3589,7 @@ export {
     
     // Player operations
     getOrCreatePlayer,
+    getProgressionLevel,
     updatePlayerProfile,
     setClaimedWelcomeKit,
     getPlayerProfile,
@@ -3078,6 +3606,12 @@ export {
     isDisplayNameTaken,
     setPlayerPassword,
     getPlayerPassword,
+    setPlayerEmails,
+    getPlayerByRecoveryLookup,
+    createPasswordResetToken,
+    getPasswordResetToken,
+    consumePasswordResetToken,
+    cleanupExpiredPasswordResetTokens,
     registerPlayerSession,
     getOnlinePlayerSwids,
     cleanupExpiredSessions,
@@ -3102,11 +3636,22 @@ export {
     updatePlayerCoins,
     addPlayerCoins,
     getPlayerCoins,
+    getSavedOutfits,
+    saveSavedOutfit,
+    deleteSavedOutfit,
+    getCFCContribution,
+    addCFCContribution,
+    getCFCTotal,
+    clearCFCDonations,
+    getCFCSummary,
+    getCFCLog,
+    hasEmotePack,
     
     // Mascot XP
     getMascotXP,
     setMascotXP,
     addMascotXP,
+    grantProgressionEquipment,
     
     // Owned items
     addEquipmentTemplate,
@@ -3117,6 +3662,9 @@ export {
     addFabric,
     addSizzleClip,
     addTube,
+    addMusicTrack,
+    addDecorationPurchaseRight,
+    addStructurePurchaseRight,
     setEquippedTube,
     getEquippedTube,
     addCollectibleCurrency,
@@ -3179,6 +3727,8 @@ export {
     getCatalogSubmissions,
     getPlayerCatalogSubmissions,
     addCatalogSubmission,
+    recordCatalogPurchase,
+    getCatalogPurchases,
     
     // Consumables
     getConsumableInventory,
@@ -3213,6 +3763,8 @@ export {
     
     // Guest controller tokens
     storeGuestToken,
+    storeGuestTokenPair,
+    deleteGuestTokenPair,
     getGuestToken,
     deleteGuestToken,
     deleteGuestTokensBySwid,
@@ -3228,6 +3780,8 @@ export {
     getMixSession,
     getMixSessionById,
     deleteMixSession,
+    deleteMixSessionById,
+    countMixSessions,
     updateMixSessionActivity,
     getMixFriendships,
     getMixAvatar,

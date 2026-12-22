@@ -1,10 +1,12 @@
 import { SFSObjectWriter, encodePacket, type SFSObjectData } from "../sfs-wire.ts";
-import { getUtfString, fitsBytes } from "../wire-helpers.ts";
+import { getUtfString, getInteger, fitsBytes } from "../wire-helpers.ts";
+import { getByRoomExcluding } from "../session-registry.ts";
 import { grantReward, grantQuestObjective, type RewardGrant } from "../webapi-client.ts";
 import type { HandlerContext } from "./context.ts";
 import { withAccount } from "../account.ts";
 import { sendRewardPush } from "../reward-push.ts";
 import { logSafe } from "../log-safe.ts";
+import { signResponse } from "../signed-response.ts";
 
 // "reward.broadcast" - client -> server only. `reward` = JSON
 // SignedResponse<RewardedUserCollectionJsonHelper>. The client has no
@@ -12,6 +14,23 @@ import { logSafe } from "../log-safe.ts";
 export function handleRewardBroadcast(innerParams: SFSObjectData, ctx: HandlerContext): void {
   const rewardJson = getUtfString(innerParams, "reward");
   console.log(`[${new Date().toISOString()}] ${ctx.peer} - reward.broadcast received (reward=${logSafe(rewardJson ?? "(none)")}), not echoing back (unconfirmed)`);
+}
+
+// "reward.levelup" - the client reports its own level-up with "level". It is
+// relayed to the rest of the room with "senderId", which plays the remote
+// level-up particles (RemotePlayerRewardManager). The sender plays its own.
+export function handleLevelUp(innerParams: SFSObjectData, ctx: HandlerContext): void {
+  const level = getInteger(innerParams, "level");
+  if (level === undefined || level < 1 || level > 0x7fffffff) return;
+  const packet = encodePacket(
+    1,
+    13,
+    new SFSObjectWriter()
+      .putUtfString("c", "reward.levelup")
+      .putSFSObject("p", new SFSObjectWriter().putInt("level", level).putInt("senderId", ctx.session.userId))
+  );
+  for (const entry of getByRoomExcluding(ctx.session.roomName, ctx.session.userId)) entry.send(packet);
+  console.log(`[${new Date().toISOString()}] ${ctx.peer} - reward.levelup relayed (level=${level})`);
 }
 
 // "quest.set" - ack with an empty "p" object. The client ignores the
@@ -57,12 +76,7 @@ export function handleQuestCompleteObjective(innerParams: SFSObjectData, ctx: Ha
   const objectiveName = isObjectiveName(sent) ? sent : undefined;
   const list = ctx.session.completedObjectives;
   if (objectiveName && !list.includes(objectiveName) && list.length < MAX_OBJECTIVES) list.push(objectiveName);
-  const payload = {
-    goodUntil: 0,
-    signature: "",
-    swid: "",
-    data: ctx.session.completedObjectives,
-  };
+  const payload = signResponse("quest-objectives", ctx.session.swid ?? "", ctx.session.completedObjectives);
   // Same nested-"p" requirement as reward.add.
   const responseParams2 = new SFSObjectWriter()
     .putUtfString("c", "quest.s_obj")
@@ -96,20 +110,15 @@ export function sendStarterRewards(ctx: HandlerContext): void {
   const { session } = ctx;
   if (session.starterRewardsSent || !session.playerSessionId) return;
   session.starterRewardsSent = true;
-  const rewardPayload = {
-    goodUntil: 0,
-    signature: "",
-    swid: "",
-    data: {
-      source: 0,
-      sourceId: "",
-      rewards: {
-        [session.playerSessionId]: {
-          durables: [15, 86],
-        },
+  const rewardPayload = signResponse("reward", session.swid ?? "", {
+    source: 0,
+    sourceId: "",
+    rewards: {
+      [session.playerSessionId]: {
+        durables: [15, 86],
       },
     },
-  };
+  });
   const rewardParams = new SFSObjectWriter()
     .putUtfString("c", "reward.add")
     .putSFSObject("p", new SFSObjectWriter().putUtfString("reward", JSON.stringify(rewardPayload)));

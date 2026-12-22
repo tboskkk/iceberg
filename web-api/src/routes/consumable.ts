@@ -12,21 +12,11 @@
 
 import express from "express";
 import { consumableCost } from "../utils/prices.ts";
+import { countConsumablePurchase } from "./task.ts";
 const router = express.Router();
 import * as db from "../database.ts";
+import { signedResponse } from "../utils/response.ts";
 import { signConsumable, checkConsumable, claimConsumable, claimsFrom } from "../utils/consumableSignature.ts";
-
-/**
- * Wrap response in SignedResponse format
- */
-function signedResponse(data, swid) {
-    return {
-        goodUntil: Date.now() + 3600000,
-        swid: swid || '',
-        data: data,
-        signature: 'server_signature'
-    };
-}
 
 /**
  * GET /consumable/v1
@@ -126,7 +116,7 @@ function purchaseConsumable(req, res) {
     db.addConsumable(username, type, count);
     
     console.log(`[CONSUMABLE] ${username} spent ${totalCost} coins on ${count}x ${type}`);
-    
+    countConsumablePurchase(username, type);
     const inventory = db.getConsumableInventory(username);
     
     // Response: PurchaseConsumableResponse

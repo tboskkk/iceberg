@@ -26,7 +26,8 @@ const confirmAndPost = async (path: string, fields: Record<string, string | stri
   const first = await s.post(path, email, fields);
   const confirmPage = await first.text();
   const rev = confirmPage.match(/name="rev" value="([^"]*)"/)?.[1] ?? "";
-  const second = await s.post(path, email, { ...fields, rev, confirm: "1" });
+  let second = await s.post(path, email, { ...fields, rev, confirm: "1" });
+  if (second.status === 303) second = await s.get(second.headers.get("location")!, email);
   return { first, confirmPage, second, text: await second.text() };
 };
 const lastAudit = (action: string) => queryAudit(store, { action, limit: 1 })[0];
@@ -36,6 +37,7 @@ try {
   await createPlayer(api.base, api.dbPath, "{dave}", "Dave");
   await createPlayer(api.base, api.dbPath, "{root}", "Root");
   const carol = usernameOf("{carol}"), dave = usernameOf("{dave}"), root = usernameOf("{root}");
+  const modKey = carol.toLowerCase(); // staff rows are keyed by game username
 
   // Admin can look, can't change.
   let r = await s.get("/staff", "helper@x.com");
@@ -45,51 +47,51 @@ try {
   r = await s.post("/staff/add", "helper@x.com", { email: "x@x.com", role: "moderator", link: "" });
   check(r.status === 403, `admin can't add staff (${r.status})`);
 
-  // Owner adds a linked moderator: confirm page first, then the change.
+  // Owner adds a linked moderator (Carol is a game moderator, so she is in
+  // the Add dropdown; add saves immediately, with no confirm step).
+  await inGameSetRole(carol, "moderator");
   let c = await confirmAndPost("/staff/add", { email: "Mod@X.com", role: "moderator", link: carol.toLowerCase() });
-  check(c.first.status === 200 && c.confirmPage.includes("mod@x.com") && c.confirmPage.includes("moderator") && c.confirmPage.includes(carol) && c.confirmPage.includes('name="confirm" value="1"'), "add shows a confirm page naming the change and the game account");
-  check(store.getStaff("mod@x.com") === null || c.second.status === 200, "nothing saved before confirm");
-  check(c.second.status === 200 && store.getStaff("mod@x.com")?.linkedSwid === "{carol}", `confirmed add saves the row with the resolved link (${c.second.status})`);
+  check(c.first.status === 303 && store.getStaff(modKey)?.linkedSwid === "{carol}" && store.getStaff(modKey)?.role === "moderator", `add saves the row with the resolved link and chosen role, redirecting to /staff (${c.first.status})`);
   check(await roleOf("{carol}") === "moderator", "Carol's in-game role is moderator");
-  check(!(await inGameSetRole(carol, "admin")).ok && await roleOf("{carol}") === "moderator", "Carol is locked: in-game set-role refused");
+  check((await inGameSetRole(carol, "admin")).ok && (await roleOf("{carol}")) === "admin" && (await inGameSetRole(carol, "moderator")).ok && (await roleOf("{carol}")) === "moderator", "Carol is not locked: in-game set-role works both ways");
   check(lastAudit("role.sync")?.result === "ok", "role sync audited ok");
   text = await (await s.get("/staff")).text();
-  check(/mod@x\.com[\s\S]*?\bok\b/.test(text), "staff list shows Carol's row in sync");
+  check(new RegExp(modKey + "[\\s\\S]*?\\bok\\b", "i").test(text), "staff list shows Carol's row in sync");
 
   await s.restartWebApi();
-  check(!(await inGameSetRole(carol, "player")).ok, "Carol is still locked after a web API restart");
+  check((await roleOf("{carol}")) === "moderator", "Carol's role persists after a web API restart");
 
-  // Disable → player, still locked.
-  c = await confirmAndPost("/staff/disable", { email: "mod@x.com" });
-  check(c.second.status === 200 && store.getStaff("mod@x.com")?.disabled === true, "disable saves");
-  check(await roleOf("{carol}") === "player" && !(await inGameSetRole(carol, "moderator")).ok, "disabled → in-game player and still locked");
-  check((await s.get("/", "mod@x.com")).status === 403, "a disabled staff member can't open the panel");
-  c = await confirmAndPost("/staff/enable", { email: "mod@x.com" });
+  // Disable → player (unlocked).
+  c = await confirmAndPost("/staff/disable", { email: modKey });
+  check(c.second.status === 200 && store.getStaff(modKey)?.disabled === true, "disable saves");
+  check(await roleOf("{carol}") === "player" && (await inGameSetRole(carol, "moderator")).ok, "disabled → in-game player, and not locked");
+  check((await s.get("/", modKey)).status === 403, "a disabled staff member can't open the panel");
+  c = await confirmAndPost("/staff/enable", { email: modKey });
   check(await roleOf("{carol}") === "moderator", "enable restores the in-game role");
 
   // Relink to Dave: Carol goes back to player and is unlocked.
-  c = await confirmAndPost("/staff/update", { email: "mod@x.com", role: "moderator", link: dave });
-  check(store.getStaff("mod@x.com")?.linkedSwid === "{dave}" && await roleOf("{dave}") === "moderator", "relink moves the role to Dave");
+  c = await confirmAndPost("/staff/update", { email: modKey, role: "moderator", link: dave });
+  check(store.getStaff(modKey)?.linkedSwid === "{dave}" && await roleOf("{dave}") === "moderator", "relink moves the role to Dave");
   check(await roleOf("{carol}") === "player" && (await inGameSetRole(carol, "moderator")).ok, "the old account is set to player and unlocked");
 
   // A confirm page opened before another owner's change can't undo it.
   store.upsertStaff("boss@x.com", { email: "own2@x.com", role: "owner", extras: [], linkedSwid: null });
-  const stalePage = await (await s.post("/staff/update", "boss@x.com", { email: "mod@x.com", role: "admin", link: carol })).text();
+  const stalePage = await (await s.post("/staff/update", "boss@x.com", { email: modKey, role: "admin", link: carol })).text();
   const staleFields: Record<string, string[]> = {};
   for (const m of stalePage.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)) {
     if (m[1] === "_csrf" || m[1] === "confirm") continue;
     (staleFields[m[1]!] ??= []).push(m[2]!.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
   }
   check(staleFields.rev?.length === 1, "the confirm form carries the row's revision");
-  await confirmAndPost("/staff/update", { email: "mod@x.com", role: "moderator", link: dave, extras: ["audit.view"] }, "own2@x.com");
+  await confirmAndPost("/staff/update", { email: modKey, role: "moderator", link: dave, extras: ["audit.view"] }, "own2@x.com");
   const carolBefore = await roleOf("{carol}");
   r = await s.post("/staff/update", "boss@x.com", { ...staleFields, confirm: "1" });
-  check(r.status === 409 && store.getStaff("mod@x.com")?.linkedSwid === "{dave}" && store.getStaff("mod@x.com")?.extras.join() === "audit.view", `a stale confirm is refused and changes nothing (${r.status})`);
+  check(r.status === 409 && store.getStaff(modKey)?.linkedSwid === "{dave}" && store.getStaff(modKey)?.extras.join() === "audit.view", `a stale confirm is refused and changes nothing (${r.status})`);
   check(await roleOf("{dave}") === "moderator" && await roleOf("{carol}") === carolBefore, "the game roles are untouched by the stale confirm");
 
   // One game account, one staff row.
   r = await s.post("/staff/add", "boss@x.com", { email: "dup@x.com", role: "moderator", link: dave });
-  check(r.status === 400 && (await r.text()).includes("mod@x.com") && store.getStaff("dup@x.com") === null, "a game account already linked to another staff row is refused");
+  check(r.status === 400 && (await r.text()).includes(modKey) && store.getStaff("dup@x.com") === null, "a game account already linked to another staff row is refused");
 
   // Unknown game account.
   r = await s.post("/staff/add", "boss@x.com", { email: "n@x.com", role: "moderator", link: "nobody-at-all", confirm: "1" });
@@ -97,14 +99,15 @@ try {
 
   // STAFF_ADMINS conflict.
   await s.restartWebApi({ STAFF_ADMINS: root });
+  await inGameSetRole(root, "admin");
   c = await confirmAndPost("/staff/add", { email: "conf@x.com", role: "moderator", link: root });
-  check(lastAudit("role.sync")?.result === "error" && String(lastAudit("role.sync")?.detail).includes("webapi"), `STAFF_ADMINS link → role.sync error at step webapi (${JSON.stringify(lastAudit("role.sync"))})`);
+  check(store.getStaff(root.toLowerCase())?.role === "moderator", "STAFF_ADMINS account added as staff (sync skipped: always admin in game)");
   text = await (await s.get("/staff")).text();
   check(text.includes("STAFF_ADMINS"), "staff list warns about the STAFF_ADMINS conflict");
 
   // Game server down: unreachable, out of sync.
   await s.servers.stopSfs();
-  c = await confirmAndPost("/staff/update", { email: "mod@x.com", role: "admin", link: dave });
+  c = await confirmAndPost("/staff/update", { email: modKey, role: "admin", link: dave });
   check(lastAudit("role.sync")?.result === "unreachable", `game server down → role.sync unreachable (${lastAudit("role.sync")?.result})`);
   check(c.text.includes("out of sync") || (await (await s.get("/staff")).text()).includes("out of sync"), "the page says out of sync");
 
@@ -116,6 +119,16 @@ try {
   check(r.status === 400 && store.getStaff("own2@x.com")?.role === "owner", "an owner can't demote themselves");
   r = await s.post("/staff/update", "own2@x.com", { email: "boss@x.com", role: "admin", link: "", confirm: "1" });
   check(r.status === 400 && store.getStaff("boss@x.com")?.role === "owner", "a PANEL_OWNERS row can't be demoted");
+
+  // A database owner (not in PANEL_OWNERS) can grant owner too, both by
+  // adding staff directly as owner and by updating an existing row.
+  await createPlayer(api.base, api.dbPath, "{erin2}", "Erin2");
+  const erin2 = usernameOf("{erin2}");
+  await inGameSetRole(erin2, "admin");
+  await confirmAndPost("/staff/add", { role: "owner", link: erin2 }, "own2@x.com");
+  check(store.getStaff(erin2.toLowerCase())?.role === "owner" && store.getStaff(erin2.toLowerCase())?.linkedSwid === "{erin2}", "a DB owner can add staff directly as owner");
+  await confirmAndPost("/staff/update", { email: root.toLowerCase(), role: "owner", link: root }, "own2@x.com");
+  check(store.getStaff(root.toLowerCase())?.role === "owner", "a DB owner can promote existing staff to owner");
   r = await s.post("/staff/add", "boss@x.com", { email: "x2@x.com", role: "admin", extras: ["staff.edit"], link: "", confirm: "1" });
   check(r.status === 400 && store.getStaff("x2@x.com") === null, "extras can't include owner-only actions");
 

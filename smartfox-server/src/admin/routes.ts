@@ -30,6 +30,8 @@ export interface GameDeps {
   muteOf(swid: string): { setBy: string | undefined } | undefined;
   cacheMute(swid: string, accountName: string, until: number, setBy: "moderator" | "admin"): void;
   clearMute(swid: string): void;
+  /** Refetch the party state from the web API; false when it couldn't be reached. */
+  refreshParties(): Promise<boolean>;
   disconnectPacket(reason: number): unknown;
   DISCONNECT_KICK: number;
   systemChatPacket(session: Session, text: string, error?: boolean): unknown;
@@ -97,6 +99,17 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
           })),
         },
       }),
+    },
+
+    // The panel calls this right after saving a party change in the web API,
+    // so players see it now instead of at the next poll. No target player,
+    // so no swid/actorSwid check; a failed refetch keeps the last state and
+    // the next poll retries, but the panel is told it didn't land (502).
+    "/parties/refresh": {
+      method: "POST", action: "parties.edit",
+      async run() {
+        return (await d.refreshParties()) ? { status: 200, json: { ok: true } } : refuse(502, "party refresh failed");
+      },
     },
 
     "/kick": {

@@ -11,10 +11,10 @@ const root = mkdtempSync(join(tmpdir(), "cdn-sessions-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
 process.env.CDN_RELEASES_DIR = join(root, "releases");
 mkdirSync(process.env.CDN_RELEASES_DIR);
-const up = await import("../web-api/src/services/cdnUploads.ts");
+const up = await import("../cdn-server/src/services/cdnUploads.ts");
 const { begin, status, chunkTarget, commit, expireSessions, sessionsDir, MAX_CHUNK } = up;
-const { getCdnConfig } = await import("../web-api/src/services/cdnConfig.ts");
-const { loadRelease } = await import("../web-api/src/services/cdnReleases.ts");
+const { getCdnConfig } = await import("../cdn-server/src/services/cdnConfig.ts");
+const { loadRelease } = await import("../cdn-server/src/services/cdnReleases.ts");
 
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
 const HASH = "0123456789abcdef0123456789abcdef";

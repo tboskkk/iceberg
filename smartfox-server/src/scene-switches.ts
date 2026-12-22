@@ -43,6 +43,7 @@ interface Collider {
 export type WatcherMatch = (watcher: any) => boolean;
 
 const ZONES = (data as any).zones as Record<string, Record<string, SwitchNode>>;
+const INTERACTIVE_ZONES = ((data as any).interactiveZones ?? {}) as Record<string, Record<string, Collider[]>>;
 const TAGS = (data as any).tags as {
   templates: Record<string, string[]>;
   decals: Record<string, string[]>;
@@ -433,8 +434,12 @@ export class PlayerSwitches {
         return inputs.lastInteraction !== undefined && inputs.lastInteraction === p;
       case "watcher":
         return this.watcherOn.get(n.path) === true;
+      case "interactiveZone": {
+        const colliders = typeof p === "string" ? INTERACTIVE_ZONES[this.zone]?.[p] : undefined;
+        return colliders !== undefined && inputs.position !== undefined && playerInVolume(colliders, inputs.position);
+      }
       default:
-        // interactiveZone and the switch types the client can't export
+        // The switch types the client can't export
         // ("client-only:...") have no server-side state.
         return false;
     }
@@ -462,6 +467,7 @@ export function pathSamples(from: number[] | undefined, to: number[]): number[][
 // instead - each latched leaf the player has turned on counts once.
 export function sticksOn(n: SwitchNode): boolean {
   if (n.latch) return true;
+  if (n.type === "watcher") return n.active && !(n.parameters?.disable?.length > 0);
   if (n.type !== "compound" || n.children.length === 0) return false;
   return n.parameters === "AND" ? n.children.every(sticksOn) : n.children.some(sticksOn);
 }

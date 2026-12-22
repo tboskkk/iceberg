@@ -13,6 +13,7 @@
 import { SFSObjectWriter, encodePacket } from "./sfs-wire.ts";
 import type { Session } from "./session.ts";
 import type { HandlerContext } from "./handlers/context.ts";
+import { signResponse } from "./signed-response.ts";
 
 interface TransientData {
   equippedConsumable?: string;
@@ -43,7 +44,7 @@ export function sendTransientData(ctx: HandlerContext): void {
   // con.partial for it (which would duplicate a tray).
   session.heldActionCount = undefined;
   session.equippedConsumable = undefined;
-  const payload = { goodUntil: 0, signature: "", swid: session.swid ?? "", data };
+  const payload = signResponse("transient", session.swid ?? "", data);
   const p = new SFSObjectWriter().putUtfString("d", JSON.stringify(payload));
   ctx.send(encodePacket(1, 13, new SFSObjectWriter().putUtfString("c", "zone.transfer").putSFSObject("p", p)));
   console.log(`[${new Date().toISOString()}] ${ctx.peer} <- zone.transfer (data=${JSON.stringify(data)})`);

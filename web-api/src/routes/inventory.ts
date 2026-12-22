@@ -30,7 +30,8 @@ import { NOT_ENOUGH_COINS } from "../utils/counts.ts";
 router.get('/inventory/v1/equipment', (req, res) => {
     const { swid, username } = req.player;
     console.log(`[INVENTORY] ${username} requested equipment`);
-    
+
+    db.grantProgressionEquipment(username);
     const equipment = db.getEquipment(username);
     
     console.log(`[INVENTORY] Returning ${equipment.length} equipment items`);
@@ -53,7 +54,10 @@ router.post('/inventory/v1/equipment', (req, res) => {
     // offline mode does too.
     const definitionId = Number(req.body?.definitionId);
     const cost = templateCost(definitionId);
-    if (cost === null) return res.status(400).json({ code: 'UNKNOWN_TEMPLATE' });
+    if (cost === null) {
+        console.log(`[INVENTORY] ${username} tried to create equipment from template ${req.body?.definitionId}, which is not a clothing designer template`);
+        return res.status(400).json({ code: 1, message: 'UNKNOWN_TEMPLATE' });
+    }
     if (db.getPlayerCoins(username) < cost) return res.status(400).json({ code: NOT_ENOUGH_COINS });
     const newEquipment = {
         equipmentId: generateEquipmentId(),
@@ -104,13 +108,13 @@ router.delete('/inventory/v1/equipment/:equipmentId', (req, res) => {
  * GET /inventory/v1/outfits
  * Get saved outfit slots
  * 
- * Response: SavedOutfit[] - array of { outfitSlot, parts[] }
+ * Response: SavedOutfit[] - array of { outfitSlot, parts[], colour, hasColour }
  */
 router.get('/inventory/v1/outfits', (req, res) => {
     const { swid, username } = req.player;
     console.log(`[INVENTORY] ${username} requested saved outfits`);
     
-    const savedOutfits = db.getSavedOutfits ? db.getSavedOutfits(username) : [];
+    const savedOutfits = db.getSavedOutfits(username);
     
     console.log(`[INVENTORY] Returning ${savedOutfits.length} saved outfits`);
     res.json(savedOutfits);
@@ -120,23 +124,24 @@ router.get('/inventory/v1/outfits', (req, res) => {
  * POST /inventory/v1/outfit
  * Save outfit to a slot
  * 
- * Request: SavedOutfit { outfitSlot, parts[] }
+ * Request: SavedOutfit { outfitSlot, parts[], colour, hasColour }
  * Response: SavedOutfitResponse { outfitSlot }
  */
 router.post('/inventory/v1/outfit', (req, res) => {
     const { swid, username } = req.player;
-    const savedOutfit = req.body;
-    
-    console.log(`[INVENTORY] ${username} saving outfit to slot ${savedOutfit.outfitSlot}`);
-    
-    // Save outfit to database
-    if (db.saveSavedOutfit) {
-        db.saveSavedOutfit(username, savedOutfit.outfitSlot, savedOutfit.parts || []);
+    const outfitSlot = Number(req.body?.outfitSlot);
+    if (!Number.isSafeInteger(outfitSlot) || outfitSlot < 0) {
+        return res.status(400).json({ code: 1, message: 'INVALID_OUTFIT_SLOT' });
     }
+    
+    console.log(`[INVENTORY] ${username} saving outfit to slot ${outfitSlot}`);
+    
+    const colour = req.body?.hasColour ? Number(req.body?.colour) : null;
+    db.saveSavedOutfit(username, outfitSlot, Array.isArray(req.body?.parts) ? req.body.parts : [], colour);
     
     // Response: SavedOutfitResponse
     res.json({
-        outfitSlot: savedOutfit.outfitSlot
+        outfitSlot: outfitSlot
     });
 });
 
@@ -147,15 +152,15 @@ router.post('/inventory/v1/outfit', (req, res) => {
  * Response: SavedOutfitResponse { outfitSlot }
  */
 router.delete('/inventory/v1/outfit/:outfitSlot', (req, res) => {
-    const outfitSlot = parseInt(req.params.outfitSlot);
+    const outfitSlot = Number(req.params.outfitSlot);
     const { swid, username } = req.player;
+    if (!Number.isSafeInteger(outfitSlot) || outfitSlot < 0) {
+        return res.status(400).json({ code: 1, message: 'INVALID_OUTFIT_SLOT' });
+    }
     
     console.log(`[INVENTORY] ${username} deleting saved outfit from slot ${outfitSlot}`);
     
-    // Delete outfit from database
-    if (db.deleteSavedOutfit) {
-        db.deleteSavedOutfit(username, outfitSlot);
-    }
+    db.deleteSavedOutfit(username, outfitSlot);
     
     // Response: SavedOutfitResponse
     res.json({

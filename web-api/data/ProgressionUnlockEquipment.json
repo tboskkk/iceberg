@@ -1,0 +1,8 @@
+[
+  { "Level": 1, "equipmentInstances": [{ "definitionId": 352, "parts": [] }] },
+  { "Level": 2, "equipmentInstances": [{ "definitionId": 421, "parts": [] }] },
+  { "Level": 5, "equipmentInstances": [{ "definitionId": 353, "parts": [] }] },
+  { "Level": 10, "equipmentInstances": [{ "definitionId": 354, "parts": [] }] },
+  { "Level": 15, "equipmentInstances": [{ "definitionId": 355, "parts": [] }] },
+  { "Level": 20, "equipmentInstances": [{ "definitionId": 356, "parts": [] }] }
+]

@@ -9346,8 +9346,14 @@
    "threshold": 1,
    "watchers": [
     {
-     "switch": "Trampoline3000",
-     "type": "switch"
+     "operator": 1,
+     "switches": [
+      {
+       "minUserCount": 4,
+       "switch": "Trampoline3000"
+      }
+     ],
+     "type": "room"
     }
    ]
   },

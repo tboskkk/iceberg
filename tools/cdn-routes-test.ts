@@ -1,13 +1,13 @@
-// The three CDN boot-file routes on a throwaway web API: 404 while off or
+// The three CDN boot-file routes on a throwaway CDN server: 404 while off or
 // when the stored value is bad, the mapping → manifest → directory chain
 // while on, per-host and per-publish names, and the client's matching rules.
 import { Database } from "bun:sqlite";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { makeChecker, startWebApi } from "./lib/harness.ts";
-import { importRelease } from "../web-api/src/services/cdnReleases.ts";
-import { buildCdnFiles, clientVersionEquals, fullAssetUrl, type CdnConfig } from "../web-api/src/services/cdnManifest.ts";
+import { makeChecker, startCdnServer } from "./lib/harness.ts";
+import { importRelease } from "../cdn-server/src/services/cdnReleases.ts";
+import { buildCdnFiles, clientVersionEquals, fullAssetUrl, type CdnConfig } from "../cdn-server/src/services/cdnManifest.ts";
 
 const { check, finish } = makeChecker();
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
@@ -34,9 +34,10 @@ put(legacy, "1/ClientBundles/android/nnnn.unity3d", "legacy manifest");
 put(legacy, "2/ClientManifestDirectory.json", JSON.stringify({ directory: [{ client: "1.0", platform: "android", url: "ClientBundles/android/nnnn.unity3d" }] }));
 importRelease(legacy, releases, "old");
 
-const api = await startWebApi({ env: { CDN_RELEASES_DIR: releases } });
+const cdnDbPath = resolve(import.meta.dir, "../cdn-server/src/cdn.db");
+const api = await startCdnServer({ env: { CDN_RELEASES_DIR: releases } });
 const setCfg = (v: unknown) => {
-    const db = new Database(api.dbPath);
+    const db = new Database(cdnDbPath);
     db.run("INSERT INTO settings (key, value, updated_at) VALUES ('cdn_config', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [typeof v === "string" ? v : JSON.stringify(v)]);
     db.close();
 };

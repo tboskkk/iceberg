@@ -3,11 +3,12 @@
 import http from "node:http";
 import type { Database } from "bun:sqlite";
 import { startSignedListener, badRequest as bad, type Reply, type Route } from "../../../admin-panel/shared/listener.ts";
-import { cdnRoutes, type CdnStore } from "./routes-cdn.ts";
 import { dailiesRoutes, type DailiesStore } from "./routes-dailies.ts";
 import { partiesRoutes, type PartiesStore } from "./routes-parties.ts";
-import { lockedSetRole, unlockRole, type GameRole } from "./role-lock.ts";
+import { cfcRoutes, type CfcStore } from "./routes-cfc.ts";
+import { unlockRole } from "./role-lock.ts";
 import type { Actor } from "../../../admin-panel/shared/signing.ts";
+import { authRoutes } from "./routes-auth.ts";
 import { playerRoutes } from "./routes-players.ts";
 import { moderationRoutes } from "./routes-moderation.ts";
 import { reportRoutes } from "./routes-reports.ts";
@@ -25,13 +26,45 @@ export interface WebApiDeps {
   mod: typeof import("../services/moderation.ts");
   /** The server's own services/chatLog.ts (same module instance). */
   chat: typeof import("../services/chatLog.ts");
-  cdn: CdnStore;
+  getActiveSessionBySwid(swid: string): unknown;
+  /** The server's own services/playerData.ts (same module instance): playtime for directory rows. */
+  playerData: typeof import("../services/playerData.ts");
+  /** The server's own services/lastLogin.ts (same module instance): the last-login column for directory rows. */
+  lastLogin: typeof import("../services/lastLogin.ts");
+  // Database helpers for player-admin.ts (the server's own database.ts).
+  getPlayerBySwid(swid: string): any;
+  getFullPlayerData(username: string): any;
+  getPlayerProfile(username: string): any;
+  updatePlayerProfile(username: string, colour: number, daysOld: number): any;
+  setPlayerDisplayName(swid: string, name: string): boolean;
+  setPlayerEmails(swid: string, emails: { email?: string | null; parentEmail?: string | null }): any;
+  usernameTakenNoCase(name: string): boolean;
+  isDisplayNameTaken(name: string, swid: string): boolean;
+  setMascotXP(username: string, mascot: string, xp: number): any;
+  getOrCreateQuest(username: string, questId: string): any;
+  updateQuestStatus(username: string, questId: string, status: number, timesCompleted: number, when: string): any;
+  setPlayerRole(username: string, role: string): boolean;
+  isReservedStaffName(name: string): boolean;
+  isStaffRole(v: unknown): boolean;
+  notifyRoleUpdate(username: string, role: string): unknown;
+  checkName(name: string): { ok: boolean; name: string; reason?: string };
+  normalizeEmail(value: unknown): string | null;
+  isValidEmail(email: string): boolean;
+  logSafe(value: unknown, max?: number): string;
+  /** Mix client tokens (config.mix.lobby.clientTokens), hashed in player-admin.ts. */
+  mixClientTokens: string[];
+  getPlayerPassword(swid: string): string | null;
+  /** The server's own utils/passwords.ts (same module instance). */
+  passwords: typeof import("../utils/passwords.ts");
+  /** The server's own services/avatarImages.ts (same module instance): penguin pictures for the directory. */
+  avatarImages: typeof import("../services/avatarImages.ts");
   dailies: DailiesStore;
   parties: PartiesStore;
+  cfc: CfcStore;
 }
 
-export type Handler = (body: any, deps: WebApiDeps, actor: Actor) => Reply;
-export type RouteTable = Record<string, { method: "GET" | "POST"; action: string; run: Handler }>;
+export type Handler = (body: any, deps: WebApiDeps, actor: Actor) => Reply | Promise<Reply>;
+export type RouteTable = Record<string, { method: "GET" | "POST"; action: string; maxBody?: number; run: Handler }>;
 
 
 const roleRoutes: RouteTable = {
@@ -65,7 +98,10 @@ const roleRoutes: RouteTable = {
       const canonical = d.findUsernameNoCase(username);
       if (!canonical) return { status: 404, json: { error: "unknown username" } };
       if (d.isStaffAdmin(canonical)) return { status: 409, json: { error: "config admin" } };
-      lockedSetRole(d.rawDb, canonical, role as GameRole);
+      // Panel syncs never lock a role: clear any legacy lock, then set the
+      // role plainly so it stays changeable in-game and on the Players page.
+      unlockRole(d.rawDb, canonical);
+      d.setPlayerRole(canonical, role);
       return { status: 200, json: { username: canonical, role } };
     },
   },
@@ -83,8 +119,8 @@ const roleRoutes: RouteTable = {
 
 export function startAdminListener(secret: string, port: number, deps: WebApiDeps): http.Server {
   const bound: Record<string, Route> = {};
-  const routes: RouteTable = { ...roleRoutes, ...playerRoutes, ...moderationRoutes, ...reportRoutes, ...chatRoutes };
-  for (const [path, r] of Object.entries(routes)) bound[path] = { method: r.method, action: r.action, run: (body, actor) => r.run(body, deps, actor) };
-  Object.assign(bound, cdnRoutes(deps.cdn), dailiesRoutes(deps.dailies), partiesRoutes(deps.parties));
+  const routes: RouteTable = { ...roleRoutes, ...authRoutes, ...playerRoutes, ...moderationRoutes, ...reportRoutes, ...chatRoutes };
+  for (const [path, r] of Object.entries(routes)) bound[path] = { method: r.method, action: r.action, ...(r.maxBody ? { maxBody: r.maxBody } : {}), run: (body, actor) => r.run(body, deps, actor) };
+  Object.assign(bound, dailiesRoutes(deps.dailies), partiesRoutes(deps.parties), cfcRoutes(deps.cfc));
   return startSignedListener("web-api", secret, port, bound);
 }

@@ -60,10 +60,10 @@ export function cdnVersionRoutes(clients: Clients, store: Store, show: Show): Re
   const expect = (f: FormData) => { const r = String(f.get("rev") ?? "none"); return r === "none" ? null : r; };
   const relay = async (ctx: RouteCtx, action: "cdn.publish" | "cdn.edit", path: string, body: Record<string, unknown>, target: string, done: string): Promise<Response | SafeHtml> => {
     const audit = (result: "ok" | "error", detail: string | null) => appendAudit(store, { actor: ctx.staff.email, role: ctx.staff.role, action, target, params: { route: path, ...body }, reason: null, result, detail });
-    const r = await clients.callWebApi(ctx.actor, action, "POST", path, body);
-    if (!r.ok) { audit("error", r.detail.slice(0, 300)); return htmlResponse(errorPage(502, `Couldn't reach the web API: ${r.detail}`), 502); }
+    const r = await clients.callCdnServer(ctx.actor, action, "POST", path, body);
+    if (!r.ok) { audit("error", r.detail.slice(0, 300)); return htmlResponse(errorPage(502, `Couldn't reach the CDN server: ${r.detail}`), 502); }
     if (r.status !== 200) {
-      const msg = r.json?.error === "stale" ? STALE_COPY : String(r.json?.error ?? `The web API answered HTTP ${r.status}.`);
+      const msg = r.json?.error === "stale" ? STALE_COPY : String(r.json?.error ?? `The CDN server answered HTTP ${r.status}.`);
       audit("error", msg.slice(0, 300));
       const status = [400, 404, 409].includes(r.status) ? r.status : 502;
       return htmlResponse(errorPage(status, msg), status);

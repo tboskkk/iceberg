@@ -3,10 +3,13 @@ import { getFloatArray, getByte, getUtfString, fitsBytes } from "../wire-helpers
 import { getByRoomExcluding } from "../session-registry.ts";
 import { broadcastNewJoinerToRoom } from "./proximity.ts";
 import { handleConsumableInteraction, onInvitationAction } from "./consumables.ts";
+import { handleInteractionPickup } from "./pickup.ts";
 import { handleLobbyInteraction, onThrowAction } from "../party-games/lobby.ts";
 import { onPartyGameAction, onPartyGamePlayerMoved } from "../party-games/manager.ts";
 import { onIslandTargetThrow } from "../island-targets/playground.ts";
+import { onHolidayTargetThrow } from "../holiday-targets.ts";
 import { onLocomotion } from "../daily-tasks.ts";
+import { replaySeatsTo } from "../seat-replay.ts";
 import type { HandlerContext } from "./context.ts";
 
 // "l.a" - player movement, the most frequent packet. Echo "p" (position) and
@@ -39,10 +42,12 @@ export function handleLocomotionAction(innerParams: SFSObjectData, ctx: HandlerC
   // Used by validate.state and zone.player_location.
   const previous = ctx.session.lastPosition;
   ctx.session.lastPosition = position;
+  if (previous === undefined) replaySeatsTo(ctx);
   // The first position is the spawn point: the room is told the player arrived there.
   broadcastNewJoinerToRoom(ctx.session.roomName, ctx.session);
   // Crate Co targets: the server decides snowball hits from LaunchThrow.
   onIslandTargetThrow(ctx.session, action, previous, position, velocity);
+  onHolidayTargetThrow(ctx.session, action);
   // Party games react to action bytes (the Hider's drop), before the move.
   onPartyGameAction(ctx.session, action, position as [number, number, number]);
   // An owner-start invitation (Fish Bucket): the Start button.
@@ -62,10 +67,14 @@ export function handleLocomotionAction(innerParams: SFSObjectData, ctx: HandlerC
   for (const entry of getByRoomExcluding(ctx.session.roomName, ctx.session.userId)) entry.send(packet);
   // Pinata hits, trays.
   handleConsumableInteraction(ctx, action, object);
+  // Plants and other interaction collectibles (pickup.ts).
+  void handleInteractionPickup(ctx, action, object).catch((err) =>
+    console.log(`[${new Date().toISOString()}] ${ctx.peer} - interaction pickup failed: ${(err as Error).message}`)
+  );
   // Party-game lobbies: interacting with the lobby item joins it (after
   // any snowball throw in progress).
   onThrowAction(ctx.session, action);
   handleLobbyInteraction(ctx, action, object);
   // Daily challenges: scene switches and action watchers.
-  onLocomotion(ctx, previous, position, action, object);
+  onLocomotion(ctx, previous, position, action, object, direction);
 }

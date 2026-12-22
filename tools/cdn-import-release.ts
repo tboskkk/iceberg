@@ -5,17 +5,17 @@
 //
 //   bun tools/cdn-import-release.ts <folder> <release-id> [releases-dir]
 //
-// releases-dir defaults to $CDN_RELEASES_DIR, then web-api/data/cdn-releases.
+// releases-dir defaults to $CDN_RELEASES_DIR, then cdn-server/data/cdn-releases.
 // Afterwards, give a CDN row that release id in the admin panel.
 import { resolve } from "node:path";
-import { importRelease } from "../web-api/src/services/cdnReleases.ts";
+import { importRelease } from "../cdn-server/src/services/cdnReleases.ts";
 
 const [src, id, dirArg] = process.argv.slice(2);
 if (!src || !id) {
     console.error("usage: bun tools/cdn-import-release.ts <release folder> <release-id> [releases-dir]");
     process.exit(2);
 }
-const dir = dirArg ?? process.env.CDN_RELEASES_DIR ?? resolve(import.meta.dir, "../web-api/data/cdn-releases");
+const dir = dirArg ?? process.env.CDN_RELEASES_DIR ?? resolve(import.meta.dir, "../cdn-server/data/cdn-releases");
 try {
     const r = importRelease(resolve(src), resolve(dir), id);
     console.log(`imported release ${r.id} into ${resolve(dir)}`);

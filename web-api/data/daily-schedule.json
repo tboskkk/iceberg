@@ -1,2933 +1,736 @@
 {
-  "version": 1,
+  "version": 3,
   "days": {
-    "01-01": [
-      "SnowVsSand",
-      "BoardwalkCoins",
-      "FishAway",
-      "IcebergCheese",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-02": [
-      "HotSpringsOrder",
-      "RoughSeas",
-      "NoTimeToZipline",
-      "Submariner",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-03": [
-      "RowboatWhistle",
-      "TownBenchIgloo",
-      "SubmergedScepter",
-      "BeachClimbTrees5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-04": [
-      "PartySubConfetti",
-      "MindTheGap",
-      "ColdShower",
-      "FoodtrekkerServe",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-05": [
-      "FishDogMenu",
-      "DivingSeaUrchins",
-      "WolfCaveAnimal",
-      "RedWatchRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-06": [
-      "AnchorPartyBlaster",
-      "BeachStageJump",
-      "TownDanceCheer",
-      "BeachRiverPizza1000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-07": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-08": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-09": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-10": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-11": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-12": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-13": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-14": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-15": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-16": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-17": [
-      "Global_DriveLeft",
-      "Global_DriveRight",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-18": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-19": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-20": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-21": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-22": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-23": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-24": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-25": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-26": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-27": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-28": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-29": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-30": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "01-31": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-01": [
-      "BeachMarketPurchase",
-      "AprilBuy",
-      "BeachWaterfallHide",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-02": [
-      "ColdShower",
-      "DontMakeMeOlaf",
-      "SnowVsSand",
-      "MigratorEat5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-03": [
-      "RedWatchRace",
-      "DivingSponges",
-      "DivingPillarHide",
-      "BeachClimbTrees5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-04": [
-      "Global_ShareCake",
-      "DivingPropeller",
-      "FrankysEatPizza",
-      "SnowVsSand",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-05": [
-      "BoardwalkCoins",
-      "SharkTeethClimb",
-      "MigratorEatShared",
-      "AnchorPartyBlaster",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-06": [
-      "TownDancePlay",
-      "DivingTreasure",
-      "DivingPillarHide",
-      "BeachLogJump",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-07": [
-      "Earthday2017_Task2",
-      "BoardwalkTubeJump",
-      "DivingChairs",
-      "DivingPropeller",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-08": [
-      "MigratorEat5000",
-      "DivingThroneRoom5",
-      "ChatChew",
-      "BeachSigns",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-09": [
-      "IcebergCheese",
-      "DivingCrabDen",
-      "FiresideCocoa",
-      "WolfCaveAnimal",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-10": [
-      "Year1WearShirt",
-      "BoardwalkPumpkinPatch_V2",
-      "TownDanceColor",
-      "TownBenchIgloo",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-11": [
-      "CampgroundTent",
-      "DontMakeMeOlaf",
-      "FlashBuyGames",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-12": [
-      "TownBlueSigns",
-      "MtBlizzWolfFireworks",
-      "BlueTrackRace",
-      "MigratorEat5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-13": [
-      "RowboatSit",
-      "WorldFishDog5000",
-      "SecretPlatform",
-      "FlashBuyFood",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-14": [
-      "FrankysKitchenYell",
-      "PartySubFavors",
-      "MindTheGap",
-      "PartySubConfetti",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-15": [
-      "DivingChairs",
-      "SundeckZipline",
-      "CampgroundTent",
-      "MigratorEatShared",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-16": [
-      "TownDanceColor",
-      "SnowmeltShopBuy",
-      "PartySubDisco",
-      "TownDancePlay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-17": [
-      "RowboatBinoculars",
-      "WorldSmoothie5000",
-      "RaveCaveMenu",
-      "BeachJumpToAirbag",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-18": [
-      "FoodtrekkerCook",
-      "TownWatchBusker",
-      "BeachSharkScare5",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-19": [
-      "WishSquid",
-      "SnowmeltEat",
-      "BeachStageKeytar5",
-      "DivingChairs",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-20": [
-      "DivingPillarHide",
-      "TownBlueSigns",
-      "ThreeTwoOne",
-      "ChangeIsGood",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-21": [
-      "OrangeTrampolines",
-      "MindTheGap",
-      "MtBlizzWolfFireworks",
-      "HotSpringsOrder",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-22": [
-      "DivingPropeller",
-      "TownBenchIgloo",
-      "ChairliftRide",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-23": [
-      "RoomDanceBoardwalk",
-      "TownDanceColor",
-      "BeachGreenEgg",
-      "OrangeTrampolines",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-24": [
-      "NoTimeToZipline",
-      "MigratorEatShared",
-      "SecretPlatform",
-      "FlashBuyGames",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-25": [
-      "ShipsWheel",
-      "DivingPillarHide",
-      "TownTreePark",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-26": [
-      "BeachSpeakers",
-      "BeachTubeJump",
-      "GeyserPoolSeaweed",
-      "RoughSeas",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-27": [
-      "FoodtrekkerOrder",
-      "TownBenchIgloo",
-      "PartySubConfetti",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-28": [
-      "Waterslider",
-      "RowboatBinoculars",
-      "BeachSharkScare5",
-      "OrangeTrampolines",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "02-29": [
-      "TownLapStatue",
-      "MtBlizzPlay2500",
-      "TownEmoteStar",
-      "AnchorPartyBlaster",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-01": [
-      "MindTheGap",
-      "ThreeTwoOne",
-      "BeachLogJump",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-02": [
-      "PartySubConfetti",
-      "SwimWithTheFishes",
-      "Trampoline3000",
-      "BoardwalkTubeJump",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-03": [
-      "Submariner",
-      "FrankysKitchenYell",
-      "BlizHowlMoon_V2",
-      "BeachEatShared",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-04": [
-      "BeachBuoySwim",
-      "HotSpringsOrder",
-      "MtBlizzWolfFireworks",
-      "MtBlizzBlueEgg",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-05": [
-      "DivingCrabCave5",
-      "TownEmoteStar",
-      "DontMakeMeOlaf",
-      "BeachStageFireworks",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-06": [
-      "MultipleGeysers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-07": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "FlashStockUpFood",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-08": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-09": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "FlashStockUpFood",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-10": [
-      "Year1WearShirt",
-      "Year1EatCake",
-      "SnowmeltShopBuyRookie",
-      "Year1EatCake5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-11": [
-      "FlashBuyFood",
-      "MigratorShareFood",
-      "MigratorEatShared",
-      "MigratorEat5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-12": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-13": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-14": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-15": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-16": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-17": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "GlobalStPatrick",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-18": [
-      "FoodtrekkerCook",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-19": [
-      "BirthdayBash",
-      "TownBuskBongos",
-      "BeachJumpToAirbag",
-      "FlashBuyGames",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-20": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-21": [
-      "MigratorAnimalParty10",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-22": [
-      "FrankysServePizza",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-23": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "FlashBuyGames",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-24": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "GlobalEarthHour",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-25": [
-      "FlashBuyAGame",
-      "MtBlizzShareGame",
-      "MtBlizzPlayShared",
-      "MtBlizzPlay2500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-26": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-27": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-28": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "TownDanceColor",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-29": [
-      "ChangeIsGood",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-30": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "03-31": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-01": [
-      "TownOrangeEgg",
-      "AprilRoom",
-      "AprilBuy",
-      "BoardwalkPurpleEgg",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-02": [
-      "SnowVsSand",
-      "BeachGreenEgg",
-      "MtBlizzBlueEgg",
-      "IcebergCheese",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-03": [
-      "HotSpringsOrder",
-      "RoughSeas",
-      "NoTimeToZipline",
-      "Submariner",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-04": [
-      "RowboatWhistle",
-      "TownBenchIgloo",
-      "SubmergedScepter",
-      "BeachClimbTrees5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-05": [
-      "PartySubConfetti",
-      "MindTheGap",
-      "ColdShower",
-      "FoodtrekkerServe",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-06": [
-      "FishDogMenu",
-      "DivingSeaUrchins",
-      "WolfCaveAnimal",
-      "RedWatchRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-07": [
-      "AnchorPartyBlaster",
-      "BeachStageJump",
-      "TownDanceCheer",
-      "BeachRiverPizza1000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-08": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-09": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-10": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-11": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-12": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-13": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-14": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-15": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-16": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-17": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-18": [
-      "Global_DriveLeft",
-      "Global_DriveRight",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-19": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-20": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-21": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-22": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-23": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-24": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-25": [
-      "SnowmeltEat",
-      "WPD2017Geyser_V2",
-      "WPD2017Boost_V2",
-      "Global_WPD2017Eat_V2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-26": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-27": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-28": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-29": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "04-30": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-01": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-02": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-03": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-04": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-05": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-06": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-07": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-08": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-09": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-10": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-11": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-12": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-13": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-14": [
-      "SnowmeltShopBuy",
-      "SpringHasSprung",
-      "BeachLogJump",
-      "FoodtrekkerTable8",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-15": [
-      "SnowVsSand",
-      "BoardwalkCoins",
-      "FishAway",
-      "IcebergCheese",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-16": [
-      "HotSpringsOrder",
-      "RoughSeas",
-      "NoTimeToZipline",
-      "Submariner",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-17": [
-      "RowboatWhistle",
-      "TownBenchIgloo",
-      "SubmergedScepter",
-      "BeachClimbTrees5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-18": [
-      "PartySubConfetti",
-      "MindTheGap",
-      "ColdShower",
-      "FoodtrekkerServe",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-19": [
-      "FishDogMenu",
-      "DivingSeaUrchins",
-      "WolfCaveAnimal",
-      "RedWatchRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-20": [
-      "AnchorPartyBlaster",
-      "BeachStageJump",
-      "TownDanceCheer",
-      "BeachRiverPizza1000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-21": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-22": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-23": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-24": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-25": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-26": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-27": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-28": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-29": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-30": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "05-31": [
-      "Global_DriveLeft",
-      "Global_DriveRight",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-01": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-02": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-03": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-04": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-05": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-06": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-07": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-08": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-09": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-10": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-11": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-12": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-13": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-14": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-15": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-16": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-17": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-18": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-19": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-20": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-21": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-22": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-23": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-24": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-25": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-26": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-27": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-28": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-29": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "06-30": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-01": [
-      "TownEmoteStar",
-      "MtBlizzWolfFireworks",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-02": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-03": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-04": [
-      "TownBlueSigns",
-      "TownDancePlay",
-      "BeachWaterfallHide",
-      "BeachStageFireworks",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-05": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-06": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-07": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-08": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-09": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-10": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-11": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-12": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-13": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-14": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-15": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-16": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-17": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-18": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-19": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-20": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-21": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-22": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-23": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-24": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-25": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-26": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-27": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-28": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-29": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-30": [
-      "SnowmeltShopBuy",
-      "SpringHasSprung",
-      "BeachLogJump",
-      "FoodtrekkerTable8",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "07-31": [
-      "SnowVsSand",
-      "BoardwalkCoins",
-      "FishAway",
-      "IcebergCheese",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-01": [
-      "HotSpringsOrder",
-      "RoughSeas",
-      "NoTimeToZipline",
-      "Submariner",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-02": [
-      "RowboatWhistle",
-      "TownBenchIgloo",
-      "SubmergedScepter",
-      "BeachClimbTrees5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-03": [
-      "PartySubConfetti",
-      "MindTheGap",
-      "ColdShower",
-      "FoodtrekkerServe",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-04": [
-      "FishDogMenu",
-      "DivingSeaUrchins",
-      "WolfCaveAnimal",
-      "RedWatchRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-05": [
-      "AnchorPartyBlaster",
-      "BeachStageJump",
-      "TownDanceCheer",
-      "BeachRiverPizza1000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-06": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-07": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-08": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-09": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-10": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-11": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-12": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-13": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-14": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-15": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-16": [
-      "TownBlueSigns",
-      "TownDancePlay",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-17": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-18": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-19": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-20": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-21": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-22": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-23": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-24": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-25": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-26": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-27": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-28": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-29": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-30": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "08-31": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-01": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-02": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-03": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-04": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-05": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-06": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-07": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-08": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-09": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-10": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-11": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-12": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-13": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-14": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-15": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-16": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-17": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-18": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-19": [
-      "Global_DriveLeft",
-      "Global_DriveRight",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-20": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-21": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-22": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-23": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-24": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-25": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-26": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-27": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-28": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-29": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "09-30": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-01": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-02": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-03": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-04": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-05": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-06": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-07": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-08": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-09": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-10": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-11": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-12": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-13": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-14": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-15": [
-      "SnowmeltShopBuy",
-      "SpringHasSprung",
-      "BeachLogJump",
-      "FoodtrekkerTable8",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-16": [
-      "SnowVsSand",
-      "BoardwalkCoins",
-      "FishAway",
-      "IcebergCheese",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-17": [
-      "HotSpringsOrder",
-      "RoughSeas",
-      "NoTimeToZipline",
-      "Submariner",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-18": [
-      "RowboatWhistle",
-      "TownBenchIgloo",
-      "SubmergedScepter",
-      "BeachClimbTrees5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-19": [
-      "PartySubConfetti",
-      "MindTheGap",
-      "ColdShower",
-      "FoodtrekkerServe",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-20": [
-      "FishDogMenu",
-      "DivingSeaUrchins",
-      "WolfCaveAnimal",
-      "RedWatchRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-21": [
-      "AnchorPartyBlaster",
-      "BeachStageJump",
-      "TownDanceCheer",
-      "BeachRiverPizza1000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-22": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-23": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-24": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-25": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-26": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-27": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-28": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-29": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-30": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "10-31": [
-      "BeachSigns",
-      "BoardwalkAcceptFishdog_V2",
-      "BlizHowlMoon_V2",
-      "BoardwalkPumpkinPatch_V2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-01": [
-      "Global_DriveLeft",
-      "Global_DriveRight",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-02": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-03": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-04": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-05": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-06": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-07": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-08": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-09": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-10": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-11": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-12": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-13": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-14": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-15": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-16": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-17": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-18": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-19": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-20": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-21": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-22": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-23": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-24": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-25": [
-      "RaveCaveMenu",
-      "DivingArches",
-      "Global_ShareCake",
-      "FiresideCocoa",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-26": [
-      "PartySubDisco",
-      "GeyserPoolSeaweed",
-      "DivingPillarHide",
-      "MigratorPirateParty10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-27": [
-      "FrankysCheckMenu",
-      "LightUpTheSky",
-      "BeachBuoyHide",
-      "BlueTrackRace",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-28": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-29": [
-      "DivingSigns",
-      "DivingRadar",
-      "BumpyRoad",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "11-30": [
-      "BeachChairs",
-      "TownJumpShrub",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-01": [
-      "RowboatBinoculars",
-      "BeachBuoySwim",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-02": [
-      "TownEmoteStar",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-03": [
-      "BeachMarketPurchase",
-      "BeachStageToWater",
-      "TownLapStatue",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-04": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-05": [
-      "Global_DriveLeft",
-      "Global_DriveRight",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-06": [
-      "TownWatchBusker",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-07": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-08": [
-      "BeachEatShared",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-09": [
-      "SwimWithTheFishes",
-      "TownBuoy",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-10": [
-      "CampgroundTent",
-      "BeachWheels",
-      "DontMakeMeOlaf",
-      "Trampoline3000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-11": [
-      "ChatChew",
-      "SharkTeethClimb",
-      "WishSquid",
-      "BeachStage10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-12": [
-      "SnowmeltEat",
-      "DivingTreasure",
-      "TownTubeAcross",
-      "RoomDanceBoardwalk",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-13": [
-      "DivingChairs",
-      "SundeckZipline",
-      "OrangeTrampolines",
-      "DivingRace500",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-14": [
-      "SundeckMats",
-      "MigratorClothesline",
-      "BoardwalkTubeJump",
-      "Earthday2017_Task2",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-15": [
-      "FrankysKitchenYell",
-      "DivingPropeller",
-      "DivingStairsTube",
-      "BeachStageDrum5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-16": [
-      "BirthdayBash",
-      "SecretPlatform",
-      "BeachJumpToAirbag",
-      "DivingTrapCrowd",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-17": [
-      "RowboatBinoculars",
-      "TownHideFlag",
-      "DivingCrabDen",
-      "DivingCrabCave5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-18": [
-      "BeachSpeakers",
-      "DivingThroneRoom",
-      "ChairliftRide",
-      "WorldHeart10000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-19": [
-      "BeachStageKeytar1",
-      "DivingSponges",
-      "GoLoopy",
-      "DivingPartySub10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-20": [
-      "DivingSigns",
-      "DivingRadar",
-      "TownTulips",
-      "MigratorPirateAnimal10",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-21": [
-      "BeachChairs",
-      "FoodtrekkerOrder",
-      "Waterslider",
-      "CSPNRoleplay",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-22": [
-      "FrankysEatPizza",
-      "PartySubFavors",
-      "ZipIt",
-      "WorldSmoothie5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-23": [
-      "SwimWithTheFishes",
-      "ShipsWheel",
-      "ThreeTwoOne",
-      "BeachStageKeytar5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-24": [
-      "BeachMarketPurchase",
-      "TownEmoteStar",
-      "TakeThePlunge",
-      "BeachSharkScare5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-25": [
-      "BeachSigns",
-      "BeachStageSpeakers",
-      "GreenTrampolines",
-      "DivingThroneRoom5",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-26": [
-      "TownBlueSigns",
-      "BeachBetweenTrees",
-      "BeachWaterfallHide",
-      "DivingBalcony",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-27": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-28": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "TownTreePark",
-      "RowboatSit",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-29": [
-      "Global_EatPizza",
-      "SkyHighDuel",
-      "BeachTubeJump",
-      "WorldFishDog5000",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-30": [
-      "RedCheerMosaic",
-      "SquidStickPicnic",
-      "Trampoline3000Coins",
-      "TownMuralFriends",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ],
-    "12-31": [
-      "SnowmeltShopBuy",
-      "MtBlizzWolfFireworks",
-      "MtBlizzWolfWatch",
-      "FoodtrekkerTable8",
-      "ClothingCatalogSubmission",
-      "TaskCompletion_5"
-    ]
+    "01-01": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-02": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-03": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-04": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-05": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-06": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-07": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-08": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-09": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-10": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-11": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-12": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-13": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-14": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-15": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-16": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-17": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-18": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-19": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-20": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-21": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-22": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-23": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-24": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-25": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-26": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-27": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-28": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-29": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-30": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "01-31": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-01": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-02": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-03": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-04": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-05": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-06": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-07": ["BeachSigns", "BoardwalkAcceptFishdog_V2", "BlizHowlMoon_V2", "BoardwalkPumpkinPatch_V2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-08": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-09": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-10": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-11": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-12": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-13": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-14": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-15": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-16": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-17": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-18": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-19": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-20": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-21": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-22": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-23": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-24": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-25": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-26": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-27": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-28": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "02-29": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-01": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-02": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-03": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-04": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-05": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-06": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-07": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-08": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-09": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-10": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-11": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-12": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-13": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-14": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-15": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-16": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-17": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-18": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-19": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-20": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-21": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-22": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-23": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-24": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-25": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-26": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-27": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-28": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-29": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-30": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "03-31": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-01": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-02": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-03": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-04": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-05": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-06": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-07": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-08": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-09": ["SnowmeltShopBuy", "MtBlizzWolfFireworks", "MtBlizzWolfWatch", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-10": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-11": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-12": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-13": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-14": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-15": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-16": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-17": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-18": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-19": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-20": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-21": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-22": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-23": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-24": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-25": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-26": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-27": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-28": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-29": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "04-30": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-01": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-02": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-03": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-04": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-05": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-06": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-07": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-08": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-09": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-10": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-11": ["MultipleGeysers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-12": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "FlashStockUpFood", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-13": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-14": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "FlashStockUpFood", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-15": ["Year1WearShirt", "Year1EatCake", "SnowmeltShopBuyRookie", "Year1EatCake5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-16": ["FlashBuyFood", "MigratorShareFood", "MigratorEatShared", "MigratorEat5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-17": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-18": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-19": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-20": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-21": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-22": ["SundeckMats", "MigratorClothesline", "GlobalStPatrick", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-23": ["FoodtrekkerCook", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-24": ["BirthdayBash", "TownBuskBongos", "BeachJumpToAirbag", "FlashBuyGames", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-25": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-26": ["MigratorAnimalParty10", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-27": ["FrankysServePizza", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-28": ["DivingSigns", "DivingRadar", "BumpyRoad", "FlashBuyGames", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-29": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "GlobalEarthHour", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-30": ["FlashBuyAGame", "MtBlizzShareGame", "MtBlizzPlayShared", "MtBlizzPlay2500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "05-31": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-01": ["BeachMarketPurchase", "BeachStageToWater", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-02": ["BeachSigns", "BeachStageSpeakers", "TownDanceColor", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-03": ["ChangeIsGood", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-04": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-05": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-06": ["TownOrangeEgg", "AprilRoom", "AprilBuy", "BoardwalkPurpleEgg", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-07": ["SnowVsSand", "BeachGreenEgg", "MtBlizzBlueEgg", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-08": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-09": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-10": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-11": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-12": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-13": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-14": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-15": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-16": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-17": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-18": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-19": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-20": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-21": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-22": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-23": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-24": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-25": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-26": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-27": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-28": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-29": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "06-30": ["SnowmeltEat", "WPD2017Geyser_V2", "WPD2017Boost_V2", "Global_WPD2017Eat_V2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-01": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-02": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-03": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-04": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-05": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-06": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-07": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-08": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-09": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-10": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-11": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-12": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-13": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-14": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-15": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-16": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-17": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-18": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-19": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-20": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-21": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-22": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-23": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-24": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-25": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-26": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-27": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-28": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-29": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-30": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "07-31": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-01": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-02": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-03": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-04": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-05": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-06": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-07": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-08": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-09": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-10": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-11": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-12": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-13": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-14": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-15": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-16": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-17": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-18": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-19": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-20": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-21": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-22": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-23": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-24": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-25": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-26": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-27": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-28": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-29": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-30": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "08-31": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-01": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-02": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-03": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-04": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-05": ["TownEmoteStar", "MtBlizzWolfFireworks", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-06": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-07": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-08": ["TownBlueSigns", "TownDancePlay", "BeachWaterfallHide", "BeachStageFireworks", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-09": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-10": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-11": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-12": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-13": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-14": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-15": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-16": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-17": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-18": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-19": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-20": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-21": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-22": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-23": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-24": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-25": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-26": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-27": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-28": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-29": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "09-30": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-01": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-02": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-03": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-04": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-05": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-06": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-07": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-08": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-09": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-10": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-11": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-12": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-13": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-14": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-15": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-16": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-17": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-18": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-19": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-20": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-21": ["TownBlueSigns", "TownDancePlay", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-22": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-23": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-24": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-25": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-26": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-27": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-28": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-29": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-30": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "10-31": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-01": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-02": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-03": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-04": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-05": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-06": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-07": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-08": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-09": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-10": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-11": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-12": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-13": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-14": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-15": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-16": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-17": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-18": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-19": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-20": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-21": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "TownDisneyVisit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-22": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-23": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-24": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-25": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-26": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-27": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-28": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-29": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "11-30": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-01": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-02": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-03": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-04": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-05": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-06": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-07": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-08": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-09": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-10": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-11": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-12": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-13": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-14": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-15": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-16": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-17": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-18": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-19": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-20": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-21": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-22": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-23": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-24": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-25": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-26": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-27": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-28": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-29": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-30": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "12-31": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-01": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-02": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-03": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-04": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-05": ["BeachSigns", "BoardwalkAcceptFishdog_V2", "BlizHowlMoon_V2", "BoardwalkPumpkinPatch_V2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-06": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-07": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-08": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-09": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-10": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-11": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-12": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-13": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-14": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-15": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-16": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-17": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-18": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-19": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-20": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-21": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-22": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-23": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-24": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-25": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-26": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-27": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-28": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-29": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-30": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-01-31": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-01": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-02": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-03": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-04": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-05": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-06": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-07": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-08": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-09": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-10": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-11": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-12": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-13": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-14": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-15": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-16": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-17": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-18": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-19": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-20": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-21": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-22": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-23": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-24": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-25": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-26": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-27": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-02-28": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-01": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-02": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-03": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-04": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-05": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-06": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-07": ["SnowmeltShopBuy", "MtBlizzWolfFireworks", "MtBlizzWolfWatch", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-08": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-09": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-10": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-11": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-12": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-13": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-14": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-15": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-16": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-17": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-18": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-19": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-20": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-21": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-22": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-23": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-24": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-25": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-26": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-27": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-28": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-29": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-30": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-03-31": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-01": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-02": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-03": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-04": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-05": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-06": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-07": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-08": ["MultipleGeysers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-09": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "FlashStockUpFood", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-10": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-11": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "FlashStockUpFood", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-12": ["Year1WearShirt", "Year1EatCake", "SnowmeltShopBuyRookie", "Year1EatCake5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-13": ["FlashBuyFood", "MigratorShareFood", "MigratorEatShared", "MigratorEat5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-14": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-15": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-16": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-17": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-18": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-19": ["SundeckMats", "MigratorClothesline", "GlobalStPatrick", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-20": ["FoodtrekkerCook", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-21": ["BirthdayBash", "TownBuskBongos", "BeachJumpToAirbag", "FlashBuyGames", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-22": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-23": ["MigratorAnimalParty10", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-24": ["FrankysServePizza", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-25": ["DivingSigns", "DivingRadar", "BumpyRoad", "FlashBuyGames", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-26": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "GlobalEarthHour", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-27": ["FlashBuyAGame", "MtBlizzShareGame", "MtBlizzPlayShared", "MtBlizzPlay2500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-28": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-29": ["BeachMarketPurchase", "BeachStageToWater", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-04-30": ["BeachSigns", "BeachStageSpeakers", "TownDanceColor", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-01": ["ChangeIsGood", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-02": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-03": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-04": ["TownOrangeEgg", "AprilRoom", "AprilBuy", "BoardwalkPurpleEgg", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-05": ["SnowVsSand", "BeachGreenEgg", "MtBlizzBlueEgg", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-06": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-07": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-08": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-09": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-10": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-11": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-12": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-13": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-14": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-15": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-16": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-17": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-18": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-19": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-20": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-21": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-22": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-23": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-24": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-25": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-26": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-27": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-28": ["SnowmeltEat", "WPD2017Geyser_V2", "WPD2017Boost_V2", "Global_WPD2017Eat_V2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-29": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-30": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-05-31": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-01": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-02": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-03": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-04": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-05": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-06": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-07": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-08": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-09": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-10": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-11": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-12": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-13": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-14": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-15": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-16": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-17": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-18": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-19": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-20": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-21": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-22": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-23": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-24": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-25": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-26": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-27": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-28": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-29": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-06-30": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-01": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-02": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-03": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-04": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-05": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-06": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-07": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-08": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-09": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-10": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-11": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-12": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-13": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-14": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-15": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-16": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-17": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-18": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-19": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-20": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-21": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-22": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-23": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-24": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-25": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-26": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-27": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-28": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-29": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-30": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-07-31": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-01": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-02": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-03": ["TownEmoteStar", "MtBlizzWolfFireworks", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-04": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-05": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-06": ["TownBlueSigns", "TownDancePlay", "BeachWaterfallHide", "BeachStageFireworks", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-07": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-08": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-09": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-10": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-11": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-12": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-13": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-14": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-15": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-16": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-17": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-18": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-19": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-20": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-21": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-22": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-23": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-24": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-25": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-26": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-27": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-28": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-29": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-30": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-08-31": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-01": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-02": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-03": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-04": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-05": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-06": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-07": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-08": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-09": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-10": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-11": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-12": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-13": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-14": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-15": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-16": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-17": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-18": ["TownBlueSigns", "TownDancePlay", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-19": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-20": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-21": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-22": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-23": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-24": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-25": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-26": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-27": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-28": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-29": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-09-30": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-01": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-02": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-03": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-04": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-05": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-06": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-07": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-08": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-09": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-10": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-11": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-12": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-13": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-14": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-15": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-16": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-17": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-18": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-19": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-20": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-21": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-22": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-23": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-24": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-25": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-26": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-27": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-28": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-29": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-30": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-10-31": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-01": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-02": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-03": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-04": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-05": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-06": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-07": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-08": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-09": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-10": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-11": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-12": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-13": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-14": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-15": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-16": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "TownMuralFriends", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-17": ["SnowmeltShopBuy", "SpringHasSprung", "BeachLogJump", "FoodtrekkerTable8", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-18": ["SnowVsSand", "BoardwalkCoins", "FishAway", "IcebergCheese", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-19": ["HotSpringsOrder", "RoughSeas", "NoTimeToZipline", "Submariner", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-20": ["RowboatWhistle", "TownBenchIgloo", "SubmergedScepter", "BeachClimbTrees5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-21": ["PartySubConfetti", "MindTheGap", "ColdShower", "FoodtrekkerServe", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-22": ["FishDogMenu", "DivingSeaUrchins", "WolfCaveAnimal", "RedWatchRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-23": ["AnchorPartyBlaster", "BeachStageJump", "TownDanceCheer", "BeachRiverPizza1000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-24": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-25": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-26": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-27": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-28": ["DivingSigns", "DivingRadar", "BumpyRoad", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-29": ["BeachChairs", "TownJumpShrub", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-11-30": ["RowboatBinoculars", "BeachBuoySwim", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-01": ["TownEmoteStar", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-02": ["BeachMarketPurchase", "BeachStageToWater", "TownLapStatue", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-03": ["BeachSigns", "BoardwalkAcceptFishdog_V2", "BlizHowlMoon_V2", "BoardwalkPumpkinPatch_V2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-04": ["Global_DriveLeft", "Global_DriveRight", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-05": ["TownWatchBusker", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-06": ["RedCheerMosaic", "SquidStickPicnic", "Trampoline3000Coins", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-07": ["BeachEatShared", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-08": ["SwimWithTheFishes", "TownBuoy", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-09": ["CampgroundTent", "BeachWheels", "DontMakeMeOlaf", "Trampoline3000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-10": ["ChatChew", "SharkTeethClimb", "WishSquid", "BeachStage10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-11": ["SnowmeltEat", "DivingTreasure", "TownTubeAcross", "RoomDanceBoardwalk", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-12": ["DivingChairs", "SundeckZipline", "OrangeTrampolines", "DivingRace500", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-13": ["SundeckMats", "MigratorClothesline", "BoardwalkTubeJump", "Earthday2017_Task2", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-14": ["FrankysKitchenYell", "DivingPropeller", "DivingStairsTube", "BeachStageDrum5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-15": ["BirthdayBash", "SecretPlatform", "BeachJumpToAirbag", "DivingTrapCrowd", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-16": ["RowboatBinoculars", "TownHideFlag", "DivingCrabDen", "DivingCrabCave5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-17": ["BeachSpeakers", "DivingThroneRoom", "ChairliftRide", "WorldHeart10000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-18": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-19": ["DivingSigns", "DivingRadar", "TownTulips", "MigratorPirateAnimal10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-20": ["BeachChairs", "FoodtrekkerOrder", "Waterslider", "CSPNRoleplay", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-21": ["FrankysEatPizza", "PartySubFavors", "ZipIt", "WorldSmoothie5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-22": ["SwimWithTheFishes", "ShipsWheel", "ThreeTwoOne", "BeachStageKeytar5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-23": ["BeachMarketPurchase", "TownEmoteStar", "TakeThePlunge", "BeachSharkScare5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-24": ["BeachSigns", "BeachStageSpeakers", "GreenTrampolines", "DivingThroneRoom5", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-25": ["TownBlueSigns", "BeachBetweenTrees", "BeachWaterfallHide", "DivingBalcony", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-26": ["Global_EatPizza", "SkyHighDuel", "BeachTubeJump", "WorldFishDog5000", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-27": ["RedCheerMosaic", "SquidStickPicnic", "TownTreePark", "RowboatSit", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-28": ["RaveCaveMenu", "DivingArches", "Global_ShareCake", "FiresideCocoa", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-29": ["PartySubDisco", "GeyserPoolSeaweed", "DivingPillarHide", "MigratorPirateParty10", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-30": ["FrankysCheckMenu", "LightUpTheSky", "BeachBuoyHide", "BlueTrackRace", "ClothingCatalogSubmission", "TaskCompletion_5"],
+    "2027-12-31": ["BeachStageKeytar1", "DivingSponges", "GoLoopy", "DivingPartySub10", "ClothingCatalogSubmission", "TaskCompletion_5"]
   }
 }

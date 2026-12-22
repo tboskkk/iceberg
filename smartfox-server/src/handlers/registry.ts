@@ -2,7 +2,7 @@ import type { SFSObjectData } from "../sfs-wire.ts";
 import type { HandlerContext } from "./context.ts";
 import { handleChatMsg, handleChatActivity } from "./chat.ts";
 import { handleLocomotionAction } from "./locomotion.ts";
-import { handleQuestSet, handleQuestCompleteObjective, handleRewardBroadcast } from "./quest.ts";
+import { handleQuestSet, handleQuestCompleteObjective, handleRewardBroadcast, handleLevelUp } from "./quest.ts";
 import { handleDurableEquip, handleDispensableEquip } from "./gear.ts";
 import { handleZoneLogout } from "./logout.ts";
 import { handleTimeGet } from "./time.ts";
@@ -15,6 +15,8 @@ import { handleIglooUpdated } from "./igloo.ts";
 import { handleWebServiceEvent } from "./web-service-event.ts";
 import { handleConsumableSet, handleConsumableUse, handleConsumableReuse } from "./consumables.ts";
 import { handlePartyGameMessage } from "../party-games/manager.ts";
+import { handleClientVariableCommand } from "./sfs2x/set-user-variables.ts";
+import { handleHolidayTargetHit } from "../holiday-targets.ts";
 
 export type ExtensionHandler = (innerParams: SFSObjectData, ctx: HandlerContext) => void;
 
@@ -44,7 +46,11 @@ export const extensionHandlers: Record<string, ExtensionHandler> = {
   "con.reuse": handleConsumableReuse,
   "pgame.message": handlePartyGameMessage,
   "reward.broadcast": handleRewardBroadcast,
+  "reward.levelup": handleLevelUp,
   "room.igloo_updated": handleIglooUpdated,
+  "player.outfit": (p, ctx) => handleClientVariableCommand("outfit", p, ctx),
+  "player.colour": (p, ctx) => handleClientVariableCommand("colour", p, ctx),
+  "holiday.hit": handleHolidayTargetHit,
 };
 
 // Most commands match by exact name. "wsevent.{type}" carries the event

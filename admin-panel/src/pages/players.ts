@@ -1,5 +1,6 @@
-// Players: the online list, search, the player page (history, reports,
-// notes) and note changes. Actions (kick, mute, ban...) are in actions.ts.
+// Players: the online list, the player directory below it (playerDirectory.ts),
+// search, the player page (history, reports, notes) and note changes.
+// Actions (kick, mute, ban...) are in actions.ts.
 import { can } from "../../shared/permissions.ts";
 import { outranks } from "../../shared/rank.ts";
 import { appendAudit } from "../audit.ts";
@@ -14,13 +15,20 @@ import { page } from "./layout.ts";
 import { SWID, playerPath, DOWN, redirect, noPlayer } from "./shared.ts";
 import type { Forms } from "./action-forms.ts";
 import { chatTab } from "./chat.ts";
+import { directorySection, penguin } from "./playerDirectory.ts";
+import { parseRoom } from "../live.ts";
+import { editPlayerTab, playerEditRoutes } from "./playerEdit.ts";
 import { ACTION_OF, type Actions, type Kind } from "../actions.ts";
 
 export { playerPath };
 
+// Order of the tabs on a player page. The first one opens by default.
+const TAB_ORDER = ["edit", "reports", "notes", "chat", "history"] as const;
+
 export function playerRoutes(clients: Clients, store: Store, forms: Forms, actions: Actions): { exact: Record<string, RouteDef>; match(method: string, pathname: string): RouteDef | null } {
   const ok = (ctx: RouteCtx, a: string) => can(ctx.staff.role, ctx.staff.extras, a);
   const web = (ctx: RouteCtx, method: "GET" | "POST", path: string, body?: unknown) => clients.callWebApi(ctx.actor, "players.view", method, path, body);
+  const edits = playerEditRoutes(clients, store);
 
   const online = async (ctx: RouteCtx) => {
     const r = await clients.callGameServer(ctx.actor, "players.view", "GET", "/online");
@@ -43,13 +51,35 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
       return page({ title: "Players", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`${form}${body}` });
     }
     const on = await online(ctx);
+    // Penguin pictures for the online rows: one batched web-api call (in
+    // chunks, to stay under the signed listener's body cap) joined by swid.
+    // A failed lookup just leaves the pictures off.
+    const avatars = new Map<string, { image: number | null; thumb: number | null }>();
+    // Client versions come from the web API, not /online (as in live.ts),
+    // in the same chunks. A failed lookup shows "unknown".
+    const versions = new Map<string, string>();
+    if (on?.length) {
+      const swids = [...new Set(on.map((p) => String(p.swid)))];
+      for (let i = 0; i < swids.length; i += 500) {
+        const r = await web(ctx, "POST", "/players/avatars", { swids: swids.slice(i, i + 500) });
+        if (r.ok && r.status === 200 && r.json?.avatars && typeof r.json.avatars === "object") {
+          for (const [swid, v] of Object.entries(r.json.avatars)) avatars.set(swid, v as { image: number | null; thumb: number | null });
+        }
+        const vr = await web(ctx, "POST", "/players/versions", { swids: swids.slice(i, i + 500) });
+        if (vr.ok && vr.status === 200 && vr.json?.versions && typeof vr.json.versions === "object") {
+          for (const [swid, v] of Object.entries(vr.json.versions)) if (typeof v === "string" && v) versions.set(swid, v);
+        }
+      }
+    }
     const rows = on === null ? html`<p class="warn">The game server isn't answering, so the online list is unavailable. Search still works.</p>`
       : on.length === 0 ? html`<p class="muted">Nobody is online.</p>`
-      : html`<table><thead><tr><th>Player</th><th>World</th><th>Room</th><th>Role</th><th>Since</th></tr></thead><tbody>${on.map((p) => html`<tr><td><a href="${playerPath(String(p.swid))}">${playerText(p.accountName ?? p.swid)}</a>${p.mutedUntil ? html` <span class="muted">muted</span>` : ""}</td><td>${playerText(p.world)}</td><td>${playerText(p.room)}</td><td>${playerText(p.role)}</td><td>${when(p.connectedAt)}</td></tr>`)}</tbody></table>`;
-    return page({ title: "Players", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`${form}<h2>Online now</h2>${rows}` });
+      : html`<table><thead><tr><th>Player</th><th>World</th><th>Room</th><th>Role</th><th>Version</th><th>Since</th></tr></thead><tbody>${on.map((p) => { const av = avatars.get(String(p.swid)); const parsed = parseRoom(String(p.room ?? "")); return html`<tr><td><div class="pcell">${penguin({ swid: String(p.swid), avatarImageVersion: av?.image, avatarThumbVersion: av?.thumb })}<a href="${playerPath(String(p.swid))}">${playerText(p.accountName ?? p.swid)}</a>${p.mutedUntil ? html` <span class="muted">muted</span>` : ""}</div></td><td>${playerText(parsed.server || p.world)}</td><td>${playerText(parsed.server ? parsed.name : p.room)}</td><td>${playerText(p.role)}</td><td>${playerText(versions.get(String(p.swid)) ?? "unknown")}</td><td>${when(p.connectedAt)}</td></tr>`; })}</tbody></table>`;
+    return page({ title: "Players", staff: ctx.staff, csrf: ctx.csrf, active: "players", body: html`${form}<h2>Online now</h2>${rows}${await directorySection(clients, ctx)}` });
   }
 
-  const TABS = [["history", "History", "players.view"], ["reports", "Reports", "reports.view"], ["notes", "Notes", "notes.view"], ["chat", "Chat", "chat.view"]] as const;
+  // Label and permission for each tab. To reorder, edit TAB_ORDER at the top.
+  const TAB_INFO = { edit: ["Edit", "players.view"], history: ["History", "players.view"], reports: ["Reports", "reports.view"], notes: ["Notes", "notes.view"], chat: ["Chat", "chat.view"] } as const;
+  const TABS = TAB_ORDER.map((k) => [k, ...TAB_INFO[k]] as const);
 
   async function show(ctx: RouteCtx): Promise<Response | SafeHtml> {
     const swid = decodeURIComponent(ctx.url.pathname.slice("/players/".length));
@@ -62,7 +92,7 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
     const live = (await online(ctx))?.find((x) => x.swid === swid) ?? null;
     const tabs = TABS.filter(([, , a]) => ok(ctx, a));
     const want = ctx.url.searchParams.get("tab");
-    const tab = tabs.find(([k]) => k === want)?.[0] ?? "history";
+    const tab = tabs.find(([k]) => k === want)?.[0] ?? tabs[0]?.[0] ?? "edit";
 
     const base = playerPath(swid);
     const self = ctx.staff.linkedSwid !== null && ctx.staff.linkedSwid.toLowerCase() === swid.toLowerCase();
@@ -80,7 +110,8 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
     const nav = html`<nav class="tabs" aria-label="Player sections">${tabs.map(([k, label]) => html`<a href="${base}?tab=${k}"${k === tab ? html` class="on" aria-current="page"` : ""}>${label}</a>`)}</nav>`;
 
     let content: SafeHtml = html``;
-    if (tab === "history") content = await historyTab(ctx, swid);
+    if (tab === "edit") content = await editPlayerTab(clients, ctx, swid);
+    else if (tab === "history") content = await historyTab(ctx, swid);
     else if (tab === "reports") content = await reportsTab(ctx, swid);
     else if (tab === "chat") {
       const chat = await chatTab(clients, store, ctx, swid);
@@ -89,8 +120,9 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
       content = chat;
     } else content = notesTab(ctx, swid);
 
-    const body = html`<div class="phead"><div><div class="mono muted">${swid}</div><div>${badges}</div></div></div>${actionBar}${dialogs}${nav}${content}`;
-    return page({ title: visible(p.displayName || p.username), staff: ctx.staff, csrf: ctx.csrf, active: "players", flash: doneMessage(ctx.url.searchParams.get("done")), body });
+    const displayTitle = visible(p.displayName || p.username);
+    const body = html`<div class="phead">${penguin(p, 72)}<div><h1>${displayTitle}</h1><div class="mono muted">${swid}</div><div>${badges}</div></div></div>${actionBar}${dialogs}${nav}${content}`;
+    return page({ title: displayTitle, staff: ctx.staff, csrf: ctx.csrf, active: "players", flash: doneMessage(ctx.url.searchParams.get("done")), heading: false, body });
   }
 
   async function historyTab(ctx: RouteCtx, swid: string): Promise<SafeHtml> {
@@ -181,6 +213,8 @@ export function playerRoutes(clients: Clients, store: Store, forms: Forms, actio
       if (method === "GET" && parts.length === 3 && parts[2] !== "search") return showRoute;
       if (method === "POST" && parts.length === 4 && parts[3] === "notes") return addNoteRoute;
       if (method === "POST" && parts.length === 6 && parts[3] === "notes" && parts[5] === "delete") return deleteNoteRoute;
+      const editHit = edits.match(method, pathname);
+      if (editHit) return editHit;
       if (parts.length === 4 && parts[3] !== undefined && kindRoutes.has(`${method} ${parts[3]}`)) return kindRoutes.get(`${method} ${parts[3]}`)!;
       return null;
     },

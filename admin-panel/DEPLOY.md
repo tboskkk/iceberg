@@ -43,8 +43,13 @@ sudoedit /etc/iceberg/admin-panel.env
 
 ```
 PANEL_HOST=admin.example.com
+ADMIN_PANEL_HOST=127.0.0.1
 CF_ACCESS_TEAM=<team name: the part before .cloudflareaccess.com>
 CF_ACCESS_AUD=<Application Audience (AUD) tag from step 5>
+```
+
+(`ADMIN_PANEL_HOST` is the bind address; the panel defaults to `0.0.0.0`.
+Behind the tunnel it should stay `127.0.0.1` as above.)
 ADMIN_PANEL_SECRET=<the shared secret>
 PANEL_CSRF_KEY=<the panel key>
 PANEL_OWNERS=<your Cloudflare Access login email>
@@ -107,13 +112,13 @@ server loads its module on its next restart (`:admin-swre-restart 120`):
 ## CDN release uploads
 
 The CDN page's "Upload and import" takes a zip of the client generator's
-`Export/www` folder. The panel (user `iceberg-admin`) can't write the web
-API's data, so it leaves the zip in a shared staging folder and asks the
-web API (user `iceberg`) to import it; the web API extracts it strictly
+`Export/www` folder. The panel (user `iceberg-admin`) can't write the CDN
+server's data, so it leaves the zip in a shared staging folder and asks the
+CDN server (user `iceberg`) to import it; the CDN server extracts it strictly
 (no paths outside the release, no links, size and count limits) and deletes
 the staged file. Both users must create and delete files in that folder,
 which needs write permission on the folder itself. It can't live under
-`/var/lib/iceberg-admin` (mode 0700, the web API couldn't reach it) or
+`/var/lib/iceberg-admin` (mode 0700, the CDN server couldn't reach it) or
 `/var/lib/iceberg` (the game's data), so it gets its own folder and its own
 group:
 
@@ -129,20 +134,31 @@ sudo install -d -m 2770 -o iceberg-admin -g iceberg-uploads /var/lib/iceberg-upl
 
 Both services run with `ProtectSystem=strict`, so each needs the folder
 whitelisted (the `-` keeps a unit starting if the folder is ever missing),
-and the web API needs somewhere writable for imported releases, since
+and the CDN server needs somewhere writable for imported releases, since
 `/opt/iceberg` is a read-only checkout:
 
 ```sh
-sudo systemctl edit iceberg-web-api      # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-uploads
+sudo systemctl edit iceberg-cdn-server   # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-uploads /var/lib/iceberg/cdn-releases
 sudo systemctl edit iceberg-admin        # add:  [Service]  ReadWritePaths=-/var/lib/iceberg-uploads
-echo 'CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases' | sudo tee -a /etc/iceberg/web-api.env
+echo 'CDN_RELEASES_DIR=/var/lib/iceberg/cdn-releases' | sudo tee -a /etc/iceberg/cdn-server.env
 sudo systemctl daemon-reload
+# One-time: copy the CDN settings (config, directory history, required packs)
+# from the web API database into the CDN server's own database, before the
+# CDN server first serves the panel's rows.
+bun tools/cdn-migrate-config.ts          # as the CDN server's user
 ```
 
+The web API's party schedule reads the same releases folder and the CDN
+database (`cdn-server/src/cdn.db`, fixed in both servers' `config.ts` —
+no env var) read-only, so set the same `CDN_RELEASES_DIR` in
+`/etc/iceberg/web-api.env` too. Note the CDN server's unit therefore needs
+write access to its own `src/` checkout folder for `cdn.db` (it creates the
+file, its `-wal` and `-shm` on first start).
+
 `/var/lib/iceberg-uploads` is the default for both services
-(`CDN_UPLOAD_DIR` for the panel, `CDN_STAGING_DIR` for the web API override
+(`CDN_UPLOAD_DIR` for the panel, `CDN_STAGING_DIR` for the CDN server override
 it; `CDN_UPLOAD_MAX_BYTES` defaults to 100 MB, which is also roughly
-Cloudflare's request limit). Restart `iceberg-web-api` and `iceberg-admin`
+Cloudflare's request limit). Restart `iceberg-cdn-server` and `iceberg-admin`
 afterwards so both pick up the group and the drop-ins. Check with an upload
 of a tiny test zip before relying on it. Releases larger than the cap: copy
 the export folder to the box and run
@@ -152,7 +168,7 @@ as `iceberg`.
 ## CDN uploads from the release tools (upload tokens)
 
 The Unity release tools and `tools/cdn-upload.ts` upload base content and
-releases straight to the web API under `/cdn-upload/`, in chunks of at most
+releases straight to the CDN server under `/cdn-upload/`, in chunks of at most
 50 MiB, authenticated by an upload token the owner creates on the CDN page
 (shown once; only its hash is kept; revocable). They skip the panel and
 Cloudflare, so there is no 100 MB limit. Sessions are staged in
@@ -166,7 +182,7 @@ bodies and stream them instead of buffering them to disk first:
 location /cdn-upload/ {
     client_max_body_size 51m;
     proxy_request_buffering off;
-    proxy_pass http://127.0.0.1:<web API port>;   # same proxy settings as location /
+    proxy_pass http://127.0.0.1:<CDN server port>;   # same proxy settings as location /
 }
 ```
 
@@ -176,7 +192,7 @@ address needs their address allowed, or the location exempted from the
 allowlist (it is token-protected). That is a deliberate decision, not a
 default.
 
-Web API settings (all optional, in `/etc/iceberg/web-api.env`):
+CDN server settings (all optional, in its env file):
 
 | Variable | Default | |
 |---|---|---|
@@ -268,6 +284,18 @@ panel then sets that game account back to player at startup (and every
 a server was down; journal: `[PANEL] reconcile`). Another
 owner can enable it again on purpose, which makes it an ordinary owner row.
 
+## Fallback login (no Cloudflare Access)
+
+With `CF_ACCESS_TEAM` and `CF_ACCESS_AUD` both unset, the panel uses its own
+username/password login instead of Cloudflare Access (setting only one of
+them is a startup error). `ADMIN_PANEL_SECRET` and `PANEL_CSRF_KEY` are
+still required. In this mode `PANEL_OWNERS` lists **game usernames**
+(lowercase), and sign-in additionally requires a game staff account
+(admin/moderator) with a valid password - see
+[`../docs/ADMIN_PANEL.md`](../docs/ADMIN_PANEL.md#login-modes) for the full
+flow. The panel binds `ADMIN_PANEL_HOST` (default `0.0.0.0`), so without a
+tunnel/proxy in front, firewall the port (e.g. ufw allow-list by source IP).
+
 ## Rollback
 
 1. `sudo systemctl disable --now iceberg-admin`
@@ -290,6 +318,17 @@ The copy isn't atomic, so don't restart a service while it runs. If one
 restarts mid-copy anyway, its admin module logs `[ADMIN] ... failed to
 start` and the service runs as plain iceberg; restart it again once the
 copy is done.
+
+The script copies `admin-panel/`, `web-api/src/admin/` and
+`smartfox-server/src/admin/` only - **not** web-api core. The admin module
+is self-contained now (the player operations it needs live in
+`web-api/src/admin/player-admin.ts`, not in core), so a plain script run
+plus restarts covers panel/admin updates; do the normal iceberg web-api
+deploy first only when the update also changes web-api core itself. A
+game-server restart
+(drops everyone online) is only needed when its admin module or the shared
+files it imports actually change behaviour; new shared actions/caps are
+backward compatible and can wait for the next natural restart.
 
 ## Deploying the moderation features (2a)
 

@@ -14,10 +14,10 @@
 // the bundle tree is scanned at startup.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { CONTENT_PLATFORMS } from "../web-api/src/services/mixContent.ts";
-import manifestFile from "../web-api/data/mix/cpipe-manifest.json";
+import { CONTENT_PLATFORMS } from "../cdn-server/src/services/mixContent.ts";
+import manifestFile from "../cdn-server/www/mix/cpipe-manifest.json";
 
-const DEFAULT_TO = resolve(import.meta.dir, "../web-api/data/mix/cpipe");
+const DEFAULT_TO = resolve(import.meta.dir, "../cdn-server/www/mix/cpipe");
 const AREAS = ["hd/stickers", "hd/gags", "hd/gogs", "hd/avatar_thumbs", "hd/avatar_multiplane"];
 const DEFAULT_UNITY = `${process.env.HOME}/Unity/Hub/Editor/6000.3.14f1/Editor/Unity`;
 const DEFAULT_METHOD = "RebuildAssetBundles.RebuildAllBatch";

@@ -9,7 +9,7 @@ const root = mkdtempSync(join(tmpdir(), "party-store-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
 process.env.CDN_RELEASES_DIR = join(root, "releases");
 mkdirSync(process.env.CDN_RELEASES_DIR);
-const { importBaseDir } = await import("../web-api/src/services/cdnConfig.ts");
+const { importBaseDir } = await import("../cdn-server/src/services/cdnConfig.ts");
 const { getSchedule, applyChange, currentResolved } = await import("../web-api/src/services/partyStore.ts");
 const { setOverride } = await import("../web-api/src/services/partyOverride.ts");
 const { setSetting } = await import("../web-api/src/database.ts");

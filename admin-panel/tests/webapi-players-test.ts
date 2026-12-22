@@ -77,6 +77,114 @@ try {
 
   r = await admin("GET", "/stats", undefined, "dashboard.view");
   check(r.status === 200 && r.json?.openReports === 2 && r.json?.activeMutes === 1 && r.json?.activeBans === 1, `stats (${JSON.stringify(r.json)})`);
+
+  // Directory: search, status filter, paging, row shape.
+  r = await admin("POST", "/players/directory", { q: "WpCar" }, "players.view");
+  check(r.status === 200 && r.json?.total === 2 && r.json.players.map((p: any) => p.displayName).sort().join() === "WpCarl,WpCarol", `directory search (${JSON.stringify(r.json)})`);
+  const carolRow = r.json.players.find((p: any) => p.displayName === "WpCarol");
+  check(typeof carolRow?.coins === "number" && typeof carolRow?.playtimeSeconds === "number" && "avatarThumbVersion" in carolRow && carolRow.banned === true, "directory rows carry coins, playtime, avatar versions and ban state");
+  check((await admin("POST", "/players/directory", { q: "WpCar" }, "dashboard.view")).status === 403, "directory signed for another action → 403");
+  r = await admin("POST", "/players/directory", { status: "banned" }, "players.view");
+  check(r.json?.players?.some((p: any) => p.displayName === "WpCarol"), "directory status filter finds the banned player");
+  r = await admin("POST", "/players/directory", { q: "%" }, "players.view");
+  check(r.json?.total === 0, "directory LIKE wildcards in the query are literal");
+  const page1 = await admin("POST", "/players/directory", { sort: "coins", dir: "asc", pageSize: 10, page: 1 }, "players.view");
+  const page2 = await admin("POST", "/players/directory", { sort: "coins", dir: "asc", pageSize: 10, page: 2 }, "players.view");
+  check(page1.json?.total >= 28 && page1.json.players.length === 10 && page2.json.players[0].swid !== page1.json.players[0].swid, "directory pages at the requested page size");
+
+  // Sessions: a moderator never gets the Mix session id; an admin does.
+  sql("INSERT INTO mix_user_sessions (session_id, swid, hashed_user_id, symmetric_key, created_at, last_activity) VALUES (991, '{wp-carol}', 'h', x'00', datetime('now'), datetime('now'))");
+  const adm: Actor = { email: "adm@x.com", role: "admin", extras: [] };
+  r = await admin("POST", "/players/sessions", {}, "players.view");
+  const mixRow = r.json?.mix?.rows?.find((x: any) => x.swid === "{wp-carol}");
+  check(r.status === 200 && Array.isArray(r.json?.cpi) && mixRow && !("sessionId" in mixRow), `sessions for a moderator omit the Mix session id (${JSON.stringify(r.json?.mix)})`);
+  r = await admin("POST", "/players/sessions", {}, "players.view", adm);
+  check(r.json?.mix?.rows?.find((x: any) => x.swid === "{wp-carol}")?.sessionId === "991", "sessions for an admin include the Mix session id");
+
+  // Penguin pictures: 404/400 handling, then thumb and full come back as stored.
+  check((await admin("POST", "/player/avatar", { swid: "{wp-carol}", thumb: true }, "players.view")).status === 404, "avatar with no picture yet → 404");
+  check((await admin("POST", "/player/avatar", { swid: "{wp-nobody}", thumb: true }, "players.view")).status === 404, "avatar for an unknown player → 404");
+  check((await admin("POST", "/player/avatar", { swid: "nobraces", thumb: true }, "players.view")).status === 400, "avatar with a malformed swid → 400");
+  const carolDb = new Database(api.dbPath);
+  const carolWho = carolDb.query("SELECT p.profile_colour AS colour FROM player_identity i LEFT JOIN players p ON p.username = i.username WHERE i.swid = ?").get("{wp-carol}") as { colour: number | null } | null;
+  carolDb.close();
+  const png = Buffer.alloc(2048, 7), thumb = Buffer.alloc(2048, 9);
+  sql("INSERT INTO avatar_images (swid, png, thumb, colour, updated_at) VALUES (?, ?, ?, ?, ?)", "{wp-carol}", png, thumb, carolWho?.colour ?? 15, Date.now());
+  r = await admin("POST", "/player/avatar", { swid: "{wp-carol}", thumb: true }, "players.view");
+  check(r.status === 200 && Buffer.from(r.json.pngBase64, "base64").equals(thumb), "avatar thumb comes back as stored");
+  r = await admin("POST", "/player/avatar", { swid: "{wp-carol}", thumb: false }, "players.view");
+  check(r.status === 200 && Buffer.from(r.json.pngBase64, "base64").equals(png), "avatar full picture comes back as stored");
+  r = await admin("POST", "/players/directory", { q: "WpCarol" }, "players.view");
+  check(typeof r.json?.players?.[0]?.avatarThumbVersion === "number", "directory row reports the avatar version once a picture exists");
+  r = await admin("POST", "/players/avatars", { swids: ["{wp-carol}", "{wp-carl}", "{wp-nobody}", "nobraces", 5] }, "players.view");
+  check(r.status === 200 && typeof r.json?.avatars?.["{wp-carol}"]?.image === "number" && typeof r.json?.avatars?.["{wp-carol}"]?.thumb === "number" && !("{wp-carl}" in (r.json?.avatars ?? {})), `avatars batch answers per swid with a picture (${JSON.stringify(r.json)})`);
+  check((await admin("POST", "/players/avatars", { swids: ["{wp-carol}"] }, "dashboard.view")).status === 403, "avatars signed for another action → 403");
+
+  // Editor operations (players.edit) and the fallback-login verify route.
+  r = await admin("POST", "/player/admin-payload", { swid: "{wp-carol}" }, "players.edit");
+  check(r.status === 200 && r.json?.user?.identity?.displayName === "WpCarol" && typeof r.json.user.profile.colour === "number", `admin payload (${JSON.stringify(r.json?.user?.identity)})`);
+  check((await admin("POST", "/player/admin-payload", { swid: "{wp-nobody}" }, "players.edit")).status === 404, "admin payload for an unknown player → 404");
+  check((await admin("POST", "/player/admin-payload", { swid: "{wp-carol}" }, "dashboard.view")).status === 403, "admin payload signed for another action → 403");
+  const carolName = r.json.user.identity.username as string;
+
+  r = await admin("POST", "/player/edit", { swid: "{wp-carol}", changes: { displayName: "WpCarol2" } }, "players.edit");
+  check(r.status === 200 && r.json?.username === carolName, "a moderator can change a basic field (display name)");
+  r = await admin("POST", "/player/edit", { swid: "{wp-carol}", changes: { displayName: "WpCarol" } }, "players.edit");
+  check(r.status === 200, "... and change it back");
+  r = await admin("POST", "/player/edit", { swid: "{wp-carol}", changes: { username: "WpCarolNew" } }, "players.edit");
+  check(r.status === 403, `a moderator can't rename players (${r.status})`);
+  r = await admin("POST", "/player/edit", { swid: "{wp-carol}", changes: { mascotXP: { Rookie: 1000 } } }, "players.edit");
+  check(r.status === 403, "a moderator can't set mascot XP");
+  r = await admin("POST", "/player/role", { swid: "{wp-carol}", role: "moderator", actorSwid: null }, "players.edit");
+  check(r.status === 403, "a moderator can't change roles (the route refuses)");
+  r = await admin("POST", "/player/role", { swid: "{wp-carol}", role: "moderator", actorSwid: "{wp-adm}" }, "players.edit", adm);
+  check(r.status === 200, `an admin can change the role (${JSON.stringify(r.json)})`);
+  r = await admin("POST", "/player/admin-payload", { swid: "{wp-carol}" }, "players.edit");
+  check(r.json?.user?.identity?.role === "moderator", "the role change landed");
+  r = await admin("POST", "/player/role", { swid: "{wp-carol}", role: "player", actorSwid: "{wp-adm}" }, "players.edit", adm);
+  check(r.status === 200, "an admin can change it back");
+
+  r = await admin("POST", "/player/quest", { swid: "{wp-carol}", op: "complete", quest: "AAC001Q001Intro" }, "players.edit", adm);
+  check(r.status === 200, "an admin can complete a quest");
+  r = await admin("POST", "/player/admin-payload", { swid: "{wp-carol}" }, "players.edit");
+  check(r.json?.user?.quests?.list?.some((q: any) => q.questId === "AAC001Q001Intro" && q.status === 3), "the completed quest is in the payload");
+  check((await admin("POST", "/player/quest", { swid: "{wp-carol}", op: "remove", quest: "AAC001Q001Intro" }, "players.edit")).status === 403, "a moderator can't remove quests (the route refuses)");
+  r = await admin("POST", "/player/quest", { swid: "{wp-carol}", op: "remove", quest: "AAC001Q001Intro" }, "players.edit", adm);
+  check(r.status === 200, "an admin can remove it again");
+
+  // Password reset, then fallback-login verify against the new password.
+  sql("UPDATE players SET role = 'admin' WHERE username = (SELECT username FROM player_identity WHERE swid = '{wp-carol}')");
+  check((await admin("POST", "/player/password", { swid: "{wp-carol}", password: "x" }, "players.edit", adm)).status === 400, "a too-short password is refused");
+  check((await admin("POST", "/player/password", { swid: "{wp-carol}", password: "carol-new-pass" }, "players.edit")).status === 403, "a moderator can't reset passwords (the route refuses)");
+  r = await admin("POST", "/player/password", { swid: "{wp-carol}", password: "carol-new-pass" }, "players.edit", adm);
+  check(r.status === 200, "an admin can reset the password");
+  r = await admin("POST", "/login/verify", { username: carolName, password: "carol-new-pass" }, "dashboard.view");
+  check(r.status === 200 && r.json?.swid === "{wp-carol}" && r.json?.gameRole === "admin", `login verify accepts the new password (${JSON.stringify(r.json)})`);
+  r = await admin("POST", "/login/verify", { username: carolName, password: "wrong-password" }, "dashboard.view");
+  check(r.status === 401 && r.json?.error === "invalid username or password", "login verify refuses a wrong password");
+  r = await admin("POST", "/login/verify", { username: "wp-nobody", password: "whatever-1" }, "dashboard.view");
+  check(r.status === 401 && r.json?.error === "invalid username or password", "... and an unknown user, the same way");
+  r = await admin("POST", "/player/password", { swid: "{wp-carl}", password: "carl-pass-123" }, "players.edit", adm);
+  check(r.status === 200, "an admin can set Carl's password");
+  const carlName = (await admin("POST", "/player/admin-payload", { swid: "{wp-carl}" }, "players.edit", adm)).json?.user?.identity?.username;
+  r = await admin("POST", "/login/verify", { username: carlName, password: "carl-pass-123" }, "dashboard.view");
+  check(r.status === 401, "login verify refuses a non-staff game account");
+
+  // Export + import round trip.
+  r = await admin("POST", "/player/export", { swid: "{wp-carol}" }, "players.edit", adm);
+  check(r.status === 200 && typeof r.json?.content === "string" && r.json.content.length > 0, "an admin can export player data");
+  const exported = r.json.content as string;
+  check((await admin("POST", "/player/export", { swid: "{wp-carol}" }, "players.edit")).status === 403, "a moderator can't export (the route refuses)");
+  check((await admin("POST", "/player/import", { swid: "{wp-carol}", content: exported }, "players.edit")).status === 403, "a moderator can't import (the route refuses)");
+  r = await admin("POST", "/player/import", { swid: "{wp-carol}", content: exported }, "players.edit", adm);
+  check(r.status === 200, `an admin can import the exported data back (${JSON.stringify(r.json)})`);
+
+  // Client versions for the live Home cards (after the import, so the
+  // active session row inserted here can't make Carol "in game" for it).
+  sql("INSERT INTO player_sessions (swid, username, room_name, world, client_version, confirmed, created_at, last_activity) VALUES ('{wp-carol}', (SELECT username FROM player_identity WHERE swid = '{wp-carol}'), 'Town', 'Iceberg', '1.15.0', 1, datetime('now'), datetime('now'))");
+  r = await admin("POST", "/players/versions", { swids: ["{wp-carol}", "{wp-carl}", "{wp-nobody}", "nobraces", 5] }, "players.view");
+  check(r.status === 200 && r.json?.versions?.["{wp-carol}"] === "1.15.0" && !("{wp-carl}" in (r.json?.versions ?? {})) && !("{wp-nobody}" in (r.json?.versions ?? {})), `versions answers per known active swid (${JSON.stringify(r.json)})`);
+  check((await admin("POST", "/players/versions", { swids: ["{wp-carol}"] }, "dashboard.view")).status === 403, "versions signed for another action → 403");
 } finally {
   await api.stop();
 }

@@ -1,22 +1,24 @@
-// web-api admin listener: GET/POST /cdn (signed, owner-only edits, dry run,
+// cdn-server admin listener: GET/POST /cdn (signed, owner-only edits, dry run,
 // stale-edit refusal, validation) and its effect on the public routes.
-import { resolve } from "node:path";
-import { startWebApi, makeChecker } from "../../tools/lib/harness.ts";
-import { buildCdnFiles } from "../../web-api/src/services/cdnManifest.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { startCdnServer, makeChecker } from "../../tools/lib/harness.ts";
+import { buildCdnFiles } from "../../cdn-server/src/services/cdnManifest.ts";
 import { signHeaders, type Actor } from "../shared/signing.ts";
 
 const { check, finish } = makeChecker();
-const REPO = resolve(import.meta.dir, "../..");
 const SECRET = "d".repeat(64);
 const PORT = 18391 + (process.pid % 300);
-const env = { ALLOW_SWID_AUTH: "1", BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(PORT) };
+const root = mkdtempSync(join(tmpdir(), "cdn-admin-"));
+const env = { ADMIN_PANEL_SECRET: SECRET, CDN_ADMIN_PORT: String(PORT), CDN_RELEASES_DIR: join(root, "releases") };
 const owner: Actor = { email: "owner@x.com", role: "owner", extras: [] };
 const adm: Actor = { email: "adm@x.com", role: "admin", extras: [] };
 const mod: Actor = { email: "mod@x.com", role: "moderator", extras: [] };
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
 const row = { client: "1.15.0", platform: "standalonewindows64", contentVersion: CV };
 
-const api = await startWebApi({ env });
+const api = await startCdnServer({ env });
 const admin = async (method: "GET" | "POST", path: string, body: unknown, actor: Actor, action: string) => {
   const raw = body === undefined ? "" : JSON.stringify(body);
   const headers = { "Content-Type": "application/json", ...signHeaders(SECRET, method, path, raw, actor, action) };
@@ -94,5 +96,6 @@ try {
   check((await getDir(firstH2)).status === 404, "history is capped: the oldest directory is dropped after 22 more publishes");
 } finally {
   await api.stop();
+  rmSync(root, { recursive: true, force: true });
 }
 finish(api.logs());

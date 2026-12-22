@@ -1,8 +1,15 @@
 import express from "express";
 import * as db from "../../database.ts";
 import { authenticateMix } from "./auth.ts";
-import { hashUserId, buildResponse, getTimestamp, presenceState, userAvatar } from "./common.ts";
+import { hashUserId, buildResponse, getTimestamp, userAvatar, firstNameFor } from "./common.ts";
 import { stateFor } from "../../services/mixChat.ts";
+import crypto from "node:crypto";
+import config from "../../config.ts";
+
+// The Mix app's client_key values (see storeMixSession). Only the Mix app's
+// own presence reports count: Island's are ignored, and its activity decides.
+const MIX_APP_KEYS = new Set(config.mix.lobby.clientTokens.map((t) =>
+    crypto.createHash("sha256").update(String(t)).digest("hex").slice(0, 16)));
 
 const router = express.Router();
 
@@ -45,7 +52,7 @@ router.post('/state', authenticateMix, (req, res) => {
             UserId: UserId,
             HashedUserId: hashUserId(UserId),
             DisplayName: displayName,
-            FirstName: null,
+            FirstName: firstNameFor(localPlayer),
             Avatar: userAvatar(UserId),
             Status: 'ACTIVE'
         });
@@ -61,7 +68,7 @@ router.post('/state', authenticateMix, (req, res) => {
                 UserId: friendship.friendUserId,
                 HashedUserId: hashUserId(friendship.friendUserId),
                 DisplayName: player.displayName || player.username,
-                FirstName: null,
+                FirstName: firstNameFor(player),
                 Avatar: userAvatar(friendship.friendUserId),
                 Status: 'ACTIVE'
             });
@@ -111,10 +118,25 @@ router.post('/state', authenticateMix, (req, res) => {
  * Set presence status
  */
 router.put('/presence', authenticateMix, (req, res) => {
-    const { UserId, State } = req.body;
-    
-    presenceState.set(UserId, State);
-    
+    const state = typeof req.body.State === 'string' ? req.body.State.toLowerCase() : '';
+    if (state !== 'active' && state !== 'away') {
+        console.warn(`[PRESENCE] ${req.mixUserId} sent unexpected State ${JSON.stringify(req.body.State)}`);
+        return res.json({ Status: 'INVALID_REQUEST' });
+    }
+    // This session's own presence. Island sessions always stay active.
+    const sessionId = Number(req.headers['x-mix-usersessionid']);
+    if (req.mixSessionSwid && Number.isSafeInteger(sessionId)) {
+        const row = db.db.prepare('SELECT client_key FROM mix_user_sessions WHERE session_id = ? AND swid = ?').get(sessionId, req.mixUserId);
+        const stored = row && MIX_APP_KEYS.has(row.client_key) ? state : 'active';
+        db.db.prepare('UPDATE mix_user_sessions SET presence = ? WHERE session_id = ? AND swid = ?').run(stored, sessionId, req.mixUserId);
+    }
+    console.log(`[PRESENCE] ${req.mixUserId} session ${sessionId}: ${state}`);
+    // The account is active if any session that's still making requests is active.
+    const anyActive = db.db.prepare(`
+        SELECT 1 FROM mix_user_sessions
+        WHERE swid = ? AND presence = 'active' AND last_activity > datetime('now', '-5 minutes')
+    `).get(req.mixUserId);
+    db.setMixPresenceState(req.mixUserId, anyActive ? 'active' : 'away');
     res.json(buildResponse());
 });
 
@@ -123,12 +145,7 @@ router.put('/presence', authenticateMix, (req, res) => {
  * Get presence status
  */
 router.post('/presence', authenticateMix, (req, res) => {
-    const { UserId } = req.body;
-    
-    const state = presenceState.get(UserId) || 'AWAY';
-    
-    res.json(buildResponse({ State: state }));
+    res.json(buildResponse({ State: (db.getMixPresenceState(req.mixUserId) || 'away').toLowerCase() }));
 });
-
 
 export default router;

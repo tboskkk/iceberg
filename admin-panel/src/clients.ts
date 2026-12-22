@@ -1,4 +1,4 @@
-// Signed calls from the panel to the two admin listeners. No retries: a
+// Signed calls from the panel to the admin listeners. No retries: a
 // failed call is reported as unreachable so an action never runs twice.
 import { signHeaders, type Actor } from "../shared/signing.ts";
 
@@ -8,6 +8,8 @@ type Call = (actor: Actor, action: string, method: "GET" | "POST", path: string,
 export interface Clients {
   callWebApi: Call;
   callGameServer: Call;
+  /** The CDN server's own admin listener (iceberg, src/admin/). */
+  callCdnServer: Call;
 }
 
 function client(base: string, secret: string): Call {
@@ -29,6 +31,13 @@ function client(base: string, secret: string): Call {
   };
 }
 
-export function makeClients(webapiUrl: string, gameUrl: string, secret: string): Clients {
-  return { callWebApi: client(webapiUrl, secret), callGameServer: client(gameUrl, secret) };
+const notConfigured: Call = async () => ({ ok: false, unreachable: true, detail: "the CDN server admin URL is not configured" });
+
+/** cdnServerUrl is optional so existing callers keep working; without it the CDN server page reports it as unreachable. */
+export function makeClients(webapiUrl: string, gameUrl: string, secret: string, cdnServerUrl?: string): Clients {
+  return {
+    callWebApi: client(webapiUrl, secret),
+    callGameServer: client(gameUrl, secret),
+    callCdnServer: cdnServerUrl ? client(cdnServerUrl, secret) : notConfigured,
+  };
 }

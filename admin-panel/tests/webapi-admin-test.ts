@@ -60,7 +60,7 @@ try {
   check(r.status === 200 && r.json?.username === carol && r.json?.role === "moderator", `/role sets moderator (${JSON.stringify(r.json)})`);
   const id = await (await internal("identity", { swid: "{carol}" })).json() as any;
   check(id.role === "moderator", "identity reflects the new role");
-  check(!(await internal("set-role", { username: carol, role: "admin" })).ok, "in-game set-role on the locked account is refused");
+  check((await internal("set-role", { username: carol, role: "admin" })).ok, "in-game set-role on a panel-synced account works (never locked)");
   check((await admin("POST", "/role", { username: carol, role: "owner" })).status === 400, "unknown game role → 400");
   check((await admin("POST", "/role", { username: "ghost", role: "admin" })).status === 404, "unknown username → 404");
   check((await admin("POST", "/role", { username: carol, role: "admin" }, mod, "role.sync")).status === 403, "moderator-signed /role → 403");

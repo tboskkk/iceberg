@@ -1,6 +1,7 @@
 // Every panel request goes through handle():
 //   security headers on every response
-//   → Cloudflare Access JWT → per-email rate limit → staff list
+//   → Cloudflare Access JWT (or, when no team is configured, the fallback
+//     login session cookie) → per-email rate limit → staff list
 //   → (POST) CSRF → permission → reason (when the action needs one) → route.
 // The rate limit runs before the staff lookup so a non-staff identity
 // can't flood the audit log. Denials are audited.
@@ -10,7 +11,8 @@ import type { AccessVerifier } from "./access-jwt.ts";
 import { appendAudit } from "./audit.ts";
 import type { PanelConfig } from "./config.ts";
 import type { Store, StaffRow } from "./store.ts";
-import { SafeHtml, securityHeaders, csrfToken, checkCsrf, RateLimiter } from "./web.ts";
+import { SafeHtml, securityHeaders, csrfToken, checkCsrf, csrfTokenValid, RateLimiter } from "./web.ts";
+import { sessionSecretFor, verifyAdminSession } from "./session.ts";
 import { errorPage } from "./pages/layout.ts";
 
 export interface RouteCtx {
@@ -33,6 +35,12 @@ export interface Pipeline {
 }
 
 const REASON_MAX = 500;
+
+/** True when there is no Origin, or it names the Host this request came in on. */
+function sameHostOrigin(origin: string | null, host: string | null): boolean {
+  if (!origin) return true;
+  try { return new URL(origin).host === host; } catch { return false; }
+}
 
 export function withHeaders(res: Response): Response {
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
@@ -61,12 +69,23 @@ export function makePipeline(cfg: PanelConfig, verifier: AccessVerifier, store: 
   return {
     async handle(req, route) {
       const url = new URL(req.url);
-      const jwt = await verifier.verify(req.headers.get("cf-access-jwt-assertion") ?? undefined);
-      if (!jwt.ok) {
-        console.log(`[PANEL] ${req.method} ${url.pathname}: refused, Access token ${jwt.why}`);
-        return deny(403, "Not authorised.");
+      let email: string;
+      if (cfg.team) {
+        const jwt = await verifier.verify(req.headers.get("cf-access-jwt-assertion") ?? undefined);
+        if (!jwt.ok) {
+          console.log(`[PANEL] ${req.method} ${url.pathname}: refused, Access token ${jwt.why}`);
+          return deny(403, "Not authorised.");
+        }
+        email = jwt.email;
+      } else {
+        // Fallback login mode: identity is the signed session cookie.
+        const sess = verifyAdminSession(sessionSecretFor(cfg.csrfKey), req.headers.get("cookie"));
+        if (!sess) {
+          if (req.method === "GET") return withHeaders(new Response(null, { status: 302, headers: { Location: `/login?next=${encodeURIComponent(url.pathname + url.search)}` } }));
+          return deny(401, "Not authenticated.");
+        }
+        email = sess.username.toLowerCase();
       }
-      const email = jwt.email;
 
       if (!all.hit(email) || (req.method === "POST" && !changes.hit(email))) {
         const now = Date.now();
@@ -89,7 +108,14 @@ export function makePipeline(cfg: PanelConfig, verifier: AccessVerifier, store: 
       if (req.method === "POST") {
         try { form = await req.formData(); } catch { return deny(400, "Bad form."); }
         const token = form.get("_csrf");
-        if (!checkCsrf(cfg.csrfKey, staff.email, typeof token === "string" ? token : null, req.headers.get("origin"), cfg.host)) {
+        const tokenStr = typeof token === "string" ? token : null;
+        // Fallback mode may be served over http on any host, so the
+        // https://PANEL_HOST origin pin can't apply - but the token is still
+        // required, and a present Origin must name the host actually called.
+        const csrfOk = cfg.team
+          ? checkCsrf(cfg.csrfKey, staff.email, tokenStr, req.headers.get("origin"), cfg.host)
+          : csrfTokenValid(cfg.csrfKey, staff.email, tokenStr) && sameHostOrigin(req.headers.get("origin"), req.headers.get("host"));
+        if (!csrfOk) {
           audit(staff.email, staff.role, route.action, url, "denied", "csrf");
           return deny(403, "This form expired or came from another site. Reload the page and try again.");
         }

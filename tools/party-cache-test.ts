@@ -25,7 +25,8 @@ try {
 
   // Review Focus 4: stub is down at start, one line per outage
   stub.stop(true);
-  await refreshParties(); await refreshParties();
+  check((await refreshParties()) === false, "down at start: refresh reports failure");
+  await refreshParties();
   check(activePartyNames().length === 0 && count("unreachable") === 1, "down at start: still [], one unreachable line");
 } finally { console.log = orig; }
 
@@ -41,7 +42,7 @@ const stub2 = Bun.serve({
 console.log = (...a: unknown[]) => { const l = a.join(" "); if (l.includes("[PARTY]")) lines.push(l); else orig(...a); };
 try {
   mode = "up";
-  await refreshParties();
+  check((await refreshParties()) === true, "up: refresh reports success");
   check(JSON.stringify(activePartyNames()) === '["halloween2026"]', "up: names from active keys");
   check(count("party state") === 1, "one party state line on recovery");
   await refreshParties();

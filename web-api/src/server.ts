@@ -21,10 +21,15 @@ import { isInternalRequest } from "./utils/internalSecret.ts";
 import { isBanned, activeMute, activeMutes, setMute, liftMute } from "./services/moderation.ts";
 import { appearanceOf } from "./utils/appearance.ts";
 import { purgeChatLog } from "./services/chatLog.ts";
+import { respawnReady } from "./routes/reward.ts";
+import { AVATAR_IMAGE_PATH, AVATAR_IMAGE_BODY_LIMIT } from "./routes/avatarImage.ts";
+import * as playtime from "./services/playtime.ts";
 
 // Initialize Express app
 const app = express();
 app.disable('x-powered-by');
+const trustProxyHops = Number(process.env.TRUST_PROXY ?? 0);
+if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
 
 // =============================================================================
 // Middleware
@@ -88,6 +93,7 @@ app.use((req, res, next) => {
 // rejects it before the route runs. The route reads it as text and accepts
 // bare text, a JSON string or {"reason": ...} (routes/moderation.ts).
 app.use('/moderation/v1/report', express.text({ type: (req) => !req.headers['x-encryption-key-id'], limit: '8kb' }));
+app.use(AVATAR_IMAGE_PATH, express.json({ type: (req) => !req.headers['x-encryption-key-id'], limit: AVATAR_IMAGE_BODY_LIMIT }));
 app.use(express.json({
     type: (req) => {
         const contentType = req.headers['content-type'] || '';
@@ -104,14 +110,25 @@ app.use(express.json({
 }));
 app.use(express.text({ type: 'text/plain' })); // For quest status updates which send just a number
 // Unity's web request defaults to application/x-www-form-urlencoded, and
-// some client builds send their JSON bodies under it. Read those as JSON;
-// anything that isn't JSON stays unparsed (no route takes form data).
+// some client builds (especially iOS CFNetwork) send JSON bodies under it,
+// under application/octet-stream, or with no Content-Type at all. Read
+// those as JSON; anything that isn't JSON stays unparsed (no route takes
+// form data).
+const isFallbackJsonBody = (req: express.Request) => {
+    if (req.headers['x-encryption-key-id']) return false;
+    const ct = (req.headers['content-type'] || '').toLowerCase();
+    return ct === '' || ct.includes('application/x-www-form-urlencoded') || ct.includes('application/octet-stream');
+};
 app.use(express.text({
-    type: (req) => !req.headers['x-encryption-key-id'] && (req.headers['content-type'] || '').includes('application/x-www-form-urlencoded'),
+    type: isFallbackJsonBody,
 }));
 app.use((req, res, next) => {
-    if (typeof req.body === 'string' && (req.headers['content-type'] || '').includes('application/x-www-form-urlencoded')) {
+    if (typeof req.body === 'string' && isFallbackJsonBody(req)) {
         const text = req.body.trim();
+        // Kept for the few calls whose body is a bare value rather than form
+        // data or JSON (GetActiveIglooLayoutOperation sends just the igloo's
+        // SWID, "{...}", which isn't JSON and would otherwise be lost).
+        req.rawText = text;
         let parsed = {};
         if (text.startsWith('{') || text.startsWith('[')) {
             try { parsed = JSON.parse(text); } catch { /* not JSON: leave it empty */ }
@@ -135,11 +152,6 @@ app.use(rateLimit({
     name: 'game-api/address', envVar: 'GAME_API_PER_IP_PER_MIN', defaultLimit: 1500, windowMs: 60_000, onLimited: tooManyRequests,
     keyOf: (req) => isGameApiPath(req.path) ? clientAddress(req) : null,
 }));
-
-// The island client's CDN boot files (404 while the admin switch is off). Before
-// authentication: a stale Basic header must not turn them into a JSON 401,
-// which the client would cache.
-app.use(routes.cdnRoutes);
 
 // Authentication - extracts player identity from Basic Auth headers
 app.use(authenticate);
@@ -174,6 +186,17 @@ app.post('/api/internal/add-coins', express.json(), (req, res) => {
         res.status(500).json({ error: 'Internal error' });
     }
 });
+
+/**
+ * GET /api/internal/daily-task-ids
+ * The game server reads today's daily task list, so it only counts those.
+ * Returns { day, ids }.
+ */
+app.get('/api/internal/daily-task-ids', (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    res.json({ day: db.currentTaskDay(), ids: activeTaskIds() });
+});
+
 
 /**
  * POST /api/internal/grant-reward
@@ -227,6 +250,7 @@ app.post('/api/internal/session-ended', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
     const sessionId = Number(req.body?.sessionId);
     if (!Number.isSafeInteger(sessionId)) return res.status(400).json({ error: 'Missing or invalid sessionId' });
+    playtime.sessionEnded(sessionId);
     db.deleteSession(sessionId);
     console.log(`[INTERNAL-API] Session ${sessionId} ended`);
     res.json({ success: true });
@@ -244,7 +268,9 @@ app.post('/api/internal/sessions-alive', express.json(), (req, res) => {
     if (!Array.isArray(ids) || ids.length > 10_000 || !ids.every((id) => Number.isSafeInteger(id))) {
         return res.status(400).json({ error: 'sessionIds must be up to 10,000 integers' });
     }
-    res.json({ success: true, refreshed: db.touchConfirmedSessions(ids) });
+    const refreshed = db.touchConfirmedSessions(ids);
+    playtime.sessionsAlive(ids);
+    res.json({ success: true, refreshed });
 });
 
 /**
@@ -264,6 +290,24 @@ app.post('/api/internal/room-full', express.json(), (req, res) => {
 });
 
 /**
+ * POST /api/internal/room-collected
+ * The game server reads what a player has collected in a room, to send the
+ * whole set back with each pickup (the client replaces its set with it).
+ * Body: { username, room }. Returns { collected: { path: time } }.
+ */
+app.post('/api/internal/room-collected', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    const { username, room } = req.body ?? {};
+    if (typeof username !== 'string' || typeof room !== 'string') return res.status(400).json({ error: 'Missing or invalid username or room' });
+        const now = Date.now();
+    const pending = {};
+    for (const [path, at] of Object.entries(db.getRoomCollected(username, room))) {
+        if (!respawnReady(room, path, at, now)) pending[path] = at;
+    }
+    res.json({ collected: pending });
+});
+
+/**
  * POST /api/internal/session-started
  * The game server saw the SFS login of a join, so the player is online until
  * the connection closes. Until then a join counts as online for about a
@@ -273,7 +317,9 @@ app.post('/api/internal/session-started', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
     const sessionId = Number(req.body?.sessionId);
     if (!Number.isSafeInteger(sessionId)) return res.status(400).json({ error: 'Missing or invalid sessionId' });
-    res.json({ success: true, known: db.confirmSession(sessionId) });
+    const known = db.confirmSession(sessionId);
+    if (known) playtime.sessionStarted(sessionId);
+    res.json({ success: true, known });
 });
 
 /**
@@ -284,6 +330,7 @@ app.post('/api/internal/session-started', express.json(), (req, res) => {
 app.post('/api/internal/sessions-reset', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
     const cleared = db.clearAllSessions();
+    playtime.clearSessions();
     console.log(`[INTERNAL-API] Game server started, ${cleared} stale session(s) cleared`);
     res.json({ success: true, cleared });
 });
@@ -428,6 +475,17 @@ app.post('/api/internal/unmute', express.json(), (req, res) => {
  * in case when that matches only one account. Returns
  * { success, username, role }; 409 for STAFF_ADMINS accounts.
  */
+app.post('/api/internal/cfc-clear', express.json(), (req, res) => {
+    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
+    try {
+        const cleared = db.clearCFCDonations();
+        res.json({ success: true, cleared });
+    } catch (error) {
+        console.error('[INTERNAL-API] Error clearing CFC donations:', error);
+        res.status(500).json({ error: 'Internal error' });
+    }
+});
+
 app.post('/api/internal/set-role', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
     const { username, role } = req.body ?? {};
@@ -443,6 +501,7 @@ app.post('/api/internal/set-role', express.json(), (req, res) => {
 // Mount all route modules
 app.use(routes.sessionRoutes);
 app.use(routes.gameRoutes);
+app.use(routes.avatarImageRoutes);
 app.use(routes.playerRoutes);
 app.use(routes.questRoutes);
 app.use(routes.rewardRoutes);
@@ -464,8 +523,7 @@ app.use(routes.partyRoutes);
 app.use(routes.encryptionRoutes);
 app.use(routes.membershipRoutes);
 app.use(routes.guestcontrollerRoutes);
-// Disney Mix content CDN (manifest + files); before the Mix routes.
-app.use(routes.cpipeRoutes);
+app.use(routes.passwordResetRoutes);
 // Mix routes at /mix (tools/mix-config.ts's mix_platform_services_url) and at
 // the root (CPI and the prebuilt Mix build). Two separate mounts: an array
 // mount is one layer whose '/' alternative always wins, so /mix/... 404'd.
@@ -507,6 +565,7 @@ const purgeExpired = () => {
     db.cleanupExpiredEncryptionKeys();
     db.cleanupExpiredApiKeys();
     db.cleanupExpiredGuestTokens();
+    db.cleanupExpiredPasswordResetTokens();
 };
 purgeExpired();
 setInterval(purgeExpired, 10 * 60_000).unref?.();

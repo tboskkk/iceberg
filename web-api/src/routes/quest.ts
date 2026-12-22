@@ -12,7 +12,7 @@ import express from "express";
 const router = express.Router();
 import * as db from "../database.ts";
 import config from "../config.ts";
-import { signedResponse, buildQuestStateCollection, QuestStatus } from "../utils/response.ts";
+import { signedResponse, buildQuestStateCollection, withAvailableQuests, QuestStatus } from "../utils/response.ts";
 import { getMascotFromQuestId, addXpToInternal } from "../utils/xp.ts";
 import { logSafe } from "../utils/logSafe.ts";
 
@@ -340,7 +340,8 @@ router.post('/quest/v1/:questId', (req, res) => {
         // The completion reward needs a quest we know, completed for the
         // first time, with every objective it defines recorded.
         const questDef = Object.hasOwn(config.questDefinitions, questId) ? config.questDefinitions[questId] : null;
-        const missing = questDef ? Object.keys(questDef.objectives || {}).filter((o) => !quest.completedObjectives.includes(o)) : [];
+        const done = (quest.completedObjectives || []).map((s) => String(s).trim());
+        const missing = questDef ? Object.keys(questDef.objectives || {}).filter((o) => !done.includes(o.trim())) : [];
         if (wasFirstCompletion && (!questDef || missing.length > 0)) {
             console.log(`[QUEST] ${username} completed ${logSafe(questId)} without ${questDef ? `objectives ${logSafe(missing.join(','))}` : 'a quest definition'}: no completion reward`);
         }
@@ -374,10 +375,13 @@ router.post('/quest/v1/:questId', (req, res) => {
     if (newStatus === QuestStatus.SUSPENDED) {
         db.updateQuestStatus(username, questId, QuestStatus.SUSPENDED);
     }
-    
+
     const response = {
         questId: questId,
-        questStateCollection: signedResponse(buildQuestStateCollection(db.getQuests(username)), swid)
+        questStateCollection: signedResponse(
+            buildQuestStateCollection(withAvailableQuests(db.getQuests(username), db.getMascotXP(username))),
+            swid
+        )
     };
     
     if (reward) response.reward = reward;

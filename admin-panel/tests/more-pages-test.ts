@@ -65,7 +65,7 @@ try {
   check(!t.includes("Posting links"), "…and not in the kick form");
   r = await s.post("/templates", "adm@x.com", { label: "", applies_to: "mute", sort: "5" });
   check(r.status === 400, "an empty label → 400");
-  r = await s.post("/templates", "adm@x.com", { label: "x — y", applies_to: "mute", sort: "5" });
+  r = await s.post("/templates", "adm@x.com", { label: "x - y", applies_to: "mute", sort: "5" });
   check(r.status === 400, "a label with the separator → 400");
   r = await s.post("/templates", "adm@x.com", { label: "x", applies_to: "nope", sort: "5" });
   check(r.status === 400, "unknown action → 400");

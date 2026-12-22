@@ -9,7 +9,7 @@ import { makeChecker } from "./lib/harness.ts";
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "cdn-tokens-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
-const { createToken, verifyToken, revokeToken, listTokens, logUpload, recentUploads, pruneUploadLog } = await import("../web-api/src/services/cdnTokens.ts");
+const { createToken, verifyToken, revokeToken, listTokens, logUpload, recentUploads, pruneUploadLog } = await import("../cdn-server/src/services/cdnTokens.ts");
 
 try {
     const t = createToken("tyler-laptop", "boss@x.com");

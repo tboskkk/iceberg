@@ -50,8 +50,8 @@ export class GameClient {
   closed = false;
   ext: { cmd: string; p: SFSObjectData }[] = [];
   updates: { u: number; vars: Record<string, unknown>; at: number }[] = [];
-  /** Proximity (a=30) player adds, with the position each avatar is placed at. */
-  added: { id: number; pos: number[] | undefined }[] = [];
+  /** Proximity (a=30) player adds, with the position each avatar is placed at and its user variables. */
+  added: { id: number; pos: number[] | undefined; vars: Record<string, unknown> }[] = [];
   /** Proximity (a=30) user-left ids ("m"). */
   removed: number[] = [];
   /** Every JoinRoom (c=0, a=4) reply's params: the join push, or a join error ("ec"/"ep"). */
@@ -142,7 +142,7 @@ export class GameClient {
       if (c === 0 && a === 30 && p.p?.type === SFSDataType.SFS_ARRAY) {
         for (const u of p.p.value as SFSValue[]) {
           const e = u.value as SFSValue[];
-          this.added.push({ id: e[0]!.value as number, pos: e[5]?.type === SFSDataType.FLOAT_ARRAY ? (e[5].value as number[]) : undefined });
+          this.added.push({ id: e[0]!.value as number, pos: e[5]?.type === SFSDataType.FLOAT_ARRAY ? (e[5].value as number[]) : undefined, vars: decodeVars(e[4]!.value as SFSValue[]) });
         }
       }
       if (c === 0 && a === 12) this.updates.push({ u: p.u!.value as number, vars: decodeVars(p.vl!.value as SFSValue[]), at: Date.now() });

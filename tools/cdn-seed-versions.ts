@@ -7,7 +7,7 @@
 //
 // Rows go to stdout as JSON, ready for the page's import box; warnings go to
 // stderr. This tool only prints.
-import { validateCdnConfig, CDN_PLATFORMS, type CdnEntry, type CdnPlatform } from "../web-api/src/services/cdnManifest.ts";
+import { validateCdnConfig, CDN_PLATFORMS, type CdnEntry, type CdnPlatform } from "../cdn-server/src/services/cdnManifest.ts";
 
 const DESKTOP: CdnPlatform[] = ["standalonewindows64", "standaloneosx", "standalonelinux64"];
 

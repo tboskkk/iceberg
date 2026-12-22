@@ -7,6 +7,36 @@ import { parseJson, stringifyJson } from "../../lib/bigJson.ts";
 
 const decryptAes = decryptAesCbc;
 const encryptAes = encryptAesCbc;
+// Last time each Mix session's activity was written, so the database is
+// written at most once a minute per session rather than on every poll.
+const lastTouched = new Map<number, number>();
+const TOUCH_EVERY_MS = 60_000;
+// Requests an app makes in the background, which don't mean the user is back.
+const BACKGROUND_PATHS = /^\/(notifications|presence|push|pushNotificationsSetting)/;
+
+function touchMixSession(req) {
+    const sessionId = Number(req.headers['x-mix-usersessionid']);
+    if (!req.mixSessionSwid || !Number.isSafeInteger(sessionId)) return;
+
+    // Back from away: the user did something, or the session went quiet for
+    // 2+ minutes and is calling again (the app was reopened).
+    const userAction = BACKGROUND_PATHS.test(req.path) ? 0 : 1;
+    const back = db.db.prepare(`
+        UPDATE mix_user_sessions SET presence = 'active'
+        WHERE session_id = ? AND presence = 'away'
+          AND (? = 1 OR last_activity < datetime('now', '-2 minutes'))
+    `).run(sessionId, userAction);
+    if (back.changes) {
+        db.setMixPresenceState(req.mixSessionSwid, 'active');
+        console.log(`[PRESENCE] ${req.mixSessionSwid} session ${sessionId}: back to active (${req.method} ${req.path})`);
+    }
+
+    const now = Date.now();
+    if ((lastTouched.get(sessionId) ?? 0) > now - TOUCH_EVERY_MS) return;
+    if (lastTouched.size > 10_000) lastTouched.clear();
+    lastTouched.set(sessionId, now);
+    db.db.prepare('UPDATE mix_user_sessions SET last_activity = CURRENT_TIMESTAMP WHERE session_id = ?').run(sessionId);
+}
 
 /**
  * Get the Mix session named by the X-Mix-UserSessionId header
@@ -123,5 +153,6 @@ export function authenticateMix(req, res, next) {
 
     req.mixUserId = token.swid;
     if (req.body && typeof req.body === 'object') req.body.UserId = token.swid;
+    touchMixSession(req);
     next();
 }

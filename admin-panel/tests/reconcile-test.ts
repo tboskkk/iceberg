@@ -23,7 +23,9 @@ const roleOf = async (swid: string) => ((await (await fetch(`${api.base}/api/int
 const confirmAndPost = async (path: string, fields: Record<string, string>) => {
   const first = await (await s.post(path, "boss@x.com", fields)).text();
   const rev = first.match(/name="rev" value="([^"]*)"/)?.[1] ?? "";
-  return (await s.post(path, "boss@x.com", { ...fields, rev, confirm: "1" })).text();
+  const res = await s.post(path, "boss@x.com", { ...fields, rev, confirm: "1" });
+  if (res.status === 303) return (await s.get(res.headers.get("location")!)).text();
+  return res.text();
 };
 const waitFor = async (cond: () => Promise<boolean>, ms = 10_000) => {
   const end = Date.now() + ms;

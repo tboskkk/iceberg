@@ -31,19 +31,21 @@ export function setPartyState(s: PartyState): void {
   outage = false;
 }
 
-export async function refreshParties(): Promise<void> {
+/** True when the web API answered with a usable state; false keeps the last state. */
+export async function refreshParties(): Promise<boolean> {
   const next = await fetchParty();
   if (!next) {
     if (!outage) {
       outage = true;
       console.log(`[${stamp()}] [PARTY] web API unreachable, keeping ${state ? names(state.active) : "nothing"}`);
     }
-    return;
+    return false;
   }
   const changed = !state || JSON.stringify(state) !== JSON.stringify(next);
   if (changed || outage) console.log(describe(next));
   state = next;
   outage = false;
+  return true;
 }
 
 export function startPartyRefresh(intervalMs = 60_000): void {

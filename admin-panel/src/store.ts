@@ -23,6 +23,7 @@ export interface Store {
   listStaff(): StaffRow[];
   upsertStaff(by: string, row: { email: string; role: Role; extras: string[]; linkedSwid: string | null }): void;
   setDisabled(by: string, email: string, disabled: boolean): void;
+  removeStaff(email: string): void;
 }
 
 const SCHEMA = `
@@ -65,7 +66,8 @@ CREATE INDEX IF NOT EXISTS player_notes_swid ON player_notes(swid);
 `;
 
 export const normEmail = (e: string) => e.trim().toLowerCase();
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A staff key is what they sign in with: a game username (password login) or an email.
+const STAFF_KEY = /^[^\p{Cc}]{1,254}$/u;
 
 export function openStore(path: string, owners: string[]): Store {
   const db = new Database(path, { create: true, strict: true });
@@ -73,7 +75,9 @@ export function openStore(path: string, owners: string[]): Store {
   db.exec(SCHEMA);
   createTemplates(db);
   // Rows saved while their email was in PANEL_OWNERS are marked, so taking
-  // the email out of PANEL_OWNERS also takes the access away.
+  // the email out of PANEL_OWNERS also takes the access away. A later save
+  // while they are no longer in PANEL_OWNERS clears the mark, so an owner
+  // promoted through the Staff page is an ordinary (enabled) DB owner.
   if (!(db.query("SELECT name FROM pragma_table_info('staff')").all() as { name: string }[]).some((c) => c.name === "config_owner")) {
     db.exec("ALTER TABLE staff ADD COLUMN config_owner INTEGER NOT NULL DEFAULT 0");
   }
@@ -115,7 +119,7 @@ export function openStore(path: string, owners: string[]): Store {
     },
     upsertStaff(by, row) {
       const email = normEmail(row.email);
-      if (!EMAIL.test(email) || email.length > 254) throw new Error("invalid email");
+      if (!STAFF_KEY.test(email)) throw new Error("invalid staff name");
       if (!isRole(row.role)) throw new Error("unknown role");
       for (const x of row.extras) if (!actionDef(x)) throw new Error(`unknown extra ${x}`);
       const now = Date.now();
@@ -123,8 +127,13 @@ export function openStore(path: string, owners: string[]): Store {
                 VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)
                 ON CONFLICT(email) DO UPDATE SET role = excluded.role, extras = excluded.extras,
                   linked_swid = excluded.linked_swid, updated_at = excluded.updated_at,
-                  config_owner = MAX(config_owner, excluded.config_owner)`)
+                  config_owner = excluded.config_owner`)
         .run(email, row.role, JSON.stringify([...new Set(row.extras)].sort()), row.linkedSwid, normEmail(by), now, now, ownerSet.has(email) ? 1 : 0);
+    },
+    removeStaff(email) {
+      const e = normEmail(email);
+      if (ownerSet.has(e)) throw new Error("config owner");
+      if (db.query("DELETE FROM staff WHERE email = ?").run(e).changes === 0) throw new Error("unknown staff");
     },
     setDisabled(by, email, disabled) {
       const e = normEmail(email);

@@ -15,7 +15,7 @@ mkdirSync(releases);
 const api = await startWebApi({ env: { CDN_RELEASES_DIR: releases, CDN_UPLOAD_PER_TOKEN_PER_MIN: "5", CDN_UPLOAD_AUTH_FAILS_PER_MIN: "3" } });
 process.env.ICEBERG_DB_PATH = api.dbPath;
 process.env.CDN_RELEASES_DIR = releases;
-const { createToken } = await import("../web-api/src/services/cdnTokens.ts");
+const { createToken } = await import("../cdn-server/src/services/cdnTokens.ts");
 
 const sha = (s: string) => new Bun.CryptoHasher("sha256").update(s).digest("hex");
 const L = "StandaloneLinux64";

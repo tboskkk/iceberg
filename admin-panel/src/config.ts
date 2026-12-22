@@ -1,5 +1,10 @@
 // Panel configuration from the environment. Anything missing or weak stops
 // startup with every problem listed, so a half-configured panel never runs.
+// CF_ACCESS_TEAM + CF_ACCESS_AUD both unset selects the fallback
+// username/password login (src/session.ts) instead of Cloudflare Access;
+// setting only one of them is a configuration error. The shared secret and
+// CSRF key are always required (never generated here: a fresh random value
+// per restart would break the signed calls to the other servers).
 import { resolve } from "node:path";
 
 export interface PanelConfig {
@@ -29,9 +34,9 @@ export function loadConfig(env: Record<string, string | undefined>): PanelConfig
   };
   const cfg: PanelConfig = {
     port: port("ADMIN_PANEL_PORT", 8090),
-    host: need("PANEL_HOST"),
-    team: need("CF_ACCESS_TEAM"),
-    aud: need("CF_ACCESS_AUD"),
+    host: env.PANEL_HOST?.trim() || "localhost",
+    team: env.CF_ACCESS_TEAM?.trim() || "",
+    aud: env.CF_ACCESS_AUD?.trim() || "",
     secret: need("ADMIN_PANEL_SECRET"),
     csrfKey: need("PANEL_CSRF_KEY"),
     owners: (env.PANEL_OWNERS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
@@ -41,6 +46,7 @@ export function loadConfig(env: Record<string, string | undefined>): PanelConfig
     uploadDir: env.CDN_UPLOAD_DIR?.trim() || "/var/lib/iceberg-uploads",
     uploadMaxBytes: env.CDN_UPLOAD_MAX_BYTES === undefined || env.CDN_UPLOAD_MAX_BYTES === "" ? 100 * 1024 * 1024 : Number(env.CDN_UPLOAD_MAX_BYTES),
   };
+  if (Boolean(cfg.team) !== Boolean(cfg.aud)) problems.push("CF_ACCESS_TEAM and CF_ACCESS_AUD must be set together (leave both unset to use username/password login instead of Cloudflare Access)");
   if (!Number.isInteger(cfg.uploadMaxBytes) || cfg.uploadMaxBytes < 1) problems.push("CDN_UPLOAD_MAX_BYTES must be a positive whole number");
   if (cfg.secret && !/^[0-9a-f]{64,}$/i.test(cfg.secret)) problems.push("ADMIN_PANEL_SECRET must be at least 64 hex characters (openssl rand -hex 32)");
   if (cfg.csrfKey && cfg.csrfKey.length < 32) problems.push("PANEL_CSRF_KEY must be at least 32 characters");

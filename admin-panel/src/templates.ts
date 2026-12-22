@@ -8,7 +8,7 @@ export type AppliesTo = "any" | "kick" | "mute" | "warn" | "ban" | "report";
 export const APPLIES_TO: readonly AppliesTo[] = ["any", "kick", "mute", "warn", "ban", "report"];
 export const LABEL_MAX = 80;
 /** Joins a template label and the optional note into one reason. */
-export const REASON_SEPARATOR = " — ";
+export const REASON_SEPARATOR = " - ";
 
 export interface Template { id: number; label: string; appliesTo: AppliesTo; sort: number; disabled: boolean }
 
@@ -48,7 +48,7 @@ export function listTemplates(store: Store, appliesTo?: AppliesTo, includeDisabl
 export function upsertTemplate(store: Store, t: { id?: number; label: string; appliesTo: AppliesTo; sort: number }): number {
   const label = t.label.trim();
   if (label.length < 1 || label.length > LABEL_MAX) throw new RangeError(`a label is 1-${LABEL_MAX} characters`);
-  if (label.includes(REASON_SEPARATOR.trim())) throw new RangeError("a label can't contain —");
+  if (label.includes(REASON_SEPARATOR.trim())) throw new RangeError("a label can't contain -");
   if (!APPLIES_TO.includes(t.appliesTo)) throw new RangeError("unknown action");
   if (!Number.isInteger(t.sort) || t.sort < -1000 || t.sort > 1000) throw new RangeError("sort is -1000..1000");
   if (t.id === undefined) {

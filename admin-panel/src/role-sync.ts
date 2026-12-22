@@ -1,7 +1,8 @@
 // Puts a staff member's panel role onto their linked game account: the web
-// API sets players.role together with its lock, then the game server
-// updates any live session. Each sync is one audit row recording the steps
-// that completed and the one that failed.
+// API sets players.role (never locks it - roles stay changeable in-game
+// and on the Players page), then the game server updates any live session.
+// Each sync is one audit row recording the steps that completed and the
+// one that failed.
 import { IN_GAME_ROLE } from "../shared/permissions.ts";
 import type { Actor } from "../shared/signing.ts";
 import type { Clients } from "./clients.ts";
@@ -86,8 +87,8 @@ export function makeRoleSync(clients: Clients, store: Store) {
 
   /**
    * A disabled row (also one taken out of PANEL_OWNERS) must not keep its
-   * game account's role: the lock would stop in-game :demote. Puts every
-   * disabled row's linked account that isn't player back to player. Rows
+   * game account's role. Puts every disabled row's linked account that
+   * isn't player back to player (unlocked, so it stays changeable). Rows
    * already at player, and unreachable servers, are left for the next run.
    */
   async function reconcileDisabled(): Promise<number> {

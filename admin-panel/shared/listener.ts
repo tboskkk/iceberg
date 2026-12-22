@@ -1,7 +1,7 @@
 // The admin listener both servers run: loopback only, every call signed by
 // the panel and checked against the route's own action (a call signed for
 // one action can't use another route), proxied requests refused, 64 KB
-// body cap, JSON in and out.
+// body cap (a route may raise it with maxBody), JSON in and out.
 import http from "node:http";
 import { verifySigned, NonceCache, type Actor } from "./signing.ts";
 
@@ -11,6 +11,8 @@ export type Reply = { status: number; json: unknown };
 export interface Route {
   method: "GET" | "POST";
   action: string;
+  /** Raises this route's request-body cap above the 64 KB default (e.g. a data import). */
+  maxBody?: number;
   run(body: any, actor: Actor): Reply | Promise<Reply>;
 }
 
@@ -25,12 +27,14 @@ export function startSignedListener(label: string, secret: string, port: number,
     if (req.headers["x-forwarded-for"] !== undefined || req.headers["forwarded"] !== undefined || req.headers["x-real-ip"] !== undefined) {
       return send(res, { status: 403, json: { error: "proxied" } });
     }
+    const pathname0 = new URL(req.url ?? "/", "http://x").pathname;
+    const limit = (Object.hasOwn(routes, pathname0) ? routes[pathname0] : undefined)?.maxBody ?? MAX_BODY;
     const chunks: Buffer[] = [];
     let size = 0, tooBig = false;
     req.on("data", (c: Buffer) => {
       if (tooBig) return;
       size += c.length;
-      if (size > MAX_BODY) { tooBig = true; send(res, { status: 413, json: { error: "too large" } }); req.destroy(); return; }
+      if (size > limit) { tooBig = true; send(res, { status: 413, json: { error: "too large" } }); req.destroy(); return; }
       chunks.push(c);
     });
     req.on("end", async () => {

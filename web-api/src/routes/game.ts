@@ -31,6 +31,10 @@ import { todaysProgress } from "./task.ts";
 // isn't final yet (to agree with the client side).
 export const DAILY_TASK_IDS_FIELD = "dailyTaskIds";
 import { effectiveRole } from "../utils/staffRoles.ts";
+import { todaysProgress } from "./task.ts";
+import { DEFAULT_WORLD, isIglooWorld, lastWorldOf, rememberWorld } from "../utils/lastWorld.ts";
+
+export const DAILY_TASK_IDS_FIELD = "dailyTaskIds";
 
 /** Moderators and admins get into a full room (to moderate a crowd). */
 function isCapExempt(swid) {
@@ -56,8 +60,7 @@ const roomFull = (res) => res.status(409).json({ code: 1000 });
  * world here is the one new joins land in. Players can pick any world from
  * the client's own list; worlds are separate rooms on the game server.
  */
-const DEFAULT_WORLD = 'Iceberg';
-const AVAILABLE_WORLDS = [DEFAULT_WORLD, 'Alpine', 'Blizzard', 'Glacier', 'Summit'];
+const AVAILABLE_WORLDS = [DEFAULT_WORLD, 'Alpine', 'Blizzard', 'Iceberg', 'Summit'];
 
 /**
  * World, language and room names sit inside the signed room identifier
@@ -72,7 +75,7 @@ const AVAILABLE_WORLDS = [DEFAULT_WORLD, 'Alpine', 'Blizzard', 'Glacier', 'Summi
 const WORLD_NAME = /^[\p{L}\p{N}][\p{L}\p{N} '.-]{0,29}$/u;
 const ROOM_NAME = /^[A-Za-z0-9_]{1,40}$/;
 const LANGUAGE_NAME = /^[A-Za-z]{2,3}([_-][A-Za-z]{2,4})?$/;
-const isWorldName = (name) => typeof name === 'string' && WORLD_NAME.test(name) && name.toLowerCase() !== 'igloo';
+const isWorldName = (name) => typeof name === 'string' && WORLD_NAME.test(name) && !isIglooWorld(name);
 const isRoomName = (name) => typeof name === 'string' && ROOM_NAME.test(name);
 const isLanguageName = (name) => typeof name === 'string' && LANGUAGE_NAME.test(name);
 
@@ -277,18 +280,6 @@ function buildJoinRoomData(swid, username, displayName, sessionId, roomIdentifie
 }
 
 /**
- * Wrap response in SignedResponse format
- */
-function signedResponse(data, swid) {
-    return {
-        goodUntil: Date.now() + 3600000, // 1 hour
-        swid: swid,
-        data: data,
-        signature: 'server_signature'
-    };
-}
-
-/**
  * SignedResponse for joinRoomData. The client passes it unchanged to the
  * SmartFox login, and SmartFox checks this signature (utils/joinSignature.ts)
  * before trusting the swid, sessionId, room and userName in it.
@@ -375,9 +366,13 @@ router.get('/game/v1/rooms', (req, res) => {
  * Response: SignedResponse<JoinRoomData>
  */
 router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (req, res) => {
-    const { world, language, room } = req.params;
+    const { language, room } = req.params;
     const { bypassCaptcha } = req.query;
     const { swid, username } = req.player;
+    // A client that took "Igloo" for its own world (see buildOtherPlayerData)
+    // asks for it when leaving an igloo, and shows a connection error if
+    // refused. It means the world the player was in before.
+    const world = isIglooWorld(req.params.world) && !Object.hasOwn(lots, room) ? lastWorldOf(swid) : req.params.world;
 
     if (!isWorldName(world) || !isLanguageName(language) || !isRoomName(room)) {
         return res.status(400).json({ error: 'Invalid world, language or room name.' });
@@ -413,6 +408,7 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     // Register session in database for player lookups
     console.log(`[JOIN ROOM] Registering session for SWID=${swid}, sessionId=${sessionId}, room=${room}`);
     db.registerPlayerSession(swid, sessionId, room, world, '', clientVersion);
+    rememberWorld(swid, world);
     
     // Load player data from database
     const playerProgress = db.getFullPlayerData(username);
@@ -480,7 +476,7 @@ router.post('/game/v1/igloos/language/:language/players', (req, res) => {
     if (iglooOwnerId !== swid) {
         const owner = db.getPlayerBySwid(iglooOwnerId);
         if (!owner) return refuse('unknown owner');
-        const visibility = db.getIglooData(owner.username)?.visibility ?? 1;
+        const visibility = db.getIglooData(owner.username)?.visibility ?? 2;
         const isFriend = () => db.getMixFriendships(iglooOwnerId).some((f) => f.friendUserId === swid);
         if (visibility === 0) return refuse('private igloo');
         if (visibility !== 2 && !isFriend()) return refuse('friends-only igloo');

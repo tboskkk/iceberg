@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { startWebApi, makeChecker } from "./lib/harness.ts";
 import { signHeaders, type Actor } from "../admin-panel/shared/signing.ts";
 import { partiesRoutes, type PartiesStore } from "../web-api/src/admin/routes-parties.ts";
-import { importBase } from "../web-api/src/services/cdnReleases.ts";
+import { importBase } from "../cdn-server/src/services/cdnReleases.ts";
 
 const { check, finish } = makeChecker();
 const REPO = resolve(import.meta.dir, "..");

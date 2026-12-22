@@ -11,7 +11,7 @@
 import express from "express";
 import { isInternalRequest } from "../utils/internalSecret.ts";
 import { logSafe } from "../utils/logSafe.ts";
-import { activeWindows, type Window } from "../services/partySchedule.ts";
+import { activeWindows, FORCED_END, type Window } from "../services/partySchedule.ts";
 import { applyChange, currentResolved, findParty, getSchedule, type StoredSchedule } from "../services/partyStore.ts";
 import type { LiveCatalog } from "../services/partyCatalog.ts";
 
@@ -39,13 +39,43 @@ function view(now: Date): View {
 function stateOf(v: View, now: Date) {
     const today = todayOf(now);
     const live = new Set(v.windows.filter((w) => w.kind === "party").map((w) => w.partyId));
+    const forced = v.schedule.forced;
     const run = v.schedule.edits.find((e) => e.action === "run" && e.start! <= today && today < e.end! && live.has(e.partyId));
-    const party = run ? v.catalog.parties.find((p) => p.id === run.partyId) : undefined;
+    const id = forced?.partyId ?? run?.partyId;
+    const party = id === undefined ? undefined : v.catalog.parties.find((p) => p.id === id);
     return {
         mode: v.schedule.allOff ? "none" : party ? "party" : "auto",
         party: party ? partyKey(party) : null,
         active: activeWindows({ occurrences: [], windows: v.windows, warnings: [] }, now).filter((w) => w.kind === "party").map(keyOf),
     };
+}
+
+/** Year-less dates for clients that read the calendar as month-day in the current year. */
+function calendarOf(v: View, now: Date) {
+    const catalog = v.catalog;
+    const partyWindows = v.windows.filter((w) => w.kind === "party");
+    const t = now.getTime();
+    // The game reads start/end as month-day in the current year only. A skipped or ended-early party has no
+    // window left this year (the next one is next year, with the same month-day), which the game would still
+    // read as running today. For that case the dates go out as an empty range (start = end) so it stays
+    // calendar:true but doesn't run; the real dates go out once the window starts this year.
+    const year = now.getUTCFullYear();
+    const today = `${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
+    const gameReadsActive = (start: string, end: string) => (start <= end ? start <= today && today < end : today >= start);
+    const calendar = catalog.parties.map((p) => {
+        const next = partyWindows
+            .filter((w) => w.partyId === p.id && !w.end.startsWith(FORCED_END) && Date.parse(w.end) > t)
+            .sort((a, b) => a.start.localeCompare(b.start))[0];
+        if (!next) return { id: p.id, name: p.name, start: p.defaultStart, end: p.defaultEnd, calendar: false };
+        const startYear = Number(next.start.slice(0, 4));
+        const endYear = Number(next.end.slice(0, 4));
+        const start = next.start.slice(5, 10), end = next.end.slice(5, 10);
+        // Started last year and still running (a new-year wrap): the game looks for it starting this year, so start it Jan 1.
+        if (startYear === year - 1 && endYear === year) return { id: p.id, name: p.name, start: "01-01", end, calendar: true };
+        if (startYear > year && gameReadsActive(start, end)) return { id: p.id, name: p.name, start, end: start, calendar: true };
+        return { id: p.id, name: p.name, start, end, calendar: true };
+    });
+    return calendar;
 }
 
 router.get("/cdn/party-schedule.json", (_req, res) => {
@@ -64,10 +94,7 @@ router.get("/cdn/party-schedule.json", (_req, res) => {
         rev: v.schedule.rev,
         mode: st.mode,
         party: st.party,
-        calendar: v.catalog.parties.map((p) => {
-            const d = v.schedule.defaults[String(p.id)];
-            return { id: p.id, name: p.name, start: d?.start ?? p.defaultStart, end: d?.end ?? p.defaultEnd, calendar: d ? d.inRotation : p.inRotation !== false };
-        }),
+        calendar: calendarOf(v, now),
         dates,
         serverTime: Date.now(),
     });
@@ -107,11 +134,14 @@ router.post("/api/internal/party-override", express.json(), (req, res) => {
         return null;
     };
     let failed: { status: number; error: string } | null | undefined;
-    if (mode === "none") { const r = step({ op: "allOff", on: true }); if (!r.ok) failed = r; }
+    const cur = getSchedule(now);
+    if (mode === "none") { if (!cur.allOff) { const r = step({ op: "allOff", on: true }); if (!r.ok) failed = r; } }
     else {
-        if (getSchedule(now).allOff) { const r = step({ op: "allOff", on: false }); if (!r.ok) failed = r; }
-        failed ??= clearRuns();
-        if (!failed && mode === "party") { const r = step({ op: "run", partyId: party!.id }); if (!r.ok) failed = r; }
+        if (cur.allOff) { const r = step({ op: "allOff", on: false }); if (!r.ok) failed = r; }
+        // "auto" also ends a dated "run" made in the panel.
+        if (!failed && mode === "auto") failed = clearRuns();
+        if (!failed && mode === "auto" && getSchedule(now).forced) { const r = step({ op: "unforce" }); if (!r.ok) failed = r; }
+        if (!failed && mode === "party" && getSchedule(now).forced?.partyId !== party!.id) { const r = step({ op: "force", partyId: party!.id }); if (!r.ok) failed = r; }
     }
     if (failed) {
         // Put things back the way they were when the override can't be applied.

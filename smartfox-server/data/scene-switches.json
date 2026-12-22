@@ -1,4 +1,23 @@
 {
+ "interactiveZones": {
+  "Boardwalk": {
+   "dance": [
+    {
+     "center": [
+      -3.06,
+      0.96,
+      6.75
+     ],
+     "radius": [
+      3.5,
+      3.5,
+      3.5
+     ],
+     "type": "sphere"
+    }
+   ]
+  }
+ },
  "tags": {
   "decals": {
    "0": [
@@ -13351,7 +13370,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -13447,7 +13466,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -13543,7 +13562,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -13639,7 +13658,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -13745,7 +13764,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -13831,7 +13850,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -13927,7 +13946,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -79173,7 +79192,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -79217,7 +79236,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -79261,7 +79280,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -79357,7 +79376,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {
@@ -79453,7 +79472,7 @@
        {
         "active": true,
         "children": [],
-        "latch": true,
+        "latch": false,
         "parameters": {
          "colliders": [
           {

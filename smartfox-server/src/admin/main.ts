@@ -20,7 +20,7 @@ try {
       const routes = gameRoutes({
         getAll: registry.getAll, mutedUntil: mutes.mutedUntil, muteOf: mutes.muteOf, cacheMute: mutes.cacheMute, clearMute: mutes.clearMute,
         disconnectPacket: moderation.disconnectPacket, DISCONNECT_KICK: moderation.DISCONNECT_KICK, systemChatPacket: reply.systemChatPacket,
-        refreshParties: parties.refreshParties, refetchPacket: parties.refetchPacket,
+        refreshParties: parties.refreshParties,
       });
       startSignedListener("game-server", process.env.ADMIN_PANEL_SECRET!, Number(process.env.SFS_ADMIN_PORT ?? 8092), routes);
       console.log("[ADMIN] game-server module loaded");

@@ -19,14 +19,19 @@ without that line runs as plain iceberg.
 
 The code is public. Nothing here depends on it being secret:
 
-- **Cloudflare Access** in front of the panel (via a Cloudflare Tunnel; the
-  panel binds 127.0.0.1:8090 only). The panel checks the Access JWT itself
-  on every request (signature, issuer, audience, expiry), so a request
-  that didn't pass Access is refused even from the box.
-- **Staff list** in the panel's database: a valid Access identity that
+- **Login**, one of two modes: **Cloudflare Access** in front of the panel
+  (via a Cloudflare Tunnel; set `ADMIN_PANEL_HOST=127.0.0.1` there - the
+  panel otherwise binds `0.0.0.0:8090`), whose JWT the panel checks itself
+  on every request (signature, issuer, audience, expiry); **or**, when
+  `CF_ACCESS_TEAM`/`CF_ACCESS_AUD` are both unset, the fallback
+  username/password login (game password checked by the web API, a
+  pre-existing staff row required, signed session cookie). See
+  [`../docs/ADMIN_PANEL.md`](../docs/ADMIN_PANEL.md).
+- **Staff list** in the panel's database: a valid identity that
   isn't an enabled staff row gets 403. Roles: moderator, admin, owner,
   checked against one permission table (`shared/permissions.ts`).
-- **CSRF**: every POST needs the panel's own Origin and an HMAC token.
+- **CSRF**: every POST needs an HMAC token, plus the panel's Origin
+  (`https://PANEL_HOST` in Cloudflare mode, the request Host in fallback mode).
 - **Signed calls** from the panel to the two admin listeners: HMAC over
   method, path, body, actor, role, action, timestamp and nonce; loopback
   only, replays and proxied requests refused. Each listener re-checks the
@@ -44,25 +49,35 @@ The **CDN page** (admins view, owners edit) switches the island client's CDN boo
 
 Before the first switch-on, check from outside the box that the URL the manifest advertises works: fetch `/__mapping_cpremix_prod.json` and then the manifest it names with the public host, and open the directory URL its `cdnRoot` produces. A wrong scheme or host there (a proxy that doesn't forward `X-Forwarded-Proto` or `Host`) would send every listed build to the forced-upgrade screen until the CDN is turned off.
 
-Deployment: [DEPLOY.md](DEPLOY.md). Tests: `bash admin-panel/tests/run-all.sh`.
+Deployment: [DEPLOY.md](DEPLOY.md). Panel auth, directory, sessions and
+editor details: [`../docs/ADMIN_PANEL.md`](../docs/ADMIN_PANEL.md).
+Tests: `bash admin-panel/tests/run-all.sh`.
 
 ## Moderation (sub-project 2a)
 
 Pages (each hidden from roles that can't use it, and refused server-side):
 
 - **Home**: player search, live tiles (online, open reports, active mutes,
-  active bans), rooms by world, recent staff actions (admin and up). The
+  active bans), live room cards (room, server, locale and occupant client
+  versions), recent staff actions (admin and up). The
   live values come from one shared poller (`src/live.ts`) that runs only
   while someone watches and cuts off staff who lose access.
-- **Players**: who is online, search, and a player page with History,
-  Reports and Notes tabs. Actions: kick, mute, lift mute, warn, ban, lift
-  ban. Each needs a reason (1-500 characters, from a template chip plus an
-  optional note), shows what will happen, and writes one audit row
-  (`ok`, `partial` when only the live effect was missed, `denied`, `failed`).
+- **Players**: who is online, the full player directory below it (search,
+  status filter, sorting, paging, penguin avatars; Edit links into the
+  editor), search, and a player page opening on the **Edit** tab
+  (profile, mascot levels, quests, role, data export/import, password
+  reset, delete - `players.edit`, moderators basic fields only), with
+  History, Reports, Notes and Chat tabs. Actions: kick, mute, lift mute,
+  warn, ban, lift ban. Each needs a reason (1-500 characters, from a
+  template chip plus an optional note), shows what will happen, and writes
+  one audit row (`ok`, `partial` when only the live effect was missed,
+  `denied`, `failed`).
+- **Sessions** (under More): Island and Mix sessions with filters; Mix
+  session ids are stripped for moderators server-side, not just hidden.
 - **Reports**: queue with filters; resolve with a reason, or act on the
   player from the report (the action resolves it).
-- **More**: word filter and reason templates (admin and up), Staff, CDN,
-  Audit log, Me.
+- **More**: word filter and reason templates (admin and up), Sessions,
+  Staff, CDN, Audit log, Me.
 
 Rules that hold even if the panel is bypassed (both listeners repeat them):
 the target's in-game role must be below the actor's panel rank, never the

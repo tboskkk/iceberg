@@ -12,10 +12,10 @@ const root = mkdtempSync(join(tmpdir(), "cdn-base-rows-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
 process.env.CDN_RELEASES_DIR = join(root, "releases");
 mkdirSync(process.env.CDN_RELEASES_DIR);
-const cfgMod = await import("../web-api/src/services/cdnConfig.ts");
+const cfgMod = await import("../cdn-server/src/services/cdnConfig.ts");
 const { importBaseDir, importReleaseDir, getCdnConfig, setCdnConfig, validateCdnConfigWithReleases, mergeModes } = cfgMod;
-const { buildCdnFiles } = await import("../web-api/src/services/cdnManifest.ts");
-const { loadRelease } = await import("../web-api/src/services/cdnReleases.ts");
+const { buildCdnFiles } = await import("../cdn-server/src/services/cdnManifest.ts");
+const { loadRelease } = await import("../cdn-server/src/services/cdnReleases.ts");
 
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
 const CV2 = "a".repeat(40);

@@ -94,18 +94,25 @@
   const renderRooms = (box, worlds) => {
     box.replaceChildren();
     if (!worlds.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "Nobody online."; box.append(p); return; }
-    for (const w of worlds) {
+    // One card per room: title = room name and headcount, lines = server, locale, client version(s).
+    const rooms = worlds.flatMap((w) => (w.rooms || []).map((r) => ({ ...r, world: w.world })));
+    for (const r of rooms) {
       const card = document.createElement("div"); card.className = "world";
       const h = document.createElement("h3");
-      const name = document.createElement("span"); name.textContent = String(w.world);
-      const total = document.createElement("span"); total.textContent = String(w.total);
+      const name = document.createElement("span"); name.textContent = String(r.name);
+      const total = document.createElement("span"); total.textContent = String(r.count);
       h.append(name, total);
       const ul = document.createElement("ul");
-      for (const r of w.rooms || []) {
+      const lines = [
+        r.server && "Server: " + r.server,
+        r.locale && "Locale: " + r.locale,
+        ...(Array.isArray(r.versions) ? r.versions.map((v) => "Version: " + v) : []),
+      ].filter(Boolean);
+      if (!lines.length) lines.push("World: " + r.world);
+      for (const text of lines) {
         const li = document.createElement("li");
-        const a = document.createElement("span"); a.textContent = String(r.room);
-        const b = document.createElement("span"); b.textContent = String(r.count);
-        li.append(a, b); ul.append(li);
+        const a = document.createElement("span"); a.textContent = text;
+        li.append(a); ul.append(li);
       }
       card.append(h, ul); box.append(card);
     }

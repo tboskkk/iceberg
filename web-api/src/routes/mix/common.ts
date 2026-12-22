@@ -38,6 +38,22 @@ export function generateId() {
 }
 
 
+// The Mix client labels a friend with Nickname, else FirstName, else
+// DisplayName, and shows "(DisplayName)" in grey next to it only when
+// FirstName is set. So FirstName carries the username: the list reads
+// "username (displayname)". When the two are the same name it stays null,
+// so the row shows one name instead of "Name (Name)".
+// MIX_FIRSTNAME_USERNAME=0 turns this off (FirstName null for everyone), which
+// is the pre-change behaviour. Use it to tell whether this is what broke the list.
+const firstNameOn = process.env.MIX_FIRSTNAME_USERNAME !== '0';
+export function firstNameFor(player) {
+    if (!firstNameOn) return null;
+    const username = player?.username;
+    const displayName = player?.displayName ?? player?.display_name;
+    if (!username || !displayName) return null;
+    return username.toLowerCase() === displayName.toLowerCase() ? null : username;
+}
+
 // The Friend (Mix User) object for a player.
 export function mixUser(swid, player) {
     const name = player?.displayName || player?.username || 'Unknown';
@@ -45,7 +61,7 @@ export function mixUser(swid, player) {
         UserId: swid,
         HashedUserId: hashUserId(swid),
         DisplayName: name,
-        FirstName: name,
+        FirstName: firstNameFor(player),
         Avatar: userAvatar(swid),
         Status: null,
         Nickname: null

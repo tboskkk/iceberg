@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { makeChecker } from "./lib/harness.ts";
-import { importBase, importRelease, privateFilePath, readPacks, releaseFilePath, baseIdFor } from "../web-api/src/services/cdnReleases.ts";
+import { importBase, importRelease, privateFilePath, readPacks, releaseFilePath, baseIdFor } from "../cdn-server/src/services/cdnReleases.ts";
 
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "cdn-base-"));

@@ -2,7 +2,7 @@
 // tokens for it, and the panel + web API + game server, all with the
 // admin modules preloaded.
 import crypto from "node:crypto";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startServers, sleep, type Servers } from "../../../tools/lib/staff-client.ts";
@@ -28,6 +28,9 @@ export interface Stack {
   servers: Servers;
   panel: string;
   dbPath: string;
+  /** The CDN server's public base (serving + /cdn-upload/*) and its database/settings file. */
+  cdnBase: string;
+  cdnDbPath: string;
   /** Where the panel leaves uploaded zips, and where the web API keeps imported CDN releases. */
   uploadDir: string;
   releasesDir: string;
@@ -48,19 +51,40 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
   const dir = mkdtempSync(join(tmpdir(), "panel-"));
   const jwksFile = join(dir, "jwks.json");
   writeFileSync(jwksFile, JSON.stringify({ keys: [jwk] }));
-  const base = 20000 + (process.pid % 2000) * 3;
-  const [webPort, sfsPort, panelPort] = [base, base + 1, base + 2];
+  const base = 20000 + (process.pid % 2000) * 5;
+  const [webPort, sfsPort, panelPort, cdnPort, cdnAdminPort] = [base, base + 1, base + 2, base + 3, base + 4];
   const servers = await startServers({ sfsEnv: { BUN_OPTIONS: `--preload=${REPO}/smartfox-server/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, SFS_ADMIN_PORT: String(sfsPort) } });
   const uploadDir = join(dir, "uploads"), releasesDir = join(dir, "releases");
   mkdirSync(uploadDir); mkdirSync(releasesDir);
+  // The CDN database path is fixed in each server's config.ts (cdn-server/src/cdn.db);
+  // the stack deletes it before starting cdn-server for a clean slate.
+  const cdnDbPath = join(REPO, "cdn-server/src/cdn.db");
+  for (const f of ["cdn.db", "cdn.db-wal", "cdn.db-shm"]) rmSync(join(REPO, "cdn-server/src", f), { force: true });
   const webEnv = { CDN_STAGING_DIR: uploadDir, CDN_RELEASES_DIR: releasesDir, ALLOW_SWID_AUTH: "1", JOIN_SIGNING_KEY: servers.key, BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(webPort) };
   await servers.api.restart(webEnv);
+  // The CDN server (serving, /cdn admin listener and /cdn-upload/*), sharing
+  // the releases dir and staging dir the panel tests already use.
+  const cdnBase = `http://127.0.0.1:${cdnPort}`;
+  const cdnProc = Bun.spawn(["bun", "run", "src/server.ts"], {
+    cwd: `${REPO}/cdn-server`,
+    env: {
+      ...process.env, PORT: String(cdnPort), CDN_ADMIN_PORT: String(cdnAdminPort),
+      ADMIN_PANEL_SECRET: SECRET, BUN_OPTIONS: `--preload=${REPO}/cdn-server/src/admin/index.ts`,
+      CDN_RELEASES_DIR: releasesDir, CDN_STAGING_DIR: uploadDir,
+    },
+    stdout: "pipe", stderr: "pipe",
+  });
+  let cdnOut = "";
+  const pumpCdn = async (s: ReadableStream<Uint8Array>) => { for await (const c of s) cdnOut += new TextDecoder().decode(c); };
+  pumpCdn(cdnProc.stdout as ReadableStream<Uint8Array>); pumpCdn(cdnProc.stderr as ReadableStream<Uint8Array>);
+  for (let i = 0; i < 100; i++) { try { await fetch(cdnBase + "/"); break; } catch { await sleep(100); if (i === 99) throw new Error(`cdn-server did not start:\n${cdnOut}`); } }
   const dbPath = join(dir, "admin.db");
   const env = {
     ...process.env, NODE_ENV: "test", PANEL_TEST_JWKS_FILE: jwksFile,
     ADMIN_PANEL_PORT: String(panelPort), PANEL_HOST: HOST, PANEL_DB: dbPath,
     CF_ACCESS_TEAM: TEAM, CF_ACCESS_AUD: AUD, ADMIN_PANEL_SECRET: SECRET, PANEL_CSRF_KEY: "a1".repeat(32),
     CDN_UPLOAD_DIR: uploadDir, PANEL_OWNERS: owners.join(","), WEBAPI_ADMIN_PORT: String(webPort), SFS_ADMIN_PORT: String(sfsPort),
+    CDN_ADMIN_URL: `http://127.0.0.1:${cdnAdminPort}`,
   };
   let out = "";
   let proc: ReturnType<typeof Bun.spawn> | null = null;
@@ -75,7 +99,7 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
   await launch();
   const authed = (email: string | null | undefined): Record<string, string> => (email ? { "Cf-Access-Jwt-Assertion": accessToken(email) } : {});
   const stack: Stack = {
-    servers, panel, dbPath, uploadDir, releasesDir, logs: () => out,
+    servers, panel, dbPath, cdnBase, cdnDbPath, uploadDir, releasesDir, logs: () => out + "\n[cdn-server]\n" + cdnOut,
     get: (path, email = "boss@x.com", headers = {}) => fetch(panel + path, { headers: { ...authed(email), ...headers } }),
     async csrfFor(email) {
       const page = await (await stack.get("/me", email)).text();
@@ -103,7 +127,7 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
       await servers.api.restart({ ...webEnv, ...extra });
       for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${webPort}/`); return; } catch { await sleep(100); } }
     },
-    async stop() { proc?.kill(); await proc?.exited; await servers.stop(); },
+    async stop() { proc?.kill(); await proc?.exited; cdnProc.kill(); await cdnProc.exited; await servers.stop(); },
   };
   return stack;
 }

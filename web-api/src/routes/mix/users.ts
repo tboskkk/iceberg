@@ -3,7 +3,7 @@ import express from "express";
 import * as db from "../../database.ts";
 import { authenticateMix } from "./auth.ts";
 import { filterText } from "../../services/moderation.ts";
-import { hashUserId, buildResponse, userAvatar, parseAvatar } from "./common.ts";
+import { hashUserId, buildResponse, userAvatar, parseAvatar, firstNameFor } from "./common.ts";
 import { notify } from "../../services/mixNotify.ts";
 import { MixError, mixRoute } from "../../services/mixErrors.ts";
 import { chatPartners } from "../../services/mixChat.ts";
@@ -30,7 +30,7 @@ router.post('/users/byDisplayName', authenticateMix, (req, res) => {
                     UserId: player.swid,
                     HashedUserId: hashUserId(player.swid),
                     DisplayName: player.displayName || player.username,
-                    FirstName: null,
+                    FirstName: firstNameFor(player),
                     Avatar: userAvatar(player.swid),
                     Status: 'ACTIVE'
                 });
@@ -56,7 +56,7 @@ router.post('/users/byUserId', authenticateMix, (req, res) => {
                 UserId: player.swid,
                 HashedUserId: hashUserId(player.swid),
                 DisplayName: player.displayName || player.username,
-                FirstName: null,
+                FirstName: firstNameFor(player),
                 Avatar: userAvatar(player.swid),
                 Status: 'ACTIVE'
             });
@@ -91,7 +91,7 @@ router.post('/search/displayname', authenticateMix, (req, res) => {
     } else if (player) {
         const response = buildResponse({
             DisplayName: player.displayName || player.username,
-            FirstName: null,
+            FirstName: firstNameFor(player),
             Avatar: userAvatar(player.swid)
         });
         console.log(`[SEARCH] Found player, responding with:`, JSON.stringify(response));

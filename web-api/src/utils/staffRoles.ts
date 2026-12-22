@@ -14,6 +14,12 @@ export function isStaffAdmin(username: string): boolean {
     return admins.includes(username);
 }
 
+export function isReservedStaffName(name: string): boolean {
+    const wanted = name.trim().toLowerCase();
+    if (!wanted) return false;
+    return (process.env.STAFF_ADMINS ?? "").split(",").some((s) => s.trim().toLowerCase() === wanted);
+}
+
 export function effectiveRole(username: string, stored: string | null): StaffRole {
     if (isStaffAdmin(username)) return "admin";
     return isStaffRole(stored) ? stored : "player";

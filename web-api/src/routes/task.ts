@@ -2,8 +2,6 @@
  * Task Routes
  * 
  * Handles daily task (daily challenges) progress and reward claiming.
- * Only the tasks on today's schedule (services/dailySchedule.ts) count and
- * pay; the rest are ignored, whatever the client shows.
  * 
  * Endpoints:
  * - POST /task/v1         - Client-relayed progress, ignored (the game server
@@ -39,7 +37,6 @@ function storedCounter(username, taskId, def) {
     if (def.group === GROUP_COMMUNITY) return db.getCommunityTaskCounter(taskId);
     return db.getTodaysDailyTask(username, taskId)?.counter ?? 0;
 }
-
 // "Complete N daily challenges" tasks (TaskCompletion_4/_5) count what is
 // complete on today's list, community tasks included, the way the client's
 // TaskCompletionWatcher.recount does. Counting completion events instead
@@ -81,8 +78,7 @@ export function todaysProgress(username, progress) {
  * Applies `times` counted events to a task (Task.Increment: +1 each, never
  * past CounterMax unless it's 0), for today. Called by the game server,
  * which decides what counts. Returns the new counter, whether it changed,
- * and whether this made the task complete; null for an unknown task, and
- * nothing changes for a task that isn't on today's list.
+ * and whether this made the task complete; null for an unknown task.
  */
 export function incrementTask(username, taskId, times) {
     const def = DAILY_TASKS[taskId];
@@ -104,6 +100,19 @@ export function incrementTask(username, taskId, times) {
         changed: counter !== before,
         completed: !isTaskComplete(def, before) && isTaskComplete(def, counter)
     };
+}
+
+export function countConsumablePurchase(username: string, consumableType?: string) {
+    for (const id of activeTaskIds()) {
+        const def = DAILY_TASKS[id];
+        if (!def) continue;
+        for (const w of def.watchers) {
+            if (w.type !== 'consumablePurchase') continue;
+            if (w.consumables?.length && !w.consumables.includes(consumableType)) continue;
+            const r = incrementTask(username, id, 1);
+            console.log(`[TASK] ${username} purchase of ${consumableType} counted for ${id} (counter=${r?.counter})`);
+        }
+    }
 }
 
 /**
@@ -142,9 +151,9 @@ router.post('/task/v1/reward', (req, res) => {
     
     console.log(`[TASK] ${username} claiming reward for task: ${taskId}`);
     
-    // Pays the task's own reward, once, and only if it's on today's list and
-    // the game server counted it complete today.
-    if (!activeTaskIds().includes(taskId)) {
+    // Pays the task's own reward, once, and only if the game server counted
+    // it complete today.
+  if (!activeTaskIds().includes(taskId)) {
         console.log(`[TASK] ${username} claim for ${taskId} refused: not in today's list`);
         return res.json({ reward: {} });
     }

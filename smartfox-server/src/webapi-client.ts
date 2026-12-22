@@ -264,6 +264,28 @@ export async function reportRoomFull(roomName: string): Promise<void> {
   }
 }
 
+// What a player has collected in a room ({ path: time }), for the
+// reward.room answer to a pickup. Null if it can't be read.
+export async function fetchRoomCollected(username: string, room: string): Promise<Record<string, number> | null> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/room-collected`, {
+      method: "POST",
+      headers: internalHeaders(),
+      body: JSON.stringify({ username, room }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      console.log(`[${new Date().toISOString()}] webapi-client: room-collected failed with status ${res.status}`);
+      return null;
+    }
+    const body = (await res.json()) as { collected?: unknown };
+    return body.collected && typeof body.collected === "object" ? (body.collected as Record<string, number>) : null;
+  } catch (err) {
+    console.log(`[${new Date().toISOString()}] webapi-client: room-collected request failed: ${(err as Error).message}`);
+    return null;
+  }
+}
+
 // At startup: connections from before this process are gone and their close
 // was never reported, so the WebAPI forgets all sessions. Retried, since the
 // WebAPI may still be starting (both restart together on a deploy).
@@ -394,6 +416,22 @@ export async function fetchParty(): Promise<PartyState | null> {
     const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/party`, { headers: internalHeaders(), signal: AbortSignal.timeout(5000) });
     if (!res.ok) return null;
     return asPartyState(await res.json());
+  } catch {
+    return null;
+  }
+}
+
+export async function clearCFCDonations(): Promise<number | null> {
+  try {
+    const res = await fetch(`${WEBAPI_INTERNAL_URL}/api/internal/cfc-clear`, {
+      method: "POST",
+      headers: internalHeaders(),
+      body: "{}",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => null)) as { cleared?: unknown } | null;
+    return typeof json?.cleared === "number" ? json.cleared : 0;
   } catch {
     return null;
   }

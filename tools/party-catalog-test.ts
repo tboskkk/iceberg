@@ -9,9 +9,9 @@ const root = mkdtempSync(join(tmpdir(), "party-catalog-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
 process.env.CDN_RELEASES_DIR = join(root, "releases");
 mkdirSync(process.env.CDN_RELEASES_DIR);
-const cfgMod = await import("../web-api/src/services/cdnConfig.ts");
+const cfgMod = await import("../cdn-server/src/services/cdnConfig.ts");
 const { importBaseDir, importReleaseDir, getCdnConfig, setCdnConfig, releasesDir } = cfgMod;
-const { releaseFilePath, privateFilePath, loadRelease } = await import("../web-api/src/services/cdnReleases.ts");
+const { releaseFilePath, privateFilePath, loadRelease } = await import("../cdn-server/src/services/cdnReleases.ts");
 const { parseCatalog, liveCatalog, catalogFromCalendar } = await import("../web-api/src/services/partyCatalog.ts");
 const { calendar } = await import("../web-api/src/services/parties.ts");
 

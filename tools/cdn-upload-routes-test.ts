@@ -15,7 +15,7 @@ mkdirSync(releases);
 const api = await startWebApi({ env: { CDN_RELEASES_DIR: releases } });
 process.env.ICEBERG_DB_PATH = api.dbPath;
 process.env.CDN_RELEASES_DIR = releases;
-const { createToken, revokeToken, recentUploads } = await import("../web-api/src/services/cdnTokens.ts");
+const { createToken, revokeToken, recentUploads } = await import("../cdn-server/src/services/cdnTokens.ts");
 
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
 const HASH = "0123456789abcdef0123456789abcdef";

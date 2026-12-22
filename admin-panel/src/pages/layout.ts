@@ -7,6 +7,12 @@ import type { StaffRow } from "../store.ts";
 let knownOpenReports: number | null = null;
 export const setOpenReports = (n: number | null) => { knownOpenReports = typeof n === "number" ? n : null; };
 
+// Set by the server at startup in fallback (non-Cloudflare) login mode, so
+// pages can offer a Sign out form that clears the session cookie.
+let loginMode = false;
+export const setLoginMode = (on: boolean) => { loginMode = on; };
+export const isLoginMode = () => loginMode;
+
 export type NavKey = "home" | "players" | "reports" | "more";
 
 // The four phone tabs (also the top of the desktop sidebar).
@@ -18,6 +24,7 @@ const TABS: { key: NavKey; href: string; label: string; action: string; icon: st
 ];
 // Further pages: listed in the sidebar and on the More page.
 export const MORE_LINKS: { href: string; label: string; action: string }[] = [
+  { href: "/sessions", label: "Sessions", action: "players.view" },
   { href: "/chat", label: "Chat search", action: "chat.view" },
   { href: "/filter", label: "Word filter", action: "filter.view" },
   { href: "/templates", label: "Reason templates", action: "templates.edit" },
@@ -25,14 +32,15 @@ export const MORE_LINKS: { href: string; label: string; action: string }[] = [
   { href: "/cdn", label: "CDN", action: "cdn.view" },
   { href: "/parties", label: "Parties", action: "parties.view" },
   { href: "/dailies", label: "Dailies", action: "dailies.view" },
+  { href: "/cfc", label: "Coins For Change", action: "cfc.view" },
   { href: "/audit", label: "Audit log", action: "audit.view" },
   { href: "/me", label: "Me", action: "dashboard.view" },
 ];
 
 const icon = (d: string) => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
-export function page(opts: { title: string; staff: StaffRow; csrf: string; body: SafeHtml; active?: NavKey; openReports?: number | null; flash?: string | null }): SafeHtml {
-  const { title, staff, csrf, body, active = "more", flash = null } = opts;
+export function page(opts: { title: string; staff: StaffRow; csrf: string; body: SafeHtml; active?: NavKey; openReports?: number | null; flash?: string | null; heading?: boolean }): SafeHtml {
+  const { title, staff, csrf, body, active = "more", flash = null, heading = true } = opts;
   const openReports = opts.openReports ?? knownOpenReports;
   const ok = (action: string) => can(staff.role, staff.extras, action);
   const tabs = TABS.filter((t) => ok(t.action));
@@ -43,11 +51,11 @@ export function page(opts: { title: string; staff: StaffRow; csrf: string; body:
   return html`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${title} · Iceberg admin</title><link rel="stylesheet" href="/static/panel.css"></head>
+<title>${title} · Glacier</title><link rel="stylesheet" href="/static/panel.css"><link rel="icon" type="image/png" href="/static/favicon.png"></head>
 <body>
 <div class="shell">
-<nav class="side" aria-label="Main"><div class="brand">Iceberg <small>admin</small></div>${side}<div class="rule"></div>${sideMore}<div class="who">${staff.email}<br>${staff.role}</div></nav>
-<main><h1>${title}</h1>${flash ? html`<div class="flash" role="status">${flash}</div>` : ""}${body}</main>
+<nav class="side" aria-label="Main"><div class="brand">Glacier</div>${side}<div class="rule"></div>${sideMore}<div class="who">${staff.email}<br>${staff.role}${loginMode ? html`<form method="post" action="/logout" class="logout"><input type="hidden" name="_csrf" value="${csrf}"><button type="submit" class="link">Sign out</button></form>` : ""}</div></nav>
+<main>${heading ? html`<h1>${title}</h1>` : ""}${flash ? html`<div class="flash" role="status">${flash}</div>` : ""}${body}</main>
 </div>
 <nav class="tabbar" aria-label="Main">${bar}</nav>
 <form id="csrf" hidden><input type="hidden" name="_csrf" value="${csrf}"></form>

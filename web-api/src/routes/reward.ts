@@ -19,9 +19,11 @@ import { logSafe } from "../utils/logSafe.ts";
 import express from "express";
 const router = express.Router();
 import * as db from "../database.ts";
+import { checkResponse } from "../utils/signedResponse.ts";
 import config from "../config.ts";
 import { addXpToInternal, getMascotFromQuestId } from "../utils/xp.ts";
 import { generateEquipmentId } from "../utils/session.ts";
+import { isEventActive } from "../utils/eventDates.ts";
 
 // ========== HELPER FUNCTIONS ==========
 
@@ -101,13 +103,32 @@ router.put('/reward/v1', (req, res) => {
 const MAX_ROOM_PICKUPS = 200;
 // Slack for the client's clock running ahead of ours.
 const RESPAWN_SLACK_MS = 5000;
+const ROOM_REWARD_VALID_MS = 5 * 60_000;
+
+function respawnReady(room, path, last, now) {
+    const pickupable = config.pickupables[room]?.[path];
+    if (!pickupable) return true;
+    const type = Object.keys(pickupable.reward?.collectibleCurrency || {})[0];
+    const respawn = (type && config.collectibleRespawn[type]) || { seconds: 0, daily: true };
+    return respawn.daily
+        ? db.currentTaskDay(now) > db.currentTaskDay(last)
+        : now - last >= respawn.seconds * 1000 - RESPAWN_SLACK_MS;
+}
 
 router.post('/reward/v1/room', (req, res) => {
-    const { username } = req.player;
-    const inRoomRewards = req.body?.data || req.body?.Data || req.body || {};
+    const { swid, username } = req.player;
+    const checked = checkResponse('room-reward', req.body, swid, ROOM_REWARD_VALID_MS);
+if (!checked.ok) {
+    console.log(`[REWARD] ${username} room pickups refused: ${checked.why} | ct=${req.get('content-type')} | len=${req.get('content-length')} | enc=${req.get('content-encoding')} | te=${req.get('transfer-encoding')}`);
+    return res.json({ assets: db.getPlayerAssets(username) });
+}
+    const inRoomRewards: any = checked.data && typeof checked.data === 'object' ? checked.data : {};
     const room = typeof inRoomRewards.room === 'string' ? inRoomRewards.room : '';
     const collected = inRoomRewards.collected && typeof inRoomRewards.collected === 'object' ? inRoomRewards.collected : {};
     const roomPickupables = Object.hasOwn(config.pickupables, room) ? config.pickupables[room] : {};
+
+    console.log(`[REWARD] room=${logSafe(room)} known=${Object.hasOwn(config.pickupables, room)} paths=${Object.keys(collected).length}`);
+
 
     // Each pickup pays once per respawn, timed by our clock; the times the
     // client sends are ignored. Paths not in the room's pickupables pay
@@ -118,7 +139,8 @@ router.post('/reward/v1/room', (req, res) => {
     for (const rewardPath of Object.keys(collected).slice(0, MAX_ROOM_PICKUPS)) {
         if (!Object.hasOwn(roomPickupables, rewardPath)) continue;
         const pickupable = roomPickupables[rewardPath];
-        const respawn = config.collectibleRespawn[pickupable.tag] ?? { seconds: 0, daily: true };
+         const collectibleType = Object.keys(pickupable.reward?.collectibleCurrency || {})[0];
+        const respawn = (collectibleType && config.collectibleRespawn[collectibleType]) || { seconds: 0, daily: true };        
         const last = db.getRoomCollectedAt(username, room, rewardPath);
         if (last !== null) {
             const ready = respawn.daily
@@ -181,6 +203,29 @@ function claimRewardHandler(req, res) {
         return res.status(410).json({ error: 'Reward already claimed' });
     }
     
+    // ClaimableReward.json is the source of truth; ids it doesn't define fall
+    // through to config.rewardDefinitions below.
+    const claimable = config.claimableRewardsById[rewardId];
+    if (claimable) {
+        const isMember = true; // All players are members in this private server
+        if (claimable.IsMemberOnly && !isMember) {
+            console.log(`[REWARD] ${username} tried to claim member-only reward ${rewardId}`);
+            return res.status(403).json({ error: 'Reward is for members only' });
+        }
+        // The window comes from ScheduledEventDates.json via DateDefinitionKey.
+        if (!isEventActive(claimable.DateDefinitionKey?.Id)) {
+            console.log(`[REWARD] ${username} tried to claim reward ${rewardId} outside its event dates (key ${claimable.DateDefinitionKey?.Id})`);
+            return res.status(403).json({ error: 'Reward is not available' });
+        }
+
+        const reward = grantClaimableReward(username, claimable.Reward);
+        db.addClaimedReward(username, rewardId);
+        console.log(`[REWARD] ${username} claimed reward ${rewardId}`);
+
+        // Response: ClaimRewardResponse
+        return res.json({ reward });
+    }
+
     // Get reward definition
     const rewardDef = config.rewardDefinitions[rewardId];
     
@@ -197,19 +242,7 @@ function claimRewardHandler(req, res) {
     // Apply equipment templates
     if (rewardDef.equipmentTemplates && rewardDef.equipmentTemplates.length > 0) {
         reward.equipmentTemplates = rewardDef.equipmentTemplates;
-        rewardDef.equipmentTemplates.forEach(templateId => {
-            db.addEquipmentTemplate(username, templateId);
-            
-            const existing = db.getEquipment(username).find(e => e.definitionId === templateId);
-            if (!existing) {
-                db.saveEquipment(username, {
-                    equipmentId: generateEquipmentId(),
-                    dateTimeCreated: Date.now(),
-                    definitionId: templateId,
-                    parts: []
-                });
-            }
-        });
+        rewardDef.equipmentTemplates.forEach(templateId => db.addEquipmentTemplate(username, templateId));
     }
     
     // Apply emote packs
@@ -257,6 +290,45 @@ function claimRewardHandler(req, res) {
     res.json({ reward });
 }
 
+// Reward fields granted through database.ts helpers of these names. A helper
+// that doesn't exist yet is logged and skipped, so the rest of the reward
+// still pays.
+const OPTIONAL_REWARD_GRANTS = {
+    musicTracks: 'addMusicTrack',
+    decorationPurchaseRights: 'addDecorationPurchaseRight',
+    structurePurchaseRights: 'addStructurePurchaseRight'
+};
+
+/**
+ * Grant a ClaimableReward.json reward and return it as the client shows it.
+ */
+function grantClaimableReward(username, definition) {
+    // Clothing the player already owns isn't handed out again; overlapping
+    // packs (Holiday 2017 and Holiday 2026) would otherwise add a second copy.
+    const owned = new Set(db.getEquipment(username).map(e => e.definitionId));
+    const reward = {
+        ...definition,
+        equipmentInstances: (definition.equipmentInstances || []).filter(i => !owned.has(i.definitionId))
+    };
+    const granted = applyRewards(username, reward);
+
+    for (const [type, quantity] of Object.entries(definition.consumables || {})) {
+        db.addConsumable(username, type, quantity);
+    }
+
+    for (const [field, helper] of Object.entries(OPTIONAL_REWARD_GRANTS)) {
+        const ids = definition[field];
+        if (!Array.isArray(ids) || ids.length === 0) continue;
+        if (typeof db[helper] !== 'function') {
+            console.warn(`[REWARD] ${field} not granted: db.${helper} does not exist`);
+            continue;
+        }
+        ids.forEach(id => db[helper](username, id));
+    }
+
+    return granted;
+}
+
 /**
  * GET /reward/v1/preregistration
  * Claim preregistration rewards
@@ -301,7 +373,7 @@ router.post('/reward/v1/claimServerAdded', (req, res) => {
         consumables: {
             'GlowStickRainbowNonMember': 3,
             'HotChocolateGroupNonMember': 3,
-            'PizzaGroupNonMember': 3,
+            'PizzaGroupNonMember': 5,
             'SuperFireworkNonMember': 3
         }
     };
@@ -693,4 +765,4 @@ router.get('/reward/v1/calculateexchangeall', (req, res) => {
 
 // applyRewards is also used by server.ts's /api/internal/grant-reward.
 export default router;
-export { applyRewards };
+export { applyRewards, respawnReady };

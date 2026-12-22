@@ -26,6 +26,7 @@ import data from "../data/daily-tasks.json" with { type: "json" };
 import { SFSObjectWriter, encodePacket, type OutgoingPacket } from "./sfs-wire.ts";
 import { fetchDailyTaskIds, incrementTask } from "./webapi-client.ts";
 import { getAll, getByRoom } from "./session-registry.ts";
+import { endShownState, trackShownState } from "./shown-state.ts";
 import type { Session } from "./session.ts";
 import {
   PlayerSwitches,
@@ -44,6 +45,9 @@ interface Watcher {
   criteriaSwitch?: string;
   actions?: number[];
   consumables?: string[];
+  // ConsumableWatcher.Event: 0 START (the item is taken out), 1 COMPLETE (it's
+  // eaten / used up, the client's default).
+  event?: number;
   matchType?: number;
   matchCounting?: number;
   texts?: string[];
@@ -82,7 +86,55 @@ const GROUP_COMMUNITY = 2;
 
 // LocomotionAction bytes.
 const LOCOMOTION_MOVE = 0;
+const LOCOMOTION_JUMP = 1;
 const LOCOMOTION_INTERACT = 2;
+
+// Domain.LocomotionState values the client never sends as "loc".
+const STATE_SITTING = 5;
+const STATE_ZIPLINE = 6;
+
+// The client's LocomotionBroadcaster.onControllerChanged sends "loc" for the
+// race, slide and run controllers but skips SitController and
+// ZiplineController: other clients see a player sit from the l.a Interact on
+// the seat. So "loc" never says Sitting, and every task that needs it
+// (TownWatchBusker, TownBench, BeachChairs, the picnic and Foodtrekker seats,
+// ...) could never count. The seat or zipline is recognised from the
+// interacted trigger's scene path; seat triggers (objects with
+// ChairProperties) are named SitTrigger, ChairTrigger, HotTubTrigger,
+// StoolTrigger, BleachersSitTrigger, PicnicTableTrigger, BeachTowelTrigger1,
+// FireLogChairTrigger1A, ThroneChair, FrontSeat, MossyLog's and RiverLog...
+const SEAT_PATH = /sit|chair|seat|stool|bench|throne|couch|hottub|towel|blanket|bleacher|picnic/i;
+const LOG_PATH = /Log\b/;
+const ZIPLINE_PATH = /zipline/i;
+// Further than this from where they sat down (m) and they've stood up. Sitting
+// snaps the penguin onto the seat, which moved it about 0.5 m in testing.
+const SEAT_LEAVE_DISTANCE = 2;
+
+export function inferLocomotionState(path: string): number | undefined {
+  if (ZIPLINE_PATH.test(path)) return STATE_ZIPLINE;
+  if (SEAT_PATH.test(path) || LOG_PATH.test(path)) return STATE_SITTING;
+  return undefined;
+}
+
+function distance(a: number[], b: number[]): number {
+  return Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[1] ?? 0) - (b[1] ?? 0), (a[2] ?? 0) - (b[2] ?? 0));
+}
+
+// Updates session.inferredLocomotionState for one l.a, before switches are evaluated.
+function trackInferredState(session: Session, position: number[], action: number, interacted: string | undefined): void {
+  if (interacted !== undefined) {
+    session.inferredLocomotionState = inferLocomotionState(interacted);
+    session.inferredAt = session.inferredLocomotionState === undefined ? undefined : position;
+    return;
+  }
+  if (session.inferredLocomotionState === undefined) return;
+  const walkedOff = session.inferredLocomotionState === STATE_SITTING && session.inferredAt !== undefined
+    && distance(position, session.inferredAt) > SEAT_LEAVE_DISTANCE;
+  if (action === LOCOMOTION_JUMP || walkedOff) {
+    session.inferredLocomotionState = undefined;
+    session.inferredAt = undefined;
+  }
+}
 
 function taskCountPacket(taskId: string, counter: number): OutgoingPacket {
   const p = new SFSObjectWriter().putUtfString("t", taskId).putInt("c", counter);
@@ -173,6 +225,10 @@ function switchesFor(session: Session): PlayerSwitches {
   if (!sw || sw.zone !== zone) {
     sw = new PlayerSwitches(zone);
     switchState.set(session, sw);
+    // A new room: nobody arrives seated.
+    session.inferredLocomotionState = undefined;
+    session.inferredAt = undefined;
+    endShownState(session, false);
   }
   return sw;
 }
@@ -180,7 +236,7 @@ function switchesFor(session: Session): PlayerSwitches {
 function inputsOf(session: Session, position = session.lastPosition): PlayerInputs {
   return {
     position,
-    locomotionState: session.locomotionState,
+    locomotionState: session.inferredLocomotionState ?? session.locomotionState,
     held: session.heldObject,
     outfit: parseOutfit(session.outfitJson),
     tube: session.selectedTubeId,
@@ -334,7 +390,7 @@ function watcherEvent(target: Target, match: (w: Watcher) => boolean): void {
 // l.a: position, the locomotion action byte (Move 0, Jump 1, Interact 2,
 // LaunchThrow 4, Torpedo 5, Action1-3 7-9) and, for Interact, the
 // ActionedObject JSON {type, id, tag} (type 0 LOCAL: id is the scene path).
-export function onLocomotion(target: Target, previous: number[] | undefined, position: number[], action: number, objectJson?: string): void {
+export function onLocomotion(target: Target, previous: number[] | undefined, position: number[], action: number, objectJson?: string, direction?: number[]): void {
   let interacted: string | undefined;
   if (action === LOCOMOTION_INTERACT && objectJson) {
     try {
@@ -345,6 +401,8 @@ export function onLocomotion(target: Target, previous: number[] | undefined, pos
     }
   }
   if (interacted !== undefined) target.session.lastInteraction = interacted;
+  trackInferredState(target.session, position, action, interacted);
+  trackShownState(target.session, previous, position, direction, action, interacted, target.session.inferredLocomotionState);
   refresh(target, pathSamples(previous, position));
   if (interacted !== undefined) watcherEvent(target, (w) => w.type === "interaction" && w.path === interacted);
   if (action !== LOCOMOTION_MOVE) watcherEvent(target, (w) => w.type === "action" && w.actions?.includes(action) === true);
@@ -363,11 +421,26 @@ export function onPlayerLeft(session: Session): void {
   checkRoomWatchers(session.roomName);
 }
 
-// con.use / con.reuse: the consumable's NameOnServer. The client's watcher
-// counts only consumables in its list.
-export function onConsumableUsed(target: Target, type: string): void {
-  watcherEvent(target, (w) => w.type === "consumable" && w.consumables?.includes(type) === true);
-  forEachWatcher("consumable", (_id, w) => (w.consumables?.includes(type) ? 1 : 0), target);
+// A consumable's NameOnServer at one moment of its use; the client's watcher
+// counts only consumables in its list, at its Event:
+//  - "start": a held item is taken out (con.use of a tray or a held snack)
+//  - "complete": a held item is eaten, including food taken from a stand or
+//    someone's tray ("…ServerAdded"), which never goes through con.use
+//  - "both": anything used up at once (fireworks, party blasters, one-shot
+//    props), where taking it out and finishing it are the same moment
+export type ConsumableMoment = "start" | "complete" | "both";
+
+const CONSUMABLE_START = 0;
+
+export function onConsumableUsed(target: Target, type: string, moment: ConsumableMoment = "both"): void {
+  const counts = (w: Watcher) => {
+    if (w.type !== "consumable" || w.consumables?.includes(type) !== true) return false;
+    if (moment === "both") return true;
+    const atStart = w.event === CONSUMABLE_START;
+    return moment === "start" ? atStart : !atStart;
+  };
+  watcherEvent(target, counts);
+  forEachWatcher("consumable", (_id, w) => (counts(w) ? 1 : 0), target);
 }
 
 // wsevent fishing catch: details is the winning reward's name. An empty
@@ -381,6 +454,25 @@ export function onFishCaught(target: Target, rewardName: string): void {
 export function onChatMessage(target: Target, message: string, sizzleClip: number): void {
   watcherEvent(target, (w) => w.type === "chat" && chatMatches(w, message, sizzleClip) > 0);
   forEachWatcher("chat", (_id, w) => chatMatches(w, message, sizzleClip), target);
+}
+
+// Watcher events that happen over HTTP (the WebAPI forwards them, see
+// notify-listener.ts TASK_EVENT): a consumable bought (count of them), an
+// item submitted to the clothing catalog, a piece of clothing made. Run here
+// rather than in the WebAPI so criteria switches (BeachMarketPurchase only
+// counts at the market), task.c, community broadcasts and TaskCompletion all
+// work as for the other watchers.
+export const WEB_TASK_EVENTS = ["consumablePurchase", "submitCatalogItem", "createCustomEquipped"] as const;
+export type WebTaskEvent = (typeof WEB_TASK_EVENTS)[number];
+
+export function onWebTaskEvent(target: Target, type: WebTaskEvent, consumable?: string, count = 1): void {
+  const times = Math.max(1, Math.floor(count));
+  forEachWatcher(type, (_id, w) => {
+    // ConsumablePurchaseWatcher: an empty list matches every consumable,
+    // and it counts once per item bought.
+    if (type === "consumablePurchase") return !w.consumables?.length || (consumable !== undefined && w.consumables.includes(consumable)) ? times : 0;
+    return 1;
+  }, target);
 }
 
 // ==================== Chat matching ====================

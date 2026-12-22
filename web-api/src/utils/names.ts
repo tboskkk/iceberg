@@ -17,7 +17,7 @@ export type NameCheck =
 
 const MIN = 3;
 const MAX = 20;
-const ALLOWED = /^[\p{L}0-9 _.\-]+$/u;
+const ALLOWED = /^[\p{L}0-9_.\-]+$/u;
 const SCRIPTS = [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u];
 
 export function normalizeName(name: string): string {

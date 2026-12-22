@@ -20,16 +20,19 @@ const EVIL = "<b>x</b>‮evil";
 const fake = {
   async callWebApi(actor: Actor, action: string, _m: string, path: string) {
     calls.push({ who: actor.email, side: "web", path, action });
+    if (path === "/players/versions") {
+      return { ok: true as const, status: 200, json: { versions: { "{a}": "1.15.0", "{b}": "1.15.0", "{c}": "1.14.2" } } };
+    }
     return { ok: true as const, status: 200, json: { openReports: 3, activeMutes: 2, activeBans: 1 } };
   },
   async callGameServer(actor: Actor, action: string, _m: string, path: string) {
     calls.push({ who: actor.email, side: "game", path, action });
     if (gameDown) return { ok: false as const, unreachable: true as const, detail: "down" };
     return { ok: true as const, status: 200, json: { players: [
-      { swid: "{a}", accountName: "A", role: "player", world: "Iceberg", room: EVIL },
-      { swid: "{b}", accountName: "B", role: "player", world: "Iceberg", room: EVIL },
-      { swid: "{c}", accountName: "C", role: "player", world: "Iceberg", room: "Town" },
-      { swid: "{d}", accountName: "D", role: "player", world: "Other", room: "Dock" },
+      { swid: "{a}", accountName: "A", role: "player", world: "Iceberg", room: "Glacier:en_US:Town::1;hashA;2026-001-01;NONE" },
+      { swid: "{b}", accountName: "B", role: "player", world: "Iceberg", room: "Glacier:en_US:Town::2;hashB;2026-001-01;NONE" },
+      { swid: "{c}", accountName: "C", role: "player", world: "Iceberg", room: EVIL },
+      { swid: "{d}", accountName: "D", role: "player", world: "Other", room: "Glacier:fr_FR:Dock::1;hashD;2026-001-01;NONE" },
     ] } };
   },
 };
@@ -58,9 +61,13 @@ const [first] = await take(s1, 1);
 check(first?.ev.online === 4 && first.ev.openReports === 3 && first.ev.activeMutes === 2 && first.ev.activeBans === 1, `event carries the counts (${first?.raw})`);
 check(first?.ev.webapi === "up" && first.ev.game === "up", "both up");
 const iceberg = first?.ev.worlds.find((w: any) => w.world === "Iceberg");
-check(iceberg?.total === 3 && iceberg.rooms.find((r: any) => r.room === EVIL)?.count === 2 && iceberg.rooms.find((r: any) => r.room === "Town")?.count === 1, "worlds group players into rooms with counts");
+const town = iceberg?.rooms.find((r: any) => r.name === "Town");
+const evilRoom = iceberg?.rooms.find((r: any) => r.name === EVIL);
+check(iceberg?.total === 3 && town?.count === 2 && town?.server === "Glacier" && town?.locale === "en_US" && town?.versions?.join() === "1.15.0" && evilRoom?.count === 1 && evilRoom?.server === "" && evilRoom?.versions?.join() === "1.14.2", "worlds merge room instances into cards with server, locale and client versions");
+const dock = first?.ev.worlds.find((w: any) => w.world === "Other")?.rooms?.[0];
+check(dock?.name === "Dock" && dock?.locale === "fr_FR" && dock?.count === 1 && dock?.versions?.length === 0, "a room with no known version just has no version line");
 check(first?.raw.startsWith("{") && !first.raw.includes("\n"), "the event is one line of JSON; hostile room names are data, not markup");
-check(calls.every((c) => c.who === "ann@x.com") && calls.some((c) => c.path === "/online" && c.action === "players.view") && calls.some((c) => c.path === "/stats"), "polled /online and /stats, signed as the viewer");
+check(calls.every((c) => c.who === "ann@x.com") && calls.some((c) => c.path === "/online" && c.action === "players.view") && calls.some((c) => c.path === "/stats") && calls.some((c) => c.path === "/players/versions" && c.action === "players.view"), "polled /online, /stats and /players/versions, signed as the viewer");
 
 const s2 = live.subscribe(bob, actorOf(bob));
 const [late] = await take(s2, 1);

@@ -52,7 +52,7 @@ check(listTemplates(store, "ban").find((x) => x.id === id)?.label === "Ban evasi
 check(throws(() => upsertTemplate(store, { label: "", appliesTo: "any", sort: 0 })), "an empty label is refused");
 check(throws(() => upsertTemplate(store, { label: "x".repeat(81), appliesTo: "any", sort: 0 })), "an 81-char label is refused");
 check(throws(() => upsertTemplate(store, { label: "x", appliesTo: "nuke" as any, sort: 0 })), "an unknown action is refused");
-check(throws(() => upsertTemplate(store, { label: "x — y", appliesTo: "any", sort: 0 })), "a label can't hold the reason separator");
+check(throws(() => upsertTemplate(store, { label: "x - y", appliesTo: "any", sort: 0 })), "a label can't hold the reason separator");
 
 // Seeding happens once: a deleted seed stays deleted after reopening.
 store.db.query("DELETE FROM reason_templates WHERE label = 'Exploiting a bug'").run();
