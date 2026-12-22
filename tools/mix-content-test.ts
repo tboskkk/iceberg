@@ -1,12 +1,12 @@
-// Mix content delivery (docs/MIX_API.md sections 2 and 10): web-api scans
-// data/mix/cpipe/AssetBundles/{windows64,standalonelinux64}/ at startup and
+// Mix content delivery (docs/MIX_API.md sections 2 and 10): cdn-server scans
+// www/mix/cpipe/AssetBundles/{windows64,standalonelinux64}/ at startup and
 // lists every bundle in the /cpipe manifest, so source builds of the app
 // can download stickers and gags from cdnRoot.
 import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, existsSync } from "node:fs";
 import { $ } from "bun";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { startWebApi, makeChecker } from "./lib/harness.ts";
+import { startCdnServer, makeChecker } from "./lib/harness.ts";
 import { scanContent } from "../cdn-server/src/services/mixContent.ts";
 import manifestFile from "../cdn-server/www/mix/cpipe-manifest.json";
 
@@ -41,12 +41,9 @@ try {
   check(JSON.stringify(scanned[WIN_KEY]) === JSON.stringify({ crc: "3610A686", v: 1700000000 }), `windows entry ${JSON.stringify(scanned[WIN_KEY])}`);
 
   // --- /cpipe with a content tree ---
-  const api = await startWebApi({
-    beforeStart: (dbPath) => {
-      const root = join(dirname(dirname(dbPath)), "data/mix/cpipe");
-      utimesSync(put(root, WIN_KEY, "hello"), 1700000000, 1700000000);
-    },
-  });
+  const tree = mkdtempSync(join(tmpdir(), "mix-tree-"));
+  utimesSync(put(tree, WIN_KEY, "hello"), 1700000000, 1700000000);
+  const api = await startCdnServer({ env: { MIX_CPIPE_DIR: tree } });
   try {
     const body: any = await (await fetch(`${api.base}/cpipe?restrict=true&cv=2.3`, { headers: AUTH })).json();
     const paths = body?.manifest?.paths ?? {};
@@ -62,12 +59,12 @@ try {
   } finally { await api.stop(); }
 
   // --- /cpipe without a content tree: today's manifest ---
-  const bare = await startWebApi();
+  const bare = await startCdnServer({ env: { MIX_CPIPE_DIR: mkdtempSync(join(tmpdir(), "mix-bare-")) } });
   try {
     const body: any = await (await fetch(`${bare.base}/cpipe?restrict=true&cv=2.3`, { headers: AUTH })).json();
     const n = Object.keys(body?.manifest?.paths ?? {}).length;
     check(n === Object.keys(basePaths).length, `no tree: ${n} paths = base ${Object.keys(basePaths).length}`);
-    check((bare.logs().match(/\[CPIPE\].*AssetBundles/g) ?? []).length === 1, "no tree: one [CPIPE] log line");
+    check((bare.logs().match(/\[CPIPE\] 0 desktop bundle/g) ?? []).length === 1, "no tree: one [CPIPE] log line");
     logs += bare.logs();
   } finally { await bare.stop(); }
 

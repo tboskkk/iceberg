@@ -125,8 +125,8 @@ bun tools/mix-content.ts import --from ~/src/DisneyMix/Assets/StreamingAssets/As
 ```
 
 It copies `windows64` and `standalonelinux64` bundles into
-`web-api/data/mix/cpipe/AssetBundles/` and prints what's present against
-Disney's final manifest. Restart web-api afterwards.
+`cdn-server/www/mix/cpipe/AssetBundles/` and prints what's present against
+Disney's final manifest. Restart cdn-server afterwards.
 
 ## CDN version rows
 

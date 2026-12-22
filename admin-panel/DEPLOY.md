@@ -149,8 +149,8 @@ bun tools/cdn-migrate-config.ts          # as the CDN server's user
 ```
 
 The web API's party schedule reads the same releases folder and the CDN
-database (`cdn-server/src/cdn.db`, fixed in both servers' `config.ts` —
-no env var) read-only, so set the same `CDN_RELEASES_DIR` in
+database (`cdn-server/src/cdn.db`, or `CDN_DB_PATH` if you set it for both
+servers) read-only, so set the same `CDN_RELEASES_DIR` in
 `/etc/iceberg/web-api.env` too. Note the CDN server's unit therefore needs
 write access to its own `src/` checkout folder for `cdn.db` (it creates the
 file, its `-wal` and `-shm` on first start).

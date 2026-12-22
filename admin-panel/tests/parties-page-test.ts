@@ -75,7 +75,7 @@ const post = (staff: any, f: Record<string, string | string[]>) => call("POST /p
 let r = await call("GET /parties", admin, "/parties");
 check(r.status === 200 && r.text.includes("Halloween") && r.text.includes("day 10 of 23") === false && r.text.includes("day 9 of 23"), "now strip: Halloween day 9 of 23");
 check(r.text.includes("moved") && r.text.includes("skipped this year"), "timeline marks moved and skipped this year");
-check(/class="[^"]*\bside\b[^"]*"[^>]*>[^<]*(<[^>]+>)*[^<]*Fish Bucket/.test(r.text) || r.text.includes('class="party side"'), "side events carry class side");
+check(/class="party sideparty"><a [^>]*>Fish Bucket/.test(r.text), "side events carry class sideparty");
 check(r.text.includes("99") && r.text.includes("not in the live release"), "orphans listed");
 check(!r.text.includes('action="/parties/change"'), "an admin sees no forms");
 check(!r.text.includes("old calendar"), "no fallback banner for a release catalog");

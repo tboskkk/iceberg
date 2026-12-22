@@ -30,7 +30,8 @@ function portFromEnv(name: string, fallback: number): number {
 // (next to this file) and only changes when the admin panel pushes a new one.
 // MIX_CPIPE_CONFIG_VERSION, when set, overrides the file on every start.
 // First start with neither: the current time, saved.
-const VERSION_FILE = resolve(import.meta.dir, './mix-state.json');
+// MIX_STATE_FILE moves the file (the tests use a throwaway one).
+const VERSION_FILE = process.env.MIX_STATE_FILE || resolve(import.meta.dir, './mix-state.json');
 
 export function saveConfigVersion(version: number): boolean {
     try {
@@ -64,8 +65,9 @@ const config = {
 
     // The CDN's own database (services/cdnDb.ts): CDN config rows and
     // upload tokens. The web API reads it read-only for the party schedule.
+    // CDN_DB_PATH moves it; set the same value for the web API.
     cdn: {
-        dbPath: resolve(import.meta.dir, 'cdn.db')
+        dbPath: process.env.CDN_DB_PATH || resolve(import.meta.dir, 'cdn.db')
     },
 
     // Disney Mix app support (docs/MIX_API.md section 2).
@@ -75,7 +77,9 @@ const config = {
         // Kept across restarts (see loadConfigVersion above); the admin
         // panel's "Push new boot config" changes it.
         cpipeConfigVersion: configVersion.value,
-        cpipeConfigVersionSource: configVersion.source
+        cpipeConfigVersionSource: configVersion.source,
+        // The files /cpipe/files serves. MIX_CPIPE_DIR moves the folder.
+        cpipeDir: resolve(process.env.MIX_CPIPE_DIR || resolve(import.meta.dir, '../www/mix/cpipe'))
     },
     // Content identifiers
     //should be changed to actual content info

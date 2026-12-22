@@ -6,7 +6,7 @@
 //   bun tools/cdn-migrate-config.ts
 //
 // Source: $ICEBERG_DB_PATH or web-api/src/cpi_data.db (settings table).
-// Destination: cdn-server/src/cdn.db (fixed in its config.ts, created).
+// Destination: $CDN_DB_PATH or cdn-server/src/cdn.db (created).
 // Copies cdn_config, cdn_directory_history (without it, clients holding a
 // pre-change directory hash would 404), cdn_required_packs, cdn_live_since.
 import { Database } from "bun:sqlite";

@@ -185,17 +185,16 @@ versioned CDN URL (`Mix/CpipeFileManifest.cs`, `Mix/Assets/CpipeManager.cs`).
   `MIX_CPIPE_CONFIG_VERSION`.
 - Bumping the version should make the app refetch the config from
   `GET /cpipe/files/<v>/donotcopy/n7c4c656`, which is served from
-  `web-api/data/mix/cpipe/`. Because the default version is the server
+  `cdn-server/www/mix/cpipe/`. Because the default version is the server
   start time, every restart advertises a "newer" config. So render the
   same config there as you bundle in the build
   (`bun tools/mix-config.ts render <url> --out
-  web-api/data/mix/cpipe/donotcopy/n7c4c656`). Otherwise the refetch
+  cdn-server/www/mix/cpipe/donotcopy/n7c4c656`). Otherwise the refetch
   404s. That directory is git-ignored because it's per-deployment. This lets us repoint an installed app
   without rebuilding it (to be confirmed live in phase 1).
-- Without an `Authorization` header the request gets 400. With one,
-  only its presence is checked, since it's a public token.
+- The `Authorization` header isn't checked, since it's a public token.
 - **Desktop bundles (2026-11-07).** `GET /cpipe` also lists every file
-  under `web-api/data/mix/cpipe/AssetBundles/{windows64,standalonelinux64}/`
+  under `cdn-server/www/mix/cpipe/AssetBundles/{windows64,standalonelinux64}/`
   (`services/mixContent.ts`). The key is the path under `cpipe/` with
   forward slashes (`AssetBundles/windows64/hd/stickers/…/x_hd.unity3d`),
   `crc` is the file's CRC32 as 8 uppercase hex digits (Disney's format),
@@ -230,7 +229,7 @@ versioned CDN URL (`Mix/CpipeFileManifest.cs`, `Mix/Assets/CpipeManager.cs`).
      `RefreshInventoy()`, which rebuilds the sticker and gag lists
      against it (§10). If its config `v` is newer, the config refetch
      (above) runs and `CpipeUpdateOperation` waits for it: that's why
-     `donotcopy/n7c4c656` must exist under `web-api/data/mix/cpipe/`.
+     `donotcopy/n7c4c656` must exist under `cdn-server/www/mix/cpipe/`.
      Checked live: boot completes, no stall.
      The request has a 10 s watchdog (`REFRESH_TIMEOUT_SECONDS`): `WWW` has no
      timeout of its own, so a host that drops packets would otherwise hold boot
@@ -632,7 +631,7 @@ hard-wired `10.0.0.77`, because a source build reads the bundled config.
 2. Render the config into the project and into cpipe:
    `bun tools/mix-config.ts render http://127.0.0.1:3000 --out
    <DisneyMix>/Assets/StreamingAssets/donotcopy/n7c4c656`, and the same
-   for `web-api/data/mix/cpipe/donotcopy/n7c4c656` (section 2).
+   for `cdn-server/www/mix/cpipe/donotcopy/n7c4c656` (section 2).
 3. Build headless:
    `Unity -batchmode -quit -nographics -projectPath <DisneyMix>
    -buildTarget Linux64 -buildLinux64Player <out>/DisneyMix.x86_64
@@ -1483,7 +1482,7 @@ now.
 ~/src/DisneyMix/Assets/StreamingAssets/AssetBundles`, then restart
 web-api. `windows64` isn't built here: it ships prebuilt in the client
 repo (the import copies it), and Windows build support isn't installed.
-Also render `web-api/data/mix/cpipe/donotcopy/n7c4c656` (§2), or the config
+Also render `cdn-server/www/mix/cpipe/donotcopy/n7c4c656` (§2), or the config
 refetch 404s.
 
 **Live check** (native Linux build, bundles moved out of the build's

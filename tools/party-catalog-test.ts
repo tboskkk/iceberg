@@ -7,6 +7,7 @@ import { makeChecker } from "./lib/harness.ts";
 const { check, finish } = makeChecker();
 const root = mkdtempSync(join(tmpdir(), "party-catalog-"));
 process.env.ICEBERG_DB_PATH = join(root, "db.sqlite");
+process.env.CDN_DB_PATH = join(root, "cdn.db");
 process.env.CDN_RELEASES_DIR = join(root, "releases");
 mkdirSync(process.env.CDN_RELEASES_DIR);
 const cfgMod = await import("../cdn-server/src/services/cdnConfig.ts");

@@ -32,7 +32,8 @@ const ins = (swid: string, room: string | null, text: string, at: string, status
   d.query("INSERT INTO chat_log (swid, username, room, world, original, shown, status, created_at) VALUES (?, 'u', ?, 'Blizzard', ?, ?, ?, ?)").run(swid, room, text, text, status, at);
   d.close();
 };
-const T0 = Date.parse("2026-11-12T10:00:00.000Z");
+// Three days ago at 10:00, so the rows stay inside the 14-day retention set below whenever this runs.
+const T0 = Math.floor(Date.now() / 86_400_000 - 3) * 86_400_000 + 10 * 3600_000;
 const at = (min: number) => new Date(T0 + min * 60_000).toISOString();
 
 try {

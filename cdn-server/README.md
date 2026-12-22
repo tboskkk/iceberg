@@ -14,7 +14,7 @@ It owns both CDNs:
   the panel's `/cdn/*` admin routes (`src/admin/routes-cdn.ts`).
 
 Its own state lives outside the game database: config rows and upload tokens
-in `src/cdn.db` (fixed in `src/config.ts`, see
+in `src/cdn.db` (`CDN_DB_PATH` moves it, see
 `src/services/cdnDb.ts`), imported releases in `$CDN_RELEASES_DIR` (default
 `data/cdn-releases`), panel-staged zips in `$CDN_STAGING_DIR`. Migrating an
 existing install: `bun tools/cdn-migrate-config.ts` copies the settings keys

@@ -81,8 +81,8 @@ try {
   const cf = confirmFields(page);
   r = await s.post("/cdn/save", "boss@x.com", cf as any);
   check(r.status === 200 && (await r.text()).includes("Saved."), "confirm saves a row with a release");
-  const mapping: any = await (await fetch(`${s.servers.api.base}/__mapping_cpremix_prod.json`)).json();
-  const manifest: any = await (await fetch(`${s.servers.api.base}/${mapping.default.n}`)).json();
+  const mapping: any = await (await fetch(`${s.cdnBase}/__mapping_cpremix_prod.json`)).json();
+  const manifest: any = await (await fetch(`${s.cdnBase}/${mapping.default.n}`)).json();
   check(manifest.paths["ClientBundles/standalonewindows64/aaaa.unity3d"]?.v === "up-1", "the public manifest now lists the release's bundles");
 
   // Saving the page again, unchanged, must keep the release (the old form rebuilt rows without it).

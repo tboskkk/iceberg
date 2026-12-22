@@ -16,6 +16,9 @@ const SECRET = "c".repeat(64);
 const env = { ALLOW_SWID_AUTH: "1", BUN_OPTIONS: WEB_PRELOAD, ADMIN_PANEL_SECRET: SECRET };
 const count = (log: string, s: string) => log.split(s).length - 1;
 
+// Compared with the end of the run, so a checkout with uncommitted work still passes.
+const gitStatus = () => Bun.spawnSync(["git", "status", "--porcelain", "--", ".", ":!admin-panel", ":!web-api/src/admin", ":!smartfox-server/src/admin"], { cwd: REPO }).stdout.toString();
+const statusBefore = gitStatus();
 const api = await startWebApi({ env });
 const usernameOf = (swid: string) => {
   const db = new Database(api.dbPath, { readonly: true });
@@ -92,7 +95,7 @@ try {
 
 // Running the servers with the admin modules leaves the rest of iceberg
 // untouched (edits inside the admin folders themselves don't count).
-const status = Bun.spawnSync(["git", "status", "--porcelain", "--", ".", ":!admin-panel", ":!web-api/src/admin", ":!smartfox-server/src/admin"], { cwd: REPO }).stdout.toString();
-check(status.trim() === "", `no iceberg files outside the admin folders changed (${JSON.stringify(status.trim())})`);
+const status = gitStatus();
+check(status === statusBefore, `no iceberg files outside the admin folders changed (${JSON.stringify(status.trim())})`);
 
 finish();

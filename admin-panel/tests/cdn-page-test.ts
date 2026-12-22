@@ -12,7 +12,7 @@ store.upsertStaff("boss@x.com", { email: "adm@x.com", role: "admin", extras: [],
 store.upsertStaff("boss@x.com", { email: "mod@x.com", role: "moderator", extras: [], linkedSwid: null });
 const CV = "83523013bb2d807ac74ac353d58d22876a6fee91";
 const WARNING = "Builds not on this list get the forced-upgrade screen. Turning the CDN off fixes it on their next boot.";
-const mapping = async () => (await fetch(`${s.servers.api.base}/__mapping_cpremix_prod.json`)).status;
+const mapping = async () => (await fetch(`${s.cdnBase}/__mapping_cpremix_prod.json`)).status;
 const rev = (page: string) => page.match(/name="rev" value="([^"]*)"/)?.[1] ?? "";
 const confirmFields = (page: string) => {
   const f: Record<string, string[]> = {};

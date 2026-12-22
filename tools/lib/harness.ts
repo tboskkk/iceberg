@@ -2,7 +2,7 @@
 // database (the database path is fixed next to the source), so live data
 // is never touched.
 import crypto from "node:crypto";
-import { mkdtempSync, cpSync, symlinkSync, rmSync } from "node:fs";
+import { mkdtempSync, cpSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -55,6 +55,8 @@ export async function startWebApi(opts: {
       // with createPlayer have no password, so their first login sets one.
       env: {
         ...process.env, PORT: String(port),
+        // Never the real CDN database next to this checkout.
+        CDN_DB_PATH: process.env.CDN_DB_PATH || join(top, "cdn.db"),
         AUTH_LOGIN_PER_MIN: "0", AUTH_REGISTER_PER_HOUR: "0", AUTH_APIKEY_PER_MIN: "0", LEGACY_PASSWORD_CLAIM: "1",
         JOIN_SIGNING_KEY: defaultKey,
         // The Mix lobby would add a group chat to every test; mix-lobby-test turns it on.
@@ -108,16 +110,17 @@ export interface CdnServer {
   stop: () => Promise<unknown>;
 }
 
-/** The real cdn-server checkout (its www/ bundle tree is served as-is). Its
- * database path is fixed in its config.ts (src/cdn.db), so each start
- * deletes that file first for a clean slate. */
+/** The real cdn-server checkout (its www/ bundle tree is served as-is), on a
+ * throwaway database and Mix state file. CDN_DB_PATH is also set for this
+ * process, so cdn-server services a test imports afterwards share the database. */
 export async function startCdnServer(opts: {
   port?: number;
   adminPort?: number;
   env?: Record<string, string>;
 } = {}): Promise<CdnServer> {
-  const dbPath = `${REPO}/cdn-server/src/cdn.db`;
-  for (const f of ["cdn.db", "cdn.db-wal", "cdn.db-shm"]) rmSync(`${REPO}/cdn-server/src/${f}`, { force: true });
+  const state = mkdtempSync(join(tmpdir(), "iceberg-cdn-"));
+  const dbPath = join(state, "cdn.db");
+  process.env.CDN_DB_PATH = dbPath;
   const port = opts.port ?? nextPort--;
   const base = `http://127.0.0.1:${port}`;
   let out = "";
@@ -128,6 +131,7 @@ export async function startCdnServer(opts: {
       cwd: `${REPO}/cdn-server`,
       env: {
         ...process.env, PORT: String(port),
+        CDN_DB_PATH: dbPath, MIX_STATE_FILE: join(state, "mix-state.json"),
         BUN_OPTIONS: `--preload=${REPO}/cdn-server/src/admin/index.ts`,
         ...env,
         ...(opts.adminPort ? { CDN_ADMIN_PORT: String(opts.adminPort) } : {}),

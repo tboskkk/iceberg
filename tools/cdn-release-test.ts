@@ -130,7 +130,7 @@ try {
     refused("r7", { noCatalog: true }, /catalog/i, "folder with no catalog");
 
     // Saving a config: a row may only name a release that covers its platform.
-    process.env.ICEBERG_DB_PATH = join(root, "save-check.db");
+    process.env.CDN_DB_PATH = join(root, "save-check.db");
     process.env.CDN_RELEASES_DIR = releases;
     const { validateCdnConfigWithReleases } = await import("../cdn-server/src/services/cdnConfig.ts");
     const CVER = "a".repeat(40);

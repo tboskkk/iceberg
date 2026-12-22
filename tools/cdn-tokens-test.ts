@@ -1,14 +1,14 @@
 // CDN upload tokens: shown once, stored only as a SHA-256, revocable, and
 // every upload use logged (never the token).
-import { rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { Database } from "bun:sqlite";
 import { makeChecker } from "./lib/harness.ts";
 
 const { check, finish } = makeChecker();
-// cdn-server keeps its database at a fixed path (config.ts); start from an empty one.
-const dbPath = resolve(import.meta.dir, "../cdn-server/src/cdn.db");
-for (const f of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) rmSync(f, { force: true });
+const dbPath = join(mkdtempSync(join(tmpdir(), "cdn-tokens-")), "cdn.db");
+process.env.CDN_DB_PATH = dbPath;
 const { createToken, verifyToken, revokeToken, listTokens, logUpload, recentUploads, pruneUploadLog } = await import("../cdn-server/src/services/cdnTokens.ts");
 
 try {

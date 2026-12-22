@@ -3,7 +3,7 @@
 // while on, per-host and per-publish names, and the client's matching rules.
 import { Database } from "bun:sqlite";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { makeChecker, startCdnServer } from "./lib/harness.ts";
 import { importRelease } from "../cdn-server/src/services/cdnReleases.ts";
@@ -34,8 +34,8 @@ put(legacy, "1/ClientBundles/android/nnnn.unity3d", "legacy manifest");
 put(legacy, "2/ClientManifestDirectory.json", JSON.stringify({ directory: [{ client: "1.0", platform: "android", url: "ClientBundles/android/nnnn.unity3d" }] }));
 importRelease(legacy, releases, "old");
 
-const cdnDbPath = resolve(import.meta.dir, "../cdn-server/src/cdn.db");
 const api = await startCdnServer({ env: { CDN_RELEASES_DIR: releases } });
+const cdnDbPath = api.dbPath;
 const setCfg = (v: unknown) => {
     const db = new Database(cdnDbPath);
     db.run("INSERT INTO settings (key, value, updated_at) VALUES ('cdn_config', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [typeof v === "string" ? v : JSON.stringify(v)]);

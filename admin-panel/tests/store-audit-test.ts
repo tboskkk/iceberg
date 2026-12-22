@@ -29,7 +29,10 @@ const t2 = store.getStaff("alice@x.com")!;
 check(t2.role === "moderator" && t2.extras.join() === "audit.view" && t2.linkedSwid === "{s1}" && store.listStaff().filter((s) => s.email === "alice@x.com").length === 1, "upsert updates the one row");
 check(throws(() => store.upsertStaff("boss@x.com", { email: "x@x.com", role: "admin", extras: ["nope.unknown"], linkedSwid: null })), "unknown extra throws");
 check(throws(() => store.upsertStaff("boss@x.com", { email: "x@x.com", role: "player" as any, extras: [], linkedSwid: null })), "unknown role throws");
-check(throws(() => store.upsertStaff("boss@x.com", { email: "not-an-email", role: "admin", extras: [], linkedSwid: null })), "invalid email throws");
+// A staff key is a game username or an email, so only blank, over-long and control-character keys are refused.
+for (const [label, email] of [["blank", "  "], ["over-long", "x".repeat(255)], ["control-character", "a\nb"]] as const) {
+  check(throws(() => store.upsertStaff("boss@x.com", { email, role: "admin", extras: [], linkedSwid: null })), `${label} staff name throws`);
+}
 store.setDisabled("boss@x.com", "alice@x.com", true);
 check(store.getStaff("alice@x.com")!.disabled === true, "setDisabled disables");
 const boss = store.getStaff("Boss@X.com");

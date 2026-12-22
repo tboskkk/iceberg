@@ -27,7 +27,7 @@ import { scanContent } from "../services/mixContent.ts";
 import manifestFile from "../../www/mix/cpipe-manifest.json";
 
 const router = express.Router();
-const FILES_ROOT = path.resolve(import.meta.dir, "../../www/mix/cpipe");
+const FILES_ROOT = config.mix.cpipeDir;
 const CONFIG_PATH = "donotcopy/n7c4c656";
 let CONTENT = scanContent(FILES_ROOT);
 

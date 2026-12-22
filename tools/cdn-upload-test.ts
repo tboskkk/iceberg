@@ -12,7 +12,7 @@ const root = mkdtempSync(join(tmpdir(), "cdn-upload-client-"));
 const releasesDir = join(root, "releases");
 mkdirSync(releasesDir, { recursive: true });
 
-// Server first (its start cleans the fixed src/cdn.db), then the token is
+// Server first (it sets CDN_DB_PATH), then the token is
 // created in that same database file from this process.
 const api = await startCdnServer({ env: { CDN_RELEASES_DIR: releasesDir } });
 const { createToken } = await import("../cdn-server/src/services/cdnTokens.ts");

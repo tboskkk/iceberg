@@ -59,10 +59,11 @@ for (const [plat, packs] of [["StandaloneLinux64", ["pack:event-halloween"]], ["
   importBase(dir, releases, "1.17.2.1");
 }
 const cfg = { enabled: true, entries: ["standalonelinux64", "android"].map((platform) => ({ client: "1.17.2.1", platform, contentVersion: CV, mode: "online" })) };
+const cdnDbPath = join(scratch, "cdn.db");
+{ const db = new Database(cdnDbPath, { create: true }); db.run("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT)"); db.run("INSERT INTO settings (key, value) VALUES ('cdn_config', ?)", [JSON.stringify(cfg)]); db.close(); }
 const api = await startWebApi({
-  env: { CDN_RELEASES_DIR: releases, ALLOW_SWID_AUTH: "1", BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(PORT) },
+  env: { CDN_DB_PATH: cdnDbPath, CDN_RELEASES_DIR: releases, ALLOW_SWID_AUTH: "1", BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(PORT) },
 });
-{ const db = new Database(api.dbPath); db.run("INSERT INTO settings (key, value, updated_at) VALUES ('cdn_config', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [JSON.stringify(cfg)]); db.close(); }
 const call = async (method: "GET" | "POST", path: string, body: unknown, actor: Actor, action: string) => {
   const raw = body === undefined ? "" : JSON.stringify(body);
   const headers = { "Content-Type": "application/json", ...signHeaders(SECRET, method, path, raw, actor, action) };

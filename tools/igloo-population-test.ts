@@ -37,7 +37,9 @@ try {
   const zones = [{ name: "DefaultIgloo", instanceId: owner.swid }, { name: "DefaultIgloo", instanceId: "{nobody}" }];
   const scale = async () => ((await call(viewer, "POST", "/igloo/v1/igloos/populations/zoneIds?language=en", zones)).json as any[]).map((p) => p.populationScaled);
 
-  check(JSON.stringify(await popular()) === "[]", "no public igloo is listed while nobody is inside");
+  // Empty public igloos are listed too (after the occupied ones), with no population.
+  const listed = await popular();
+  check(listed.length === 1 && listed[0].iglooPopulation === 0, `an empty public igloo is listed with population 0 (${JSON.stringify(listed.map((i) => i.iglooPopulation))})`);
   check(JSON.stringify(await scale()) === '[0,0]', "empty igloos have population 0 (ZERO)");
 
   // The visitor logs in to the game server as the real client does.
@@ -72,7 +74,7 @@ try {
   const d = new Database(api.dbPath);
   d.run("UPDATE player_sessions SET created_at = datetime('now', '-2 minutes') WHERE world = 'Igloo'");
   d.close();
-  check(JSON.stringify(await popular()) === "[]" && JSON.stringify(await scale()) === '[0,0]', "an igloo join that never connected stops counting");
+  check((await popular())[0]?.iglooPopulation === 0 && JSON.stringify(await scale()) === '[0,0]', "an igloo join that never connected stops counting");
 
   const bad = await call(viewer, "POST", "/igloo/v1/igloos/populations/zoneIds?language=en", "nonsense");
   check(bad.status === 400, `a malformed populations body is refused as a bad request (${bad.status})`);

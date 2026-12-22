@@ -2,7 +2,7 @@
 // tokens for it, and the panel + web API + game server, all with the
 // admin modules preloaded.
 import crypto from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startServers, sleep, type Servers } from "../../../tools/lib/staff-client.ts";
@@ -56,11 +56,11 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
   const servers = await startServers({ sfsEnv: { BUN_OPTIONS: `--preload=${REPO}/smartfox-server/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, SFS_ADMIN_PORT: String(sfsPort) } });
   const uploadDir = join(dir, "uploads"), releasesDir = join(dir, "releases");
   mkdirSync(uploadDir); mkdirSync(releasesDir);
-  // The CDN database path is fixed in each server's config.ts (cdn-server/src/cdn.db);
-  // the stack deletes it before starting cdn-server for a clean slate.
-  const cdnDbPath = join(REPO, "cdn-server/src/cdn.db");
-  for (const f of ["cdn.db", "cdn.db-wal", "cdn.db-shm"]) rmSync(join(REPO, "cdn-server/src", f), { force: true });
-  const webEnv = { CDN_STAGING_DIR: uploadDir, CDN_RELEASES_DIR: releasesDir, ALLOW_SWID_AUTH: "1", JOIN_SIGNING_KEY: servers.key, BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(webPort) };
+  // One throwaway CDN database for both servers and for cdn-server services a
+  // test imports afterwards.
+  const cdnDbPath = join(dir, "cdn.db");
+  process.env.CDN_DB_PATH = cdnDbPath;
+  const webEnv = { CDN_DB_PATH: cdnDbPath, CDN_STAGING_DIR: uploadDir, CDN_RELEASES_DIR: releasesDir, ALLOW_SWID_AUTH: "1", JOIN_SIGNING_KEY: servers.key, BUN_OPTIONS: `--preload=${REPO}/web-api/src/admin/index.ts`, ADMIN_PANEL_SECRET: SECRET, WEBAPI_ADMIN_PORT: String(webPort) };
   await servers.api.restart(webEnv);
   // The CDN server (serving, /cdn admin listener and /cdn-upload/*), sharing
   // the releases dir and staging dir the panel tests already use.
@@ -71,6 +71,7 @@ export async function startStack(owners: string[] = ["boss@x.com"]): Promise<Sta
       ...process.env, PORT: String(cdnPort), CDN_ADMIN_PORT: String(cdnAdminPort),
       ADMIN_PANEL_SECRET: SECRET, BUN_OPTIONS: `--preload=${REPO}/cdn-server/src/admin/index.ts`,
       CDN_RELEASES_DIR: releasesDir, CDN_STAGING_DIR: uploadDir,
+      CDN_DB_PATH: cdnDbPath, MIX_STATE_FILE: join(dir, "mix-state.json"),
     },
     stdout: "pipe", stderr: "pipe",
   });

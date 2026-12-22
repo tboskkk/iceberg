@@ -16,7 +16,7 @@ check(can("admin", [], "toString") === false && can("owner", [], "__proto__") ==
 check(IN_GAME_ROLE.owner === "admin" && IN_GAME_ROLE.admin === "admin" && IN_GAME_ROLE.moderator === "moderator", "in-game role mapping");
 check(ROLE_RANK.moderator < ROLE_RANK.admin && ROLE_RANK.admin < ROLE_RANK.owner, "role ordering");
 check(isRole("admin") && !isRole("player") && !isRole("toString") && !isRole(undefined), "isRole");
-const CORE = ["audit.verify", "audit.view", "cdn.edit", "cdn.publish", "cdn.view", "dailies.edit", "dailies.view", "dashboard.view", "parties.edit", "parties.view", "role.sync", "staff.edit", "staff.view"];
+const CORE = ["audit.verify", "audit.view", "cdn.edit", "cdn.publish", "cdn.view", "cfc.reset", "cfc.view", "dailies.edit", "dailies.view", "dashboard.view", "parties.edit", "parties.view", "role.sync", "staff.edit", "staff.view"];
 // Moderation actions (sub-project 2a): action → [min role, needs reason].
 const MOD: Record<string, [Role, boolean]> = {
   "players.view": ["moderator", false], "players.edit": ["moderator", false], "player.kick": ["moderator", true], "player.mute": ["moderator", true],
@@ -27,6 +27,7 @@ const MOD: Record<string, [Role, boolean]> = {
   // Chat logs (sub-project 2b).
   "chat.view": ["moderator", false], "chat.retention": ["owner", true],
 };
+check(can("admin", [], "cfc.view") && !can("moderator", [], "cfc.view") && can("owner", [], "cfc.reset") && !can("admin", [], "cfc.reset"), "cfc.view is admin, cfc.reset is owner-only");
 check(Object.keys(ACTIONS).sort().join() === [...CORE, ...Object.keys(MOD)].sort().join(), `exactly the core + moderation actions (${Object.keys(ACTIONS).sort().join()})`);
 for (const [action, [minRole, reason]] of Object.entries(MOD)) {
   for (const role of ["moderator", "admin", "owner"] as Role[]) {

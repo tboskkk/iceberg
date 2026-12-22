@@ -20,10 +20,12 @@ node_modules/
 .DS_Store
 
 # Per-deployment Mix boot config (bun tools/mix-config.ts render <url> --out ...)
-web-api/data/mix/cpipe/donotcopy/
+cdn-server/www/mix/cpipe/donotcopy/
 # Rebuilt Mix asset bundles (Disney assets), filled per deployment by
 # bun tools/mix-content.ts import
-web-api/data/mix/cpipe/AssetBundles/
+cdn-server/www/mix/cpipe/AssetBundles/
+# The boot config version cdn-server saves on first start
+cdn-server/src/mix-state.json
 
 # Key that signs joinRoomData for the SmartFox login (auto-created)
 .iceberg-join-key
