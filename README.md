@@ -51,8 +51,7 @@ variables.
 - Quests: setting quest state, completing objectives and granting rewards.
 - Gear, pickups, consumable inventory, membership refresh, player location
   and state validation.
-- SmartFoxServer 3 clients (the newer OpenCPI builds, which are what live
-  players use), alongside SFS2X ones in the same room.
+- SmartFoxServer 3 clients (OpenCPI builds), alongside SFS2X ones in the same room.
 - Using consumables where other players can see it (`con.use` /
   `con.reuse`): one-shot props, party blasters and pinatas as MMO items
   with a countdown and coin rewards for nearby players, and trays that
