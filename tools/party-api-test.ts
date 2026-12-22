@@ -25,11 +25,13 @@ try {
   r = await get("/api/internal/party", internal());
   j = await r.json();
   check(r.status === 200 && j.mode === "auto" && j.party === null && Array.isArray(j.active), "internal GET shape");
+  // The calendar runs next to a forced party, so what else is active depends on today's date.
+  const calendarToday: string[] = j.active;
 
   check((await post({ mode: "none" })).status === 403, "internal POST refused without secret");
   r = await post({ mode: "party", party: "CarWorld", setBy: "root" }, internal());
   j = await r.json();
-  check(r.status === 200 && j.party === "55|carworld" && JSON.stringify(j.active) === '["55|carworld"]', "set party by name");
+  check(r.status === 200 && j.party === "55|carworld" && JSON.stringify([...j.active].sort()) === JSON.stringify([...new Set([...calendarToday, "55|carworld"])].sort()), `set party by name: it joins the calendar's (${j.active})`);
   j = await (await get("/cdn/party-schedule.json")).json();
   check(j.mode === "party" && j.party === "55|carworld", "public JSON follows the override");
 
