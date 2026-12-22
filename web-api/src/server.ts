@@ -10,7 +10,7 @@ import { markRoomFull, parseRoomName } from "./utils/roomCap.ts";
 import express from "express";
 import * as db from "./database.ts";
 import config from "./config.ts";
-import { logger, errorHandler, notFoundHandler, authenticate, requireGameLogin, isGameApiPath } from "./middleware/index.ts";
+import { cors, logger, errorHandler, notFoundHandler, authenticate, requireGameLogin, isGameApiPath } from "./middleware/index.ts";
 import { rateLimit, clientAddress } from "./utils/rateLimit.ts";
 import * as routes from "./routes/index.ts";
 import { encryptionMiddleware } from "./routes/encryption.ts";
@@ -34,6 +34,10 @@ if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) app.set('trust proxy
 // =============================================================================
 // Middleware
 // =============================================================================
+
+// WebGL clients on another domain (CORS_ORIGINS). First, so refusals and
+// errors carry the headers too and preflights need no login.
+app.use(cors());
 
 // The client's HTTP layer (Unity WWW) can only send GET and POST, so PUT
 // and DELETE arrive as POST with an X-HTTP-Method-Override header. Restore
