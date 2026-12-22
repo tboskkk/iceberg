@@ -1,5 +1,6 @@
 // POST /parties/refresh on the game server's admin listener: refreshes the party
 // state, then sends party.refetch to every signed-in session (and to no one else).
+// If the refresh fails, it answers 502 and sends nothing.
 import { makeChecker } from "./lib/harness.ts";
 import { startSignedListener } from "../admin-panel/shared/listener.ts";
 import { signHeaders, type Actor } from "../admin-panel/shared/signing.ts";
@@ -15,10 +16,11 @@ const admin: Actor = { email: "admin@x.com", role: "admin", extras: [] };
 const sent: string[] = [];
 const mk = (id: string, signedLogin: boolean) => ({ session: { signedLogin } as any, send: (p: unknown) => { sent.push(`${id}:${(p as any)?.tag ?? "packet"}`); }, close() {} });
 let refreshes = 0;
+let refreshOk = true;
 let order: string[] = [];
 const deps = {
   getAll: () => [mk("a", true), mk("b", true), mk("u", false)],
-  refreshParties: async () => { order.push("refresh-start"); await Bun.sleep(30); refreshes++; order.push("refresh-done"); },
+  refreshParties: async () => { order.push("refresh-start"); await Bun.sleep(30); refreshes++; order.push("refresh-done"); return refreshOk; },
   refetchPacket: () => ({ tag: "refetch" }),
 } as unknown as GameDeps;
 const wrapped = deps as any;
@@ -47,6 +49,9 @@ try {
   check(r.status === 403 && refreshes === 1 && sent.length === 2, "admin refused by the listener permission; nothing sent");
   r = await call(owner, "parties.view");
   check(r.status === 403, "signed for another action: 403");
+  refreshOk = false;
+  r = await call(owner, "parties.edit");
+  check(r.status === 502 && refreshes === 2 && sent.length === 2, `a failed refresh answers 502 and sends nothing (${JSON.stringify(r)}, ${sent.length} sent)`);
   const bytes = refetchPacket() as any;
   check(bytes !== undefined && bytes !== null, "refetchPacket builds a packet");
 } finally {

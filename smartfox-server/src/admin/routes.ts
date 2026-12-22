@@ -35,8 +35,6 @@ export interface GameDeps {
   disconnectPacket(reason: number): unknown;
   DISCONNECT_KICK: number;
   systemChatPacket(session: Session, text: string, error?: boolean): unknown;
-  /** Re-reads the party state from the web API. */
-  refreshParties(): Promise<void>;
   /** The party.refetch extension message. */
   refetchPacket(): unknown;
 }
@@ -105,10 +103,17 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
     // so players see it now instead of at the next poll. No target player,
     // so no swid/actorSwid check; a failed refetch keeps the last state and
     // the next poll retries, but the panel is told it didn't land (502).
+    // Once it did, every online client is told to refetch the schedule too.
     "/parties/refresh": {
       method: "POST", action: "parties.edit",
       async run() {
-        return (await d.refreshParties()) ? { status: 200, json: { ok: true } } : refuse(502, "party refresh failed");
+        if (!(await d.refreshParties())) return refuse(502, "party refresh failed");
+        const packet = d.refetchPacket();
+        let sent = 0;
+        for (const e of signedIn()) {
+          try { e.send(packet); sent++; } catch { /* socket already gone */ }
+        }
+        return { status: 200, json: { sent } };
       },
     },
 
@@ -151,17 +156,6 @@ export function gameRoutes(d: GameDeps): Record<string, Route> {
         if (lockedMute(body.swid, actor)) return refuse(403, "rank");
         d.clearMute(body.swid);
         return { status: 200, json: { cleared: t.length } };
-      },
-    },
-
-    // The panel changed the party schedule: refresh our copy, then tell every online client to refetch it.
-    "/parties/refresh": {
-      method: "POST", action: "parties.edit",
-      async run() {
-        await d.refreshParties();
-        const live = signedIn();
-        for (const e of live) e.send(d.refetchPacket());
-        return { status: 200, json: { sent: live.length } };
       },
     },
 

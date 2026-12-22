@@ -37,6 +37,9 @@ try {
   r = await admin("GET", "/health", undefined, mod, "dashboard.view");
   check(r.json?.online === 1, `online count is 1 after a login (${r.json?.online})`);
 
+  r = await admin("POST", "/parties/refresh", {}, owner, "parties.edit");
+  check(r.status === 200 && r.json?.sent === 1, `/parties/refresh reaches the online player (${r.status} ${JSON.stringify(r.json)})`);
+
   const before = await say(alice, ":help");
   check(!before.includes(":kick"), "a player's :help has no moderator commands");
   r = await admin("POST", "/session-role", { username: alice.username.toUpperCase(), role: "moderator" }, owner, "role.sync");
