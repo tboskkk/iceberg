@@ -10,6 +10,7 @@ import { ensureRoomLobbies } from "../../party-games/lobby.ts";
 import { ensureRoomPlaygrounds } from "../../island-targets/playground.ts";
 import { getByRoomExcluding, roomOccupancy } from "../../session-registry.ts";
 import { buildUserVariablesArray } from "../../user-variables.ts";
+import { closeOlderConnections } from "../../single-session.ts";
 import { restoreTransientData } from "../../transient-data.ts";
 import { buildProximityUserEntry, sendExistingOccupantsToJoiner, announceJoinerWhenPlaced } from "../proximity.ts";
 import type { HandlerContext } from "../context.ts";
@@ -108,6 +109,7 @@ export function handleLogin(params: SFSObjectData, ctx: HandlerContext, socket: 
     return false;
   }
 
+  closeOlderConnections(session, ctx.peer);
   session.roomName = roomName;
   // The client also sends p.transientData, but that copy is unsigned; the
   // server restores its own.

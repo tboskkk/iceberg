@@ -24,12 +24,12 @@ import { findExtensionHandler } from "./handlers/registry.ts";
 import { PORT, MAX_MESSAGE_SIZE, MAX_PACKETS_PER_SEC, MAX_CONNECTIONS_PER_IP, LOGIN_TIMEOUT_MS, IDLE_TIMEOUT_MS, MAX_CONNECTIONS, MAX_CONNECTS_PER_IP_PER_MIN, MAX_PENDING_LOGINS, BIND_HOST, TRUST_PROXY } from "./config.ts";
 import { addressKey, forwardedClient } from "./net-address.ts";
 import { PendingPool } from "./pending-pool.ts";
-import { register, unregister } from "./session-registry.ts";
+import { register, unregister, type RegisteredSession } from "./session-registry.ts";
 import { resolveIdentity } from "./account.ts";
 import { startNotifyListener } from "./notify-listener.ts";
 import { kickBanned, startBanWatch } from "./ban-watch.ts";
 import { startSessionHeartbeat } from "./session-heartbeat.ts";
-import { closeOlderConnections } from "./single-session.ts";
+import { trackLoggedOut } from "./single-session.ts";
 import { refreshAppearance } from "./appearance.ts";
 import { startPartyRefresh } from "./parties.ts";
 import { reportSessionEnded, resetSessions } from "./webapi-client.ts";
@@ -164,6 +164,28 @@ const connectionHandler = (socket: net.Socket) => {
   }
   const ctx: HandlerContext = { session, peer, send };
 
+  // Once, at whichever comes first: logging out, being replaced by the
+  // account's newer connection, or the close.
+  let left = false;
+  function leaveRoom() {
+    if (left) return;
+    left = true;
+    unregister(session);
+    onLobbyPlayerLeft(session);
+    onPartyGamePlayerLeft(session);
+    forgetInvitation(session);
+    onPlayerLeft(session);
+    if (session.playerSessionId) void reportSessionEnded(session.playerSessionId);
+    // Remove the avatar for everyone else in the room.
+    broadcastUserLeftRoom(session.roomName, session);
+    // Last one out stops the room's geyser/light timers.
+    releaseRoomIfEmpty(session.roomName);
+    releaseRoomLobbiesIfEmpty(session.roomName);
+    forgetIslandTargetThrower(session);
+    releaseRoomPlaygroundsIfEmpty(session.roomName);
+  }
+  const entry: RegisteredSession = { session, peer, send, close: () => socket.destroy(), leave: leaveRoom };
+
   function parseBufferedPackets() {
     if (!protocolDetected && buffered.length > 0) {
       session.protocol = detectProtocol(buffered[0]!);
@@ -247,16 +269,17 @@ const connectionHandler = (socket: net.Socket) => {
       socket.once("close", () => loggedInCount--);
       clearTimeout(watchdog);
       watch(IDLE_TIMEOUT_MS, `nothing received for ${IDLE_TIMEOUT_MS} ms`, () => lastInbound + IDLE_TIMEOUT_MS - Date.now());
-      closeOlderConnections(session, peer);
       // Registered after login, once name, swid and room are known.
-      register({ session, peer, send, close: () => socket.destroy() });
+      register(entry);
       void refreshAppearance(session, send, "login");
-      resolveIdentity(session, peer, () => kickBanned({ session, peer, send, close: () => socket.destroy() }));
+      resolveIdentity(session, peer, () => kickBanned(entry));
     } else if (controllerId === 0 && actionId === 29) {
       handlePingPong(ctx);
     } else if (!loggedIn) {
       // Handlers assume a session with a verified swid and a room.
       console.log(`[${new Date().toISOString()}] ${peer} - c=${controllerId} a=${actionId} before login, ignored`);
+    } else if (left) {
+      console.log(`[${new Date().toISOString()}] ${peer} - c=${controllerId} a=${actionId} after leaving the room, ignored`);
     } else if (controllerId === 0 && actionId === 12) {
       handleSetUserVariables(params, ctx);
     } else if (controllerId === 1 && actionId === 13) {
@@ -264,6 +287,11 @@ const connectionHandler = (socket: net.Socket) => {
       const handler = cmd ? findExtensionHandler(cmd) : undefined;
       if (handler) {
         handler(getSFSObject(params, "p"), ctx);
+        if (cmd === "zone.logout") {
+          // The client may join again before this connection has closed.
+          leaveRoom();
+          socket.once("close", trackLoggedOut(entry));
+        }
       } else {
         console.log(`[${new Date().toISOString()}] ${peer} - no handler for extension cmd ${logSafe(cmd)}, not responding`);
       }
@@ -346,19 +374,7 @@ const connectionHandler = (socket: net.Socket) => {
   });
 
   socket.on("close", (hadError) => {
-    unregister(session);
-    onLobbyPlayerLeft(session);
-    onPartyGamePlayerLeft(session);
-    forgetInvitation(session);
-    onPlayerLeft(session);
-    if (session.playerSessionId) void reportSessionEnded(session.playerSessionId);
-    // Remove the avatar for everyone else in the room.
-    broadcastUserLeftRoom(session.roomName, session);
-    // Last one out stops the room's geyser/light timers.
-    releaseRoomIfEmpty(session.roomName);
-    releaseRoomLobbiesIfEmpty(session.roomName);
-    forgetIslandTargetThrower(session);
-    releaseRoomPlaygroundsIfEmpty(session.roomName);
+    leaveRoom();
     console.log(`[${new Date().toISOString()}] ${peer} closed (error=${hadError})`);
   });
 
