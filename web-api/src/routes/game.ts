@@ -24,7 +24,6 @@ import { logSafe } from "../utils/logSafe.ts";
 import { buildContentIdentifier, todayUtc } from "../utils/contentIdentifier.ts";
 import { roomCap, populationScaleFor, isMarkedFull } from "../utils/roomCap.ts";
 import { activeTaskIds } from "../services/dailySchedule.ts";
-import { todaysProgress } from "./task.ts";
 
 // joinRoomData.playerRoomData field with today's daily task ids, in order.
 // Clients that know it load exactly these; older ones ignore it. The name
@@ -33,8 +32,6 @@ export const DAILY_TASK_IDS_FIELD = "dailyTaskIds";
 import { effectiveRole } from "../utils/staffRoles.ts";
 import { todaysProgress } from "./task.ts";
 import { DEFAULT_WORLD, isIglooWorld, lastWorldOf, rememberWorld } from "../utils/lastWorld.ts";
-
-export const DAILY_TASK_IDS_FIELD = "dailyTaskIds";
 
 /** Moderators and admins get into a full room (to moderate a crowd). */
 function isCapExempt(swid) {

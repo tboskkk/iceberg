@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "express": "^4.18.2",
-    "fast-crc32c": "^2.0.0",
     "mime-types": "^3.0.2",
     "properties-reader": "^3.0.1"
   },

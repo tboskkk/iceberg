@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import path from "node:path";
 import { createReadStream, statSync } from "node:fs";
-import crc32c from "fast-crc32c";
+import { crc32c } from "../utils/crc32c.ts";
 import mime from "mime-types";
 import type express from "express";
 
@@ -21,7 +21,7 @@ const pending = new Map<string, Promise<CachedHashes>>();
 export function bufferHashes(buffer: Buffer): ContentHashes {
     return {
         md5: crypto.createHash("md5").update(buffer).digest(),
-        crc32c: crc32c.calculate(buffer, 0) >>> 0,
+        crc32c: crc32c(buffer),
         size: buffer.length,
     };
 }
@@ -40,7 +40,7 @@ export function fileHashes(filePath: string, size: number, mtimeMs: number): Pro
             .on("data", (chunk) => {
                 const buf = chunk as Buffer;
                 md5.update(buf);
-                crc = crc32c.calculate(buf, crc) >>> 0;
+                crc = crc32c(buf, crc);
                 read += buf.length;
             })
             .on("error", reject)

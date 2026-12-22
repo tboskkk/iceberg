@@ -22,6 +22,10 @@ app.disable('x-powered-by');
 // The client's HTTP layer (Unity WWW) can only send GET and POST, so PUT
 // and DELETE arrive as POST with an X-HTTP-Method-Override header. Restore
 // the real verb before routing.
+// CDN uploads (routes/cdnUpload.ts): upload-token auth, chunks streamed to
+// disk. Before every body parser, which would buffer or cap their bodies.
+app.use(routes.cdnUploadRoutes);
+
 app.use((req, res, next) => {
     const override = req.headers['x-http-method-override'];
     if (req.method === 'POST' && typeof override === 'string' && ['PUT', 'DELETE', 'PATCH'].includes(override.toUpperCase())) {
@@ -118,7 +122,6 @@ app.use(routes.playerimport);
 // CPI island CDN (boot files + release bundles) and the token upload API:
 // before easycdn's static catch-all over www/mix/cpipe.
 app.use(routes.cdnRoutes);
-app.use(routes.cdnUploadRoutes);
 // Mount all route modules
 app.use(routes.easycdnRoutes);
 app.use(routes.cpipeRoutes);
