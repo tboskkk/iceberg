@@ -189,6 +189,9 @@ Base URI configuration key: `cp-api-base-uri`
 |--------|------|-----------|-------------|
 | `POST` | `/minigame/v1/fishing/cast` | `FishingCastOperation` | Cast fishing rod |
 | `POST` | `/minigame/v1/fishing/catch` | `FishingCatchOperation` | Catch fish |
+| `GET` | `/minigame/v1/classic/double` | `GetClassicDoubleGameOperation` | The classic minigame that pays double today: `{game}` |
+| `POST` | `/minigame/v1/classic/start` | `StartClassicMinigameOperation` | Start a classic minigame. `{game}` gives a one-time `{ticket, doubled}` |
+| `POST` | `/minigame/v1/classic/finish` | `FinishClassicMinigameOperation` | End it: `{ticket, game, coins}` (not doubled) gives `{coins, earned, doubled, assets}`. Capped by `classicMinigames` in `web-api/src/config.ts`. Repeating a ticket gives the first answer and pays nothing. Refusals: 400 bad request, 404 unknown ticket, 409 wrong game, 410 expired |
 
 ### Moderation Endpoints
 
