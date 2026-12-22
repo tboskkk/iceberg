@@ -150,7 +150,7 @@ function startGroup(roomName: string, state: RoomState, group: GroupData): void 
 }
 
 // Stops a room's timers and forgets its objects once nobody is in it.
-// Rooms are per world, language, zone, client version and day, so without
+// Rooms are per world, language, zone and day, so without
 // this every room ever visited kept its timers running forever. The next
 // player to join gets fresh objects; clients sync from statetimestamp.
 export function releaseRoomIfEmpty(roomName: string): void {

@@ -107,7 +107,7 @@ export function makeLive(clients: Clients, store: Store, opts: { intervalMs?: nu
       const webUp = stats.ok && stats.status === 200;
       const num = (v: unknown) => (typeof v === "number" ? v : null);
       const players: any[] = gameUp ? (online as any).json.players : [];
-      // Occupants' client versions from the web API (rooms are split by it),
+      // Occupants' client versions from the web API (all versions share rooms),
       // joined by swid; a failed lookup just leaves the version lines off.
       const versions = new Map<string, string>();
       if (gameUp && players.length) {

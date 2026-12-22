@@ -31,7 +31,7 @@ import { activeTaskIds } from "../services/dailySchedule.ts";
 export const DAILY_TASK_IDS_FIELD = "dailyTaskIds";
 import { effectiveRole } from "../utils/staffRoles.ts";
 import { todaysProgress } from "./task.ts";
-import { DEFAULT_WORLD, isIglooWorld, lastWorldOf, rememberWorld } from "../utils/lastWorld.ts";
+import { DEFAULT_WORLD, KNOWN_WORLDS, isIglooWorld, lastWorldOf, rememberWorld } from "../utils/lastWorld.ts";
 
 /** Moderators and admins get into a full room (to moderate a crowd). */
 function isCapExempt(swid) {
@@ -57,7 +57,7 @@ const roomFull = (res) => res.status(409).json({ code: 1000 });
  * world here is the one new joins land in. Players can pick any world from
  * the client's own list; worlds are separate rooms on the game server.
  */
-const AVAILABLE_WORLDS = [DEFAULT_WORLD, 'Alpine', 'Blizzard', 'Iceberg', 'Summit'];
+const AVAILABLE_WORLDS = [...new Set([DEFAULT_WORLD, ...KNOWN_WORLDS])];
 
 /**
  * World, language and room names sit inside the signed room identifier
@@ -110,9 +110,8 @@ export { buildContentIdentifier, todayUtc };
 
 /**
  * The caller's client version, from the X-CP-Client-Version header every
- * CP API request carries. It goes into the signed room name, and the game
- * server keys rooms by that name, so different client versions never share
- * a room. Anything but 1-4 dot-separated numbers gets the default.
+ * CP API request carries. It's stored with the session for the admin panel;
+ * rooms are shared by all versions. Anything but 1-4 dot-separated numbers gets the default.
  */
 export function clientVersionOf(req) {
     const v = req.headers?.['x-cp-client-version'];
@@ -123,8 +122,8 @@ export function clientVersionOf(req) {
  * Build room identifier string
  * Format: world:language:roomName:instanceId:contentIdentifier
  */
-function buildRoomIdentifier(world, language, roomName, instanceId = '', clientVersion = undefined) {
-    return `${world}:${language}:${roomName}:${instanceId}:${buildContentIdentifier(clientVersion)}`;
+function buildRoomIdentifier(world, language, roomName, instanceId = '') {
+    return `${world}:${language}:${roomName}:${instanceId}:${buildContentIdentifier()}`;
 }
 
 /**
@@ -316,14 +315,13 @@ router.get('/game/v1/rooms', (req, res) => {
     const worldFilter = worlds ? [...new Set(worlds.split(',').map(w => w.trim()).filter(isWorldName))].slice(0, 200) : AVAILABLE_WORLDS;
     const roomFilter = rooms ? [...new Set(rooms.split(',').map(r => r.trim()).filter(isRoomName))].slice(0, 50) : AVAILABLE_ROOMS;
     const resultLimit = limit ? parseInt(limit) : 0;
-    const clientVersion = clientVersionOf(req);
-    const contentIdentifier = buildContentIdentifier(clientVersion);
+    const contentIdentifier = buildContentIdentifier();
     // A room-full join is retried through here without a world, and the
     // client joins the first result, so full rooms are left out: the retry
     // lands in the first world (in AVAILABLE_WORLDS order) with space, and an
     // empty list is the client's "no rooms" error.
     const cap = roomCap();
-    const occupancy = db.getPublicRoomOccupancy(clientVersion);
+    const occupancy = db.getPublicRoomOccupancy();
 
     // Build RoomIdentifier list
     const roomIdentifiers = [];
@@ -335,7 +333,7 @@ router.get('/game/v1/rooms', (req, res) => {
             if (resultLimit > 0 && roomIdentifiers.length >= resultLimit) {
                 break;
             }
-            if ((occupancy.get(`${world}\n${room}`) ?? 0) >= cap || isMarkedFull(world, room, '', clientVersion)) continue;
+            if ((occupancy.get(`${world}\n${room}`) ?? 0) >= cap || isMarkedFull(world, room, '')) continue;
 
             roomIdentifiers.push({
                 world: world,
@@ -391,8 +389,8 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     // The count and registerPlayerSession below run without an await in
     // between (bun:sqlite is synchronous), so two joins can't both take the
     // room's last place.
-    if (!isCapExempt(swid) && (isMarkedFull(world, room, '', clientVersion)
-        || db.countRoomOccupants(world, room, '', clientVersion, swid) >= roomCap())) {
+    if (!isCapExempt(swid) && (isMarkedFull(world, room, '')
+        || db.countRoomOccupants(world, room, '', swid) >= roomCap())) {
         console.log(`[JOIN ROOM] ${displayName} refused: ${room} in ${world} is full (client ${clientVersion})`);
         return roomFull(res);
     }
@@ -417,7 +415,7 @@ router.post('/game/v1/worlds/:world/language/:language/rooms/:room/players', (re
     }
 
     // Build room identifier
-    const roomIdentifier = buildRoomIdentifier(world, language, room, '', clientVersion);
+    const roomIdentifier = buildRoomIdentifier(world, language, room);
 
     // Build join room response
     const joinRoomData = buildJoinRoomData(
@@ -487,8 +485,8 @@ router.post('/game/v1/igloos/language/:language/players', (req, res) => {
     // count and registerPlayerSession.
     const clientVersion = clientVersionOf(req);
     if (iglooOwnerId !== swid && !isCapExempt(swid)
-        && (isMarkedFull('Igloo', iglooZoneName, iglooOwnerId, clientVersion)
-            || db.countRoomOccupants('Igloo', iglooZoneName, iglooOwnerId, clientVersion, swid) >= roomCap())) {
+        && (isMarkedFull('Igloo', iglooZoneName, iglooOwnerId)
+            || db.countRoomOccupants('Igloo', iglooZoneName, iglooOwnerId, swid) >= roomCap())) {
         console.log(`[JOIN IGLOO] ${displayName} refused: igloo of ${logSafe(iglooOwnerId)} is full`);
         return roomFull(res);
     }
@@ -503,7 +501,7 @@ router.post('/game/v1/igloos/language/:language/players', (req, res) => {
     const playerProgress = db.getFullPlayerData(username);
 
     // Build room identifier for igloo
-    const roomIdentifier = buildRoomIdentifier('Igloo', language, iglooZoneName, iglooOwnerId, clientVersion);
+    const roomIdentifier = buildRoomIdentifier('Igloo', language, iglooZoneName, iglooOwnerId);
 
     // Determine if this is the player's own igloo
     const isOwnIgloo = (iglooOwnerId === swid);
@@ -612,11 +610,9 @@ router.get('/game/v1/roomPopulation/:world', (req, res) => {
     
     console.log(`[ROOM POPULATION] Querying populations for world=${world}, language=${language}`);
     
-    // Only players on the caller's client version share its rooms, and each
-    // world is its own set of rooms.
-    const clientVersion = clientVersionOf(req);
-    const sessions = db.getActiveSessionsByWorldAndRoom(clientVersion);
-    const contentIdentifier = buildContentIdentifier(clientVersion);
+    // Each world is its own set of rooms.
+    const sessions = db.getActiveSessionsByWorldAndRoom();
+    const contentIdentifier = buildContentIdentifier();
 
     // Build room population list
     const roomPopulations = AVAILABLE_ROOMS.map(roomName => {
@@ -657,9 +653,9 @@ router.get('/game/v1/world/roomPopulation/:room', (req, res) => {
     
     console.log(`[WORLD POPULATION] Querying population across worlds for room=${room}, language=${language}`);
     
-    // Players in this room per world, among the caller's client version. The
+    // Players in this room per world. The
     // known worlds are always listed; any other world someone is in is too.
-    const inRoom = db.getActiveSessionsByWorldAndRoom(clientVersionOf(req)).filter(s => s.room === room && s.world !== 'Igloo');
+    const inRoom = db.getActiveSessionsByWorldAndRoom().filter(s => s.room === room && s.world !== 'Igloo');
     const worldNames = [...new Set([...AVAILABLE_WORLDS, ...inRoom.map(s => s.world).filter(isWorldName)])].slice(0, 200);
 
     const worldRoomPopulations = worldNames.map(worldName => ({

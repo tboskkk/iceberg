@@ -1607,20 +1607,12 @@ function getRoomPopulationAcrossWorlds(roomName, worldNames) {
  * Get all active sessions count by room
  * @returns {object} Map of room name to player count
  */
-function getActiveSessionsByRoom(clientVersion = null) {
-    // With a client version, only sessions of that version count (rooms are
-    // split by version; sessions from before the split count as the default).
-    const rows = clientVersion === null
-        ? db.prepare(`
-            SELECT room_name, COUNT(*) as count FROM player_sessions
-            WHERE ${ONLINE_SQL}
-            GROUP BY room_name
-        `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE)
-        : db.prepare(`
-            SELECT room_name, COUNT(*) as count FROM player_sessions
-            WHERE ${ONLINE_SQL} AND COALESCE(client_version, ?) = ?
-            GROUP BY room_name
-        `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
+function getActiveSessionsByRoom() {
+    const rows = db.prepare(`
+        SELECT room_name, COUNT(*) as count FROM player_sessions
+        WHERE ${ONLINE_SQL}
+        GROUP BY room_name
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     
     const result = {};
     rows.forEach(row => {
@@ -1632,49 +1624,49 @@ function getActiveSessionsByRoom(clientVersion = null) {
 }
 
 /**
- * Players online per world and room, for the caller's client version (rooms
- * are split by version). Players in igloos have the world "Igloo". Sessions
+ * Players online per world and room, on any client version (they share
+ * rooms, utils/contentIdentifier.ts). Players in igloos have the world "Igloo". Sessions
  * from before worlds were stored have no world; they count as the default one.
  * @returns {{world: string, room: string, count: number}[]}
  */
-function getActiveSessionsByWorldAndRoom(clientVersion) {
+function getActiveSessionsByWorldAndRoom() {
     const rows = db.prepare(`
         SELECT world, room_name AS room, COUNT(DISTINCT swid) AS count FROM player_sessions
-        WHERE ${ONLINE_SQL} AND room_name IS NOT NULL AND COALESCE(client_version, ?) = ?
+        WHERE ${ONLINE_SQL} AND room_name IS NOT NULL
         GROUP BY world, room_name
-    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     return rows.map(row => ({ world: row.world || DEFAULT_WORLD, room: row.room, count: row.count }));
 }
 
 /**
  * Players online in one game-server room: a world, room and instance (an
- * igloo's owner; '' for public rooms) for one client version. Counts players,
+ * igloo's owner; '' for public rooms). Counts players,
  * not join rows, so a player who joined twice takes one place; excludeSwid
  * leaves out the player asking, so re-joining a room you're in never counts
  * yourself against the cap (utils/roomCap.ts).
  */
-function countRoomOccupants(world, roomName, instanceId, clientVersion, excludeSwid = null) {
+function countRoomOccupants(world, roomName, instanceId, excludeSwid = null) {
     const row = db.prepare(`
         SELECT COUNT(DISTINCT swid) AS count FROM player_sessions
         WHERE ${ONLINE_SQL} AND world = ? AND room_name = ? AND COALESCE(instance_id, '') = ?
-          AND COALESCE(client_version, ?) = ? AND swid != ?
+          AND swid != ?
     `).get(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, world, roomName, instanceId || '',
-        config.content.clientVersion, clientVersion, excludeSwid ?? '');
+        excludeSwid ?? '');
     return row?.count ?? 0;
 }
 
 /**
  * countRoomOccupants for every public room at once (instance ''), keyed
- * `${world}\n${room}`, for one client version. One query for a whole room
+ * `${world}\n${room}`. One query for a whole room
  * list, so the list's length doesn't set the number of queries.
  */
-function getPublicRoomOccupancy(clientVersion) {
+function getPublicRoomOccupancy() {
     const rows = db.prepare(`
         SELECT world, room_name AS room, COUNT(DISTINCT swid) AS count FROM player_sessions
         WHERE ${ONLINE_SQL} AND world IS NOT NULL AND room_name IS NOT NULL
-          AND COALESCE(instance_id, '') = '' AND COALESCE(client_version, ?) = ?
+          AND COALESCE(instance_id, '') = ''
         GROUP BY world, room_name
-    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, config.content.clientVersion, clientVersion);
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     return new Map(rows.map((row) => [`${row.world}\n${row.room}`, row.count]));
 }
 
@@ -2854,17 +2846,15 @@ function getFriendsIgloos(username, language) {
 
 /**
  * Players now inside each igloo, by owner swid (an igloo's instance id).
- * Counts only the joins the game server confirmed, in the viewer's client
- * version (rooms are split by version).
+ * Counts only the joins the game server confirmed.
  * @returns {Map<string, number>}
  */
-function getIglooPopulations(clientVersion = null) {
+function getIglooPopulations() {
     const rows = db.prepare(`
         SELECT instance_id, COUNT(DISTINCT swid) AS count FROM player_sessions
         WHERE world = 'Igloo' AND instance_id != '' AND ${ONLINE_SQL}
-          AND (? IS NULL OR COALESCE(client_version, ?) = ?)
         GROUP BY instance_id
-    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, clientVersion, config.content.clientVersion, clientVersion);
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE);
     return new Map(rows.map((r) => [r.instance_id, r.count]));
 }
 
@@ -2874,13 +2864,12 @@ function getIglooPopulations(clientVersion = null) {
  * @param {string} exceptSwid - The player asking, whose own igloo is left out
  * @returns {{ swid: string, username: string, displayName: string, count: number }[]}
  */
-function getPopularIgloos(clientVersion = null, exceptSwid = '', limit = 50) {
+function getPopularIgloos(exceptSwid = '', limit = 50) {
     return db.prepare(`
         SELECT i.swid AS swid, i.username AS username, i.display_name AS displayName,
             (SELECT COUNT(*) FROM player_sessions s
              WHERE s.world = 'Igloo' AND s.instance_id = i.swid
-               AND ${ONLINE_SQL.replaceAll('last_activity', 's.last_activity').replaceAll('confirmed', 's.confirmed').replaceAll('created_at', 's.created_at')}
-               AND (? IS NULL OR COALESCE(s.client_version, ?) = ?)) AS count,
+               AND ${ONLINE_SQL.replaceAll('last_activity', 's.last_activity').replaceAll('confirmed', 's.confirmed').replaceAll('created_at', 's.created_at')}) AS count,
             COALESCE(l.last_modified_date, 0) AS modified
         FROM player_identity i
         LEFT JOIN igloo_data d ON d.username = i.username
@@ -2888,7 +2877,7 @@ function getPopularIgloos(clientVersion = null, exceptSwid = '', limit = 50) {
         WHERE COALESCE(d.visibility, 2) = 2 AND i.swid != ?
         ORDER BY count DESC, modified DESC, i.username
         LIMIT ?
-    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, clientVersion, config.content.clientVersion, clientVersion, exceptSwid, limit);
+    `).all(SESSION_ONLINE_WINDOW, SESSION_CONNECT_GRACE, exceptSwid, limit);
 }
 
 // ========== REFERRAL OPERATIONS ==========

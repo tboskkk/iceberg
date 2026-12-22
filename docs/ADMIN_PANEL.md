@@ -146,8 +146,8 @@ parsed from the room name (`Server:Locale:Room::instance;…` - instances of
 the same room merge into one card), plus one `Version:` line per distinct
 client version among the occupants. Versions come from
 `POST /players/versions` (web-api `player_sessions.client_version`, joined
-by swid against the game server's `/online` list; rooms are split by client
-version in game, so a merged room can carry several). Rooms whose names
+by swid against the game server's `/online` list; all client
+versions share rooms, so a room can carry several). Rooms whose names
 don't parse keep the raw name and fall back to a `World:` line.
 
 ## Player editor (Edit tab)

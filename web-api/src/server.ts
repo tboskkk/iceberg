@@ -280,7 +280,7 @@ app.post('/api/internal/room-full', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
     const parsed = parseRoomName(req.body?.room);
     if (!parsed) return res.status(400).json({ error: 'Missing or invalid room' });
-    markRoomFull(parsed.world, parsed.room, parsed.instanceId, parsed.clientVersion);
+    markRoomFull(parsed.world, parsed.room, parsed.instanceId);
     console.log(`[INTERNAL-API] Room ${logSafe(parsed.world)}/${logSafe(parsed.room)} marked full by the game server`);
     res.json({ success: true });
 });
@@ -289,13 +289,14 @@ app.post('/api/internal/room-full', express.json(), (req, res) => {
  * POST /api/internal/room-collected
  * The game server reads what a player has collected in a room, to send the
  * whole set back with each pickup (the client replaces its set with it).
+ * Pickups that have respawned are left out, so they show up again.
  * Body: { username, room }. Returns { collected: { path: time } }.
  */
 app.post('/api/internal/room-collected', express.json(), (req, res) => {
     if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
     const { username, room } = req.body ?? {};
     if (typeof username !== 'string' || typeof room !== 'string') return res.status(400).json({ error: 'Missing or invalid username or room' });
-        const now = Date.now();
+    const now = Date.now();
     const pending = {};
     for (const [path, at] of Object.entries(db.getRoomCollected(username, room))) {
         if (!respawnReady(room, path, at, now)) pending[path] = at;
@@ -345,29 +346,6 @@ app.post('/api/internal/task-increment', express.json(), (req, res) => {
     const result = incrementDailyTask(username, taskId, times);
     if (!result) return res.status(404).json({ error: 'Unknown task' });
     res.json(result);
-});
-
-/**
- * POST /api/internal/room-collected
- * The game server reads what a player has collected in a room, to send the
- * whole set back with each pickup (the client replaces its set with it).
- * Body: { username, room }. Returns { collected: { path: time } }.
- */
-app.post('/api/internal/room-collected', express.json(), (req, res) => {
-    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
-    const { username, room } = req.body ?? {};
-    if (typeof username !== 'string' || typeof room !== 'string') return res.status(400).json({ error: 'Missing or invalid username or room' });
-    res.json({ collected: db.getRoomCollected(username, room) });
-});
-
-/**
- * GET /api/internal/daily-task-ids
- * The game server reads today's daily task list, so it only counts those.
- * Returns { day, ids }.
- */
-app.get('/api/internal/daily-task-ids', (req, res) => {
-    if (!isInternalRequest(req)) return res.status(403).json({ error: 'Forbidden' });
-    res.json({ day: db.currentTaskDay(), ids: activeTaskIds() });
 });
 
 /**

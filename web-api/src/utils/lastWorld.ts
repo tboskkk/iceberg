@@ -4,7 +4,18 @@
  * player in an igloo goes back to. Kept in memory: after a restart the
  * default world stands in until the player's next room join.
  */
-export const DEFAULT_WORLD = 'Glacier';
+export const KNOWN_WORLDS = ['Alpine', 'Blizzard', 'Glacier', 'Iceberg', 'Summit'];
+
+/** DEFAULT_WORLD from the environment: one of KNOWN_WORLDS (any case); unset means Iceberg. */
+export function defaultWorld(raw = process.env.DEFAULT_WORLD): string {
+    const name = (raw ?? '').trim();
+    if (!name) return 'Iceberg';
+    const known = KNOWN_WORLDS.find((w) => w.toLowerCase() === name.toLowerCase());
+    if (!known) throw new Error(`DEFAULT_WORLD must be one of ${KNOWN_WORLDS.join(', ')} (got ${JSON.stringify(raw)})`);
+    return known;
+}
+
+export const DEFAULT_WORLD = defaultWorld();
 
 const lastWorld = new Map<string, string>();
 

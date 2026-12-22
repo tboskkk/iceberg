@@ -19,32 +19,30 @@ export function roomCap(): number {
 // refused room counts as full here for a minute.
 export const ROOM_FULL_MARK_MS = 60_000;
 const markedFull = new Map<string, number>(); // room key -> until (ms)
-const markKey = (world: string, room: string, instanceId: string, clientVersion: string) =>
-    [world, room, instanceId, clientVersion].join("\n");
+const markKey = (world: string, room: string, instanceId: string) =>
+    [world, room, instanceId].join("\n");
 
-export function markRoomFull(world: string, room: string, instanceId: string, clientVersion: string, now = Date.now()): void {
+export function markRoomFull(world: string, room: string, instanceId: string, now = Date.now()): void {
     for (const [k, until] of markedFull) if (until <= now) markedFull.delete(k);
-    markedFull.set(markKey(world, room, instanceId, clientVersion), now + ROOM_FULL_MARK_MS);
+    markedFull.set(markKey(world, room, instanceId), now + ROOM_FULL_MARK_MS);
 }
 
-export function isMarkedFull(world: string, room: string, instanceId: string, clientVersion: string, now = Date.now()): boolean {
-    const until = markedFull.get(markKey(world, room, instanceId, clientVersion));
+export function isMarkedFull(world: string, room: string, instanceId: string, now = Date.now()): boolean {
+    const until = markedFull.get(markKey(world, room, instanceId));
     return until !== undefined && until > now;
 }
 
 /**
- * The parts of a signed room name, "world:language:room:instance:content",
- * where content starts with the client version ("1.13.0;live;…"). Null if it
- * isn't one.
+ * The parts of a signed room name, "world:language:room:instance:content"
+ * (content: utils/contentIdentifier.ts). Null if it isn't one.
  */
-export function parseRoomName(name: unknown): { world: string; room: string; instanceId: string; clientVersion: string } | null {
+export function parseRoomName(name: unknown): { world: string; room: string; instanceId: string } | null {
     if (typeof name !== "string" || name.length > 300) return null;
     const parts = name.split(":");
     if (parts.length !== 5) return null;
     const [world, , room, instanceId, content] = parts as [string, string, string, string, string];
-    const clientVersion = content.split(";")[0] ?? "";
-    if (!world || !room || !clientVersion) return null;
-    return { world, room, instanceId, clientVersion };
+    if (!world || !room || !content.split(";")[0]) return null;
+    return { world, room, instanceId };
 }
 
 /**

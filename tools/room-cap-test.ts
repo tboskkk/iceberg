@@ -102,10 +102,10 @@ async function outcome(r: Response): Promise<string> {
     sql(api, "UPDATE player_sessions SET confirmed = 0, created_at = datetime('now', '-61 seconds') WHERE swid IN (?, ?, ?)", A, B, C);
     check(await outcome(await joinRoom(api, W)) === "200", "unconfirmed joins over 60 s old free their places");
 
-    // Rooms are per client version. (Review Focus 4)
+    // All client versions share rooms, so they share the cap. (Review Focus 4)
     const X = await player(api);
-    check(await outcome(await joinRoom(api, X)) === "full", "Iceberg/Town is full again for the default version");
-    check(await outcome(await joinRoom(api, X, "Iceberg", "Town", { "X-CP-Client-Version": "1.14.0" })) === "200", "another client version's Town has room");
+    check(await outcome(await joinRoom(api, X)) === "full", "Iceberg/Town is full again");
+    check(await outcome(await joinRoom(api, X, "Iceberg", "Town", { "X-CP-Client-Version": "1.14.0" })) === "full", "and it is full for another client version too");
 
     // Igloos: capped per owner; the owner always gets in. (Review Focus 3)
     const lot = Object.keys(lots)[0]!;

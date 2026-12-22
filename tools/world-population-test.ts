@@ -55,16 +55,16 @@ try {
   // Five more in Iceberg's Beach: that world's scale rises, the others' don't.
   for (const swid of [P[5]!, P[6]!]) await join(swid, "Iceberg", "Beach");
   const db1 = new Database(api.dbPath);
-  for (let i = 0; i < 3; i++) db1.run("INSERT INTO player_sessions (session_id, swid, username, room_name, world, instance_id, client_version, last_activity, created_at, confirmed) SELECT ?, swid, username, 'Beach', 'Iceberg', '', client_version, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1 FROM player_sessions WHERE swid = ? LIMIT 1", [900000 + i, P[0]]);
+  for (let i = 0; i < 3; i++) db1.run("INSERT INTO player_sessions (session_id, swid, username, room_name, world, instance_id, client_version, last_activity, created_at, confirmed) SELECT ?, ?, username, 'Beach', 'Iceberg', '', client_version, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1 FROM player_sessions WHERE swid = ? LIMIT 1", [900000 + i, `{EXTRA-${i}}`, P[0]]);
   db1.close();
   check((await worldPop(viewer, "Beach")).Iceberg === 2 && (await worldPop(viewer, "Beach")).Blizzard === 1, "5 players in Iceberg's Beach is scale 2 there and still 1 in Blizzard");
 
-  // Sessions stored before worlds were recorded count as Alpine.
+  // Sessions stored before worlds were recorded count in the default world.
   const db2 = new Database(api.dbPath);
-  db2.run("UPDATE player_sessions SET world = NULL WHERE world = 'Blizzard'");
+  db2.run("UPDATE player_sessions SET world = NULL WHERE world = 'Cream Soda'");
   db2.close();
-  const legacy = await worldPop(viewer, "Beach");
-  check(legacy.Alpine === 1 && legacy.Blizzard === 0, `a session without a world counts in Alpine (${JSON.stringify(legacy)})`);
+  const legacy = await worldPop(viewer, "Town");
+  check(legacy.Iceberg === 1 && legacy.Alpine === 0 && legacy["Cream Soda"] === undefined, `a session without a world counts in Iceberg (${JSON.stringify(legacy)})`);
 
   // ---- names that would break the signed room name ----
   for (const [world, language, room, why] of [

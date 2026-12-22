@@ -295,9 +295,7 @@ export function buildOtherPlayerData(username, swid, displayName = null, viewerS
                 name: activeSession.room_name,
                 instanceId: activeSession.instance_id || ""
             },
-            // The player's own version: a viewer on another version sees
-            // "unreachable", since rooms are split by version.
-            contentIdentifier: buildContentIdentifier(activeSession.client_version || undefined),
+            contentIdentifier: buildContentIdentifier(),
             room: activeSession.room_name
         };
         console.log(`[PLAYER] Player ${swid} is ONLINE in room ${activeSession.room_name}`);

@@ -233,8 +233,8 @@ export const playerRoutes: RouteTable = {
 
   // Client versions for the panel's live Home cards: the panel already has
   // the online swids from the game server; this answers each one's active
-  // session client_version from player_sessions (rooms are split by client
-  // version, so a room's occupants can carry more than one).
+  // session client_version from player_sessions (all client
+  // versions share rooms, so a room's occupants can carry more than one).
   "/players/versions": {
     method: "POST", action: "players.view",
     run(body, d) {

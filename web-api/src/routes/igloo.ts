@@ -28,7 +28,7 @@ const router = express.Router();
 import * as db from "../database.ts";
 import config from "../config.ts";
 import { buildContentIdentifier } from "../utils/contentIdentifier.ts";
-import { clientVersionOf, getPopulationScale } from "./game.ts";
+import { getPopulationScale } from "./game.ts";
 import { buildOtherPlayerData } from "./player.ts";
 import { signedResponse } from "../utils/response.ts";
 
@@ -589,7 +589,7 @@ router.get('/igloo/v1/igloos/popular', (req, res) => {
     const seenNames = new Set<string>();
     const seenSwids = new Set<string>();
     const iglooList = [];
-    for (const igloo of db.getPopularIgloos(clientVersionOf(req), swid)) {
+    for (const igloo of db.getPopularIgloos(swid)) {
         const ownerData = buildOtherPlayerData(igloo.username, igloo.swid, null, swid);
         const name = ownerData.name?.trim();
         if (!name || seenNames.has(name) || seenSwids.has(igloo.swid)) continue;
@@ -636,7 +636,7 @@ router.post('/igloo/v1/igloos/populations/zoneIds', (req, res) => {
     // Build room population response matching reference implementation format.
     // An igloo's instance id is its owner's swid; the count is the players
     // inside it now.
-    const inside = db.getIglooPopulations(clientVersionOf(req));
+    const inside = db.getIglooPopulations();
     // Same rule as joining: who is inside a private igloo, or a friends-only
     // one for a stranger, isn't shown (it would tell whether the owner is home).
     const canSeeInside = (ownerSwid) => {
