@@ -7,7 +7,7 @@
 
 import express from "express";
 import config from "./config.ts";
-import { logger, errorHandler, notFoundHandler } from "./middleware/index.ts";
+import { cors, logger, errorHandler, notFoundHandler } from "./middleware/index.ts";
 import * as routes from "./routes/index.ts";
 import { logUrl } from "./utils/logSafe.ts";
 
@@ -25,6 +25,10 @@ app.disable('x-powered-by');
 // CDN uploads (routes/cdnUpload.ts): upload-token auth, chunks streamed to
 // disk. Before every body parser, which would buffer or cap their bodies.
 app.use(routes.cdnUploadRoutes);
+
+// WebGL clients on another domain (CORS_ORIGINS). After the upload routes:
+// web pages have no business uploading.
+app.use(cors());
 
 app.use((req, res, next) => {
     const override = req.headers['x-http-method-override'];

@@ -21,6 +21,11 @@ existing install: `bun tools/cdn-migrate-config.ts` copies the settings keys
 from the web API database, then point nginx's `/__mapping_cpremix_prod.json`,
 `/manifests/`, `/cdn.disney.io/` and `/cdn-upload/` locations at this server.
 
+A WebGL client downloads its content as `WebGL/` releases. If its page is on
+another domain, list that page in `CORS_ORIGINS` (comma separated exact
+origins, e.g. `https://play.example.com`), here and for the web API. The
+upload routes never allow it.
+
 The admin listener (signed panel calls) loads via the preload shim in
 `src/admin/` (`BUN_OPTIONS=--preload=.../cdn-server/src/admin/index.ts`),
 on `CDN_ADMIN_PORT` (default 8093).

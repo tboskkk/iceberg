@@ -53,8 +53,8 @@ const MAX_PACKS_BYTES = 1024 * 1024;
 const MAX_PARTIES_BYTES = 256 * 1024;
 const PRIVATE_META = new Set(["packs.json", "parties.json"]);
 
-/** Unity build targets a release may contain. iOS and WebGL are out of scope. */
-export const ADDRESSABLES_PLATFORMS = ["StandaloneLinux64", "StandaloneWindows64", "StandaloneOSX", "Android"] as const;
+/** Unity build targets a release may contain. iOS is out of scope. */
+export const ADDRESSABLES_PLATFORMS = ["StandaloneLinux64", "StandaloneWindows64", "StandaloneOSX", "Android", "WebGL"] as const;
 export const SAFE_NAME = /^[A-Za-z0-9_.-]+$/;
 const CATALOG = /^(catalog_[A-Za-z0-9_.-]+)\.(bin|json)$/;
 const HASH32 = /^[0-9a-f]{32}$/;
